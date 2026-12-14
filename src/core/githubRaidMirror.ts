@@ -13,7 +13,7 @@ function nextRaidEventId(prefix = 'raid'): string {
   return `${prefix}-${Date.now().toString(36)}-${raidEventSeq.toString(36)}`;
 }
 
-export const DEFAULT_GITHUB_REPO_NAME = 'Nicole';
+export const DEFAULT_GITHUB_REPO_NAME = 'Project_linux_client';
 export const DEFAULT_GITHUB_BRANCH = 'main';
 export const DEFAULT_RAID_ARRAY = '/dev/md0' as const;
 export const DEFAULT_MIRROR_DIRECTORY = 'linux_shadow_si_vm/mitek_1_raid1_mirror';
@@ -221,7 +221,7 @@ export function createInitialGithubSyncState(
     secretEnvVarName: 'GITHUB_TOKEN',
     authenticatedUser: tokenConfigured ? owner : null,
     localGitInitialized: true,
-    localGitDir: '/tmp/nicole_git_repo.git',
+    localGitDir: '/tmp/project_linux_client_git_repo.git',
     localHeadSha: 'a1c9f42',
     remoteHeadSha: tokenConfigured ? 'a1c9f42' : null,
     trackedFilesCount: 34,
@@ -232,7 +232,7 @@ export function createInitialGithubSyncState(
       {
         sha: 'a1c9f42',
         message:
-          'Sync: Linux_Shadow_SI_VM + Mitek_1 RAID-1 Mirror + Mapa Taktyczna UE 5.5 -> repozytorium Nicole',
+          'Sync: Linux_Shadow_SI_VM + Mitek_1 RAID-1 Mirror + Mapa Taktyczna UE 5.6 -> repozytorium Project_linux_client',
         author: 'Nikola Mitek (Shadow_SI) <u6930438163@gmail.com>',
         ts: nowIso,
         direction: 'bidirectional',
@@ -393,14 +393,15 @@ export function applyGithubConfigPatch(
 ): { ok: true; state: VmTransmissionState; logMessage: string } | { ok: false; error: string } {
   const current = state.githubSync ?? createInitialGithubSyncState(nowIso, tokenConfigured);
 
-  const repoName =
-    patch.repoName !== undefined ? patch.repoName.trim() : current.repoName;
-  if (!repoName || !/^[a-zA-Z0-9._-]+$/.test(repoName)) {
+  const requestedRepo =
+    patch.repoName !== undefined ? patch.repoName.trim() : DEFAULT_GITHUB_REPO_NAME;
+  if (requestedRepo && requestedRepo !== DEFAULT_GITHUB_REPO_NAME) {
     return {
       ok: false,
-      error: 'Nazwa repozytorium GitHub musi zawierać wyłącznie znaki alfanumeryczne, kropki, myślniki lub podkreślenia.',
+      error: `Synchronizacja GitHub jest zablokowana wyłącznie na obustronną synchronizację z repozytorium ${DEFAULT_GITHUB_REPO_NAME}.`,
     };
   }
+  const repoName = DEFAULT_GITHUB_REPO_NAME;
 
   const owner =
     patch.owner !== undefined
@@ -422,14 +423,18 @@ export function applyGithubConfigPatch(
     };
   }
 
-  const syncMode: GithubSyncDirection =
-    patch.syncMode === 'pull' || patch.syncMode === 'push' || patch.syncMode === 'bidirectional'
-      ? patch.syncMode
-      : current.syncMode;
+  if (patch.syncMode !== undefined && patch.syncMode !== 'bidirectional') {
+    return {
+      ok: false,
+      error: `Dozwolony jest wyłącznie tryb obustronnej synchronizacji (bidirectional Pull ⇄ Push) z repozytorium ${DEFAULT_GITHUB_REPO_NAME}.`,
+    };
+  }
+  const syncMode: GithubSyncDirection = 'bidirectional';
 
   const remoteUrl = `https://github.com/${owner}/${repoName}.git`;
   const nextGithub: GithubSyncState = {
     ...current,
+    enabled: true,
     repoName,
     owner,
     branch,
@@ -438,7 +443,7 @@ export function applyGithubConfigPatch(
     autoSyncOnSystemSync:
       typeof patch.autoSyncOnSystemSync === 'boolean'
         ? patch.autoSyncOnSystemSync
-        : current.autoSyncOnSystemSync,
+        : true,
     mirrorToMitek1OnSync:
       typeof patch.mirrorToMitek1OnSync === 'boolean'
         ? patch.mirrorToMitek1OnSync
@@ -446,7 +451,7 @@ export function applyGithubConfigPatch(
     tokenConfiguredInSecrets: tokenConfigured,
   };
 
-  const logMessage = `[GitHub Sync] Zapisano konfigurację repozytorium ${owner}/${repoName} (branch: ${branch}, tryb: ${syncMode.toUpperCase()}, lustro RAID-1 Mitek_1: ${nextGithub.mirrorToMitek1OnSync ? 'AKTYWNE' : 'WYŁ.'}).`;
+  const logMessage = `[GitHub Sync] Zapisano konfigurację wyłącznej synchronizacji obustronnej ${owner}/${repoName} (branch: ${branch}, auto-sync: ${nextGithub.autoSyncOnSystemSync ? 'AKTYWNY' : 'WYŁ.'}, lustro RAID-1 Mitek_1: ${nextGithub.mirrorToMitek1OnSync ? 'AKTYWNE' : 'WYŁ.'}).`;
 
   return {
     ok: true,

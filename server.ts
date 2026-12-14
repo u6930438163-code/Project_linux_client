@@ -60,11 +60,13 @@ import {
   applyGithubConfigPatch,
   createInitialGithubSyncState,
   createInitialRaidMirrorState,
+  DEFAULT_GITHUB_REPO_NAME,
   spawnVmNexusNodeInState,
   updateVmNexusNodeModeInState,
   type GithubConfigPatch,
 } from './src/core/githubRaidMirror.ts';
 import {
+  checkAutomaticGithubSyncNeeded,
   ensureLocalGitRepository,
   readServerGithubToken,
   syncGithubNicoleBidirectional,
@@ -1712,8 +1714,12 @@ function syncDeployedManifestsFromDisk(
     },
     githubSync: {
       ...existingGh,
-      repoName: existingGh.repoName || ghEnv.repoEnv || 'Nicole',
+      enabled: true,
+      repoName: DEFAULT_GITHUB_REPO_NAME,
       branch: existingGh.branch || ghEnv.branchEnv || 'main',
+      remoteUrl: `https://github.com/${existingGh.owner || ghEnv.ownerEnv || 'u6930438163'}/${DEFAULT_GITHUB_REPO_NAME}.git`,
+      syncMode: 'bidirectional',
+      autoSyncOnSystemSync: true,
       tokenConfiguredInSecrets: ghEnv.configured,
       localGitInitialized: true,
       localGitDir: localGit.gitDir,
@@ -1921,7 +1927,7 @@ function writeLocalVmManifest(realHost: ReturnType<typeof readRealHostTelemetry>
             mirrorDir: 'linux_shadow_si_vm/mitek_1_raid1_mirror',
           },
           githubBidirectionalSync: {
-            repoName: 'Nicole',
+            repoName: DEFAULT_GITHUB_REPO_NAME,
             branch: 'main',
             mode: 'BIDIRECTIONAL_PULL_PUSH',
             secretEnvVar: 'GITHUB_TOKEN',
@@ -2419,6 +2425,11 @@ function loadInitialState(): VmTransmissionState {
             ? {
                 ...createInitialGithubSyncState(undefined, ghEnv.configured, ghEnv.ownerEnv),
                 ...parsed.githubSync,
+                enabled: true,
+                repoName: DEFAULT_GITHUB_REPO_NAME,
+                remoteUrl: `https://github.com/${parsed.githubSync.owner || ghEnv.ownerEnv || 'u6930438163'}/${DEFAULT_GITHUB_REPO_NAME}.git`,
+                syncMode: 'bidirectional',
+                autoSyncOnSystemSync: true,
                 tokenConfiguredInSecrets: ghEnv.configured,
               }
             : createInitialGithubSyncState(undefined, ghEnv.configured, ghEnv.ownerEnv),
@@ -4247,11 +4258,17 @@ async function startServer(): Promise<void> {
       res.status(403).json({ ok: false, error: blocked.reason, state: vmState });
       return;
     }
-    const rawDir = req.body?.direction;
-    const direction =
-      rawDir === 'pull' || rawDir === 'push' || rawDir === 'bidirectional'
-        ? rawDir
-        : vmState.githubSync.syncMode;
+    const requestedRepo =
+      typeof req.body?.repoName === 'string' ? req.body.repoName.trim() : '';
+    if (requestedRepo && requestedRepo !== DEFAULT_GITHUB_REPO_NAME) {
+      res.status(400).json({
+        ok: false,
+        error: `Synchronizacja GitHub jest zablokowana wyłącznie na obustronną współpracę z repozytorium ${DEFAULT_GITHUB_REPO_NAME}.`,
+        state: vmState,
+      });
+      return;
+    }
+    const direction = 'bidirectional' as const;
     const commitMessage =
       typeof req.body?.commitMessage === 'string' ? req.body.commitMessage : undefined;
 
@@ -4312,7 +4329,7 @@ async function startServer(): Promise<void> {
     const result = await syncGithubNicoleBidirectional(vmState, {
       workspaceRoot: process.cwd(),
       direction: 'bidirectional',
-      commitMessage: '[GitHub Webhook] Synchronizacja obustronna po zdarzeniu push z repozytorium Nicole',
+      commitMessage: `[GitHub Webhook] Synchronizacja obustronna po zdarzeniu push z repozytorium ${DEFAULT_GITHUB_REPO_NAME}`,
     });
     vmState = result.state;
     schedulePersist();
@@ -12719,6 +12736,49 @@ export function injectQuery(url) {
     }
   }, 25_000);
 
+  // Autonomous 24/7 bidirectional GitHub sync for Project_linux_client (every 60s when changes occur + on boot)
+  let githubAutoSyncInFlight = false;
+  const runAutonomousGithubProjectLinuxClientSync = async (triggerLabel: string) => {
+    if (githubAutoSyncInFlight) return;
+    if (vmState.localLockdown?.active) return;
+    if (!vmState.githubSync?.enabled || !vmState.githubSync?.autoSyncOnSystemSync) return;
+    const ghTokenInfo = readServerGithubToken(Boolean(vmState.localLockdown?.active));
+    if (!ghTokenInfo.configured) return;
+
+    githubAutoSyncInFlight = true;
+    try {
+      const check = await checkAutomaticGithubSyncNeeded(vmState, {
+        workspaceRoot: process.cwd(),
+      });
+      if (!check.needed) return;
+
+      const result = await syncGithubNicoleBidirectional(vmState, {
+        workspaceRoot: process.cwd(),
+        direction: 'bidirectional',
+        commitMessage: `[Auto-Sync · ${triggerLabel}] Obustronna synchronizacja z ${DEFAULT_GITHUB_REPO_NAME} (${check.reason}, rewizja #${vmState.syncRevision})`,
+      });
+      vmState = {
+        ...result.state,
+        eventLog: [
+          makeLogEntry(result.ok ? 'info' : 'warn', 'sync', result.logMessage),
+          ...result.state.eventLog,
+        ].slice(0, 100),
+      };
+      schedulePersist();
+      if (clients.size > 0) {
+        broadcastWs({ type: 'vm:state', state: vmState });
+      }
+    } catch (err) {
+      console.warn('[orbital_station] Non-fatal auto GitHub sync warning:', err);
+    } finally {
+      githubAutoSyncInFlight = false;
+    }
+  };
+
+  setInterval(() => {
+    void runAutonomousGithubProjectLinuxClientSync('Linux_Shadow_SI_VM · 60s');
+  }, 60_000);
+
   // Real filesystem watcher on data/: if an operator drops a new local DB/file (e.g. svl-364),
   // Nikola can proactively speak up first with factual metadata (never fabricating absent files).
   const dataWatchDir = path.resolve(process.cwd(), 'data');
@@ -12744,6 +12804,7 @@ export function injectQuery(url) {
     'mateusz1_database.json',
     'mitek1_non_positional_db.json',
     'mitek1_abarkus_database.json',
+    'github_last_synced_blobs.json',
     'encrypted_vault',
   ]);
   try {
@@ -12817,6 +12878,7 @@ export function injectQuery(url) {
         if (clients.size > 0) {
           broadcastWs({ type: 'system:sync', state: vmState, reason: 'Synchronizacja startowa' });
         }
+        return runAutonomousGithubProjectLinuxClientSync('Boot');
       })
       .catch((err) => {
         console.warn('[orbital_station] Non-fatal startup auto-root sync warning:', err);

@@ -1,7 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ArrowDownToLine,
-  ArrowUpFromLine,
   Check,
   Cpu,
   GitBranch,
@@ -120,8 +118,8 @@ export const EndpointConfigPanel: React.FC<EndpointConfigPanelProps> = ({
       state.resources.hostTotalStorageGb
     );
 
-  // GitHub Nicole bidirectional sync form state
-  const [ghRepoName, setGhRepoName] = useState(githubSync.repoName || 'Nicole');
+  // GitHub Project_linux_client bidirectional sync form state
+  const [ghRepoName, setGhRepoName] = useState(githubSync.repoName || 'Project_linux_client');
   const [ghOwner, setGhOwner] = useState(githubSync.owner || '');
   const [ghBranch, setGhBranch] = useState(githubSync.branch || 'main');
   const [ghAutoSync, setGhAutoSync] = useState(githubSync.autoSyncOnSystemSync);
@@ -201,7 +199,7 @@ export const EndpointConfigPanel: React.FC<EndpointConfigPanelProps> = ({
   ]);
 
   useEffect(() => {
-    setGhRepoName(githubSync.repoName || 'Nicole');
+    setGhRepoName(githubSync.repoName || 'Project_linux_client');
     setGhOwner(githubSync.owner || '');
     setGhBranch(githubSync.branch || 'main');
     setGhAutoSync(githubSync.autoSyncOnSystemSync);
@@ -240,7 +238,7 @@ export const EndpointConfigPanel: React.FC<EndpointConfigPanelProps> = ({
     if (!onUpdateGithubConfig) return;
     setGhFeedback(null);
     const res = await onUpdateGithubConfig({
-      repoName: ghRepoName.trim() || 'Nicole',
+      repoName: 'Project_linux_client',
       owner: ghOwner.trim(),
       branch: ghBranch.trim() || 'main',
       syncMode: 'bidirectional',
@@ -249,28 +247,28 @@ export const EndpointConfigPanel: React.FC<EndpointConfigPanelProps> = ({
     if (res.ok) {
       setGhFeedback({
         kind: 'ok',
-        text: `Zapisano konfigurację obustronnej synchronizacji GitHub z repozytorium: ${ghRepoName.trim() || 'Nicole'} (branch: ${ghBranch.trim() || 'main'}).`,
+        text: `Zapisano konfigurację automatycznej obustronnej synchronizacji GitHub z repozytorium: Project_linux_client (branch: ${ghBranch.trim() || 'main'}).`,
       });
     } else if (res.error) {
       setGhFeedback({ kind: 'err', text: res.error });
     }
   };
 
-  const handleTriggerGithubSync = async (direction: GithubSyncDirection) => {
+  const handleTriggerGithubSync = async (_direction: GithubSyncDirection) => {
     if (!onSyncGithub) return;
     setGhFeedback(null);
-    const res = await onSyncGithub(direction);
+    const res = await onSyncGithub('bidirectional');
     if (res.ok) {
       setGhFeedback({
         kind: 'ok',
         text:
           res.message ||
-          `Wykonano synchronizację GitHub (${direction}) z repozytorium ${ghRepoName} oraz lustrzaną replikację RAID-1 na Mitek_1.`,
+          `Wykonano obustronną synchronizację GitHub (Pull ⇄ Push) wyłącznie z repozytorium Project_linux_client oraz lustrzaną replikację RAID-1 na Mitek_1.`,
       });
     } else {
       setGhFeedback({
         kind: 'err',
-        text: res.error || res.message || 'Błąd synchronizacji GitHub Nicole.',
+        text: res.error || res.message || 'Błąd synchronizacji GitHub Project_linux_client.',
       });
     }
   };
@@ -369,7 +367,7 @@ export const EndpointConfigPanel: React.FC<EndpointConfigPanelProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Full GitHub Bidirectional Sync (repo: Nicole · Secrets: GITHUB_TOKEN) + RAID-1 Mitek_1 Mirror Panel */}
+      {/* Full GitHub Bidirectional Sync (repo: Project_linux_client · Secrets: GITHUB_TOKEN) + RAID-1 Mitek_1 Mirror Panel */}
       <section
         data-testid="github-nicole-raid1-panel"
         className="border border-cyan-500/40 bg-[#0e131d] p-6 space-y-5"
@@ -379,7 +377,7 @@ export const EndpointConfigPanel: React.FC<EndpointConfigPanelProps> = ({
             <div className="flex flex-wrap items-center gap-2">
               <GitBranch className="w-4 h-4 text-cyan-400" />
               <h2 className="font-display text-lg font-semibold text-slate-100">
-                Pełna integracja GitHub (Synchronizacja Obustronna Pull ⇄ Push) · Repozytorium:{' '}
+                Automatyczna integracja GitHub (Wyłącznie Obustronna Pull ⇄ Push) · Repozytorium:{' '}
                 <span className="text-cyan-300 font-mono">{githubSync.repoName}</span> + Macierz
                 Lustrzana RAID-1 (<span className="text-emerald-300 font-mono">Mitek_1</span>)
               </h2>
@@ -387,7 +385,7 @@ export const EndpointConfigPanel: React.FC<EndpointConfigPanelProps> = ({
             <p className="text-xs font-mono text-slate-400">
               Token autoryzacji odczytywany bezpiecznie po stronie serwera ze zmiennej{' '}
               <code className="text-cyan-300">{githubSync.secretEnvVarName}</code> w panelu{' '}
-              <strong className="text-slate-200">Secrets</strong> · Lokalny silnik Git:{' '}
+              <strong className="text-slate-200">Secrets</strong> · Auto-Sync: <span className="text-emerald-300">AKTYWNY (co 60s + Sync systemu)</span> · Lokalny silnik Git:{' '}
               <span className="text-emerald-300">{githubSync.localGitDir}</span> · Lustro 1:1:{' '}
               <span className="text-emerald-300">
                 {raidMirror.arrayName} [UU] {raidMirror.syncPercent}% (
@@ -418,29 +416,7 @@ export const EndpointConfigPanel: React.FC<EndpointConfigPanelProps> = ({
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-mono font-semibold bg-cyan-500 text-slate-950 hover:bg-cyan-400 disabled:opacity-50 cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${githubSyncing ? 'animate-spin' : ''}`} />
-              Synchronizuj obustronnie (Pull ⇄ Push)
-            </button>
-
-            <button
-              type="button"
-              data-testid="github-pull-btn"
-              onClick={() => void handleTriggerGithubSync('pull')}
-              disabled={githubSyncing}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono border border-slate-700 bg-[#07090e] text-slate-200 hover:border-cyan-400 disabled:opacity-50 cursor-pointer"
-            >
-              <ArrowDownToLine className="w-3.5 h-3.5 text-cyan-400" />
-              Pull ← {githubSync.repoName}
-            </button>
-
-            <button
-              type="button"
-              data-testid="github-push-btn"
-              onClick={() => void handleTriggerGithubSync('push')}
-              disabled={githubSyncing}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono border border-slate-700 bg-[#07090e] text-slate-200 hover:border-emerald-400 disabled:opacity-50 cursor-pointer"
-            >
-              <ArrowUpFromLine className="w-3.5 h-3.5 text-emerald-400" />
-              Push → {githubSync.repoName}
+              Synchronizuj obustronnie z {githubSync.repoName} (Pull ⇄ Push)
             </button>
           </div>
         </div>
@@ -454,15 +430,15 @@ export const EndpointConfigPanel: React.FC<EndpointConfigPanelProps> = ({
                   htmlFor="gh-repo-name-input"
                   className="block text-[11px] font-mono text-slate-400 uppercase"
                 >
-                  Repozytorium GitHub
+                  Repozytorium GitHub (wyłączne)
                 </label>
                 <input
                   id="gh-repo-name-input"
                   data-testid="gh-repo-name-input"
                   type="text"
-                  value={ghRepoName}
-                  onChange={(e) => setGhRepoName(e.target.value)}
-                  className="w-full px-2.5 py-1.5 text-xs font-mono bg-[#07090e] border border-slate-700 text-slate-100 focus:border-cyan-500"
+                  value="Project_linux_client"
+                  readOnly
+                  className="w-full px-2.5 py-1.5 text-xs font-mono bg-[#07090e] border border-cyan-500/40 text-cyan-300 focus:border-cyan-500 cursor-not-allowed"
                   required
                 />
               </div>
@@ -511,9 +487,8 @@ export const EndpointConfigPanel: React.FC<EndpointConfigPanelProps> = ({
                   className="accent-cyan-500 w-4 h-4 shrink-0"
                 />
                 <span>
-                  Automatyczna obustronna synchronizacja z repozytorium{' '}
-                  <strong className="text-cyan-300">{ghRepoName || 'Nicole'}</strong> + replikacja
-                  RAID-1 przy każdym kliknięciu „Synchronizuj system”
+                  Automatyczna obustronna synchronizacja w tle (co 60s + przy „Synchronizuj system”) wyłącznie z{' '}
+                  <strong className="text-cyan-300">Project_linux_client</strong> + RAID-1
                 </span>
               </label>
 
@@ -523,7 +498,7 @@ export const EndpointConfigPanel: React.FC<EndpointConfigPanelProps> = ({
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-mono font-semibold border border-cyan-500/60 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25 cursor-pointer"
               >
                 <Save className="w-3.5 h-3.5" />
-                Zapisz konfigurację GitHub Nicole
+                Zapisz konfigurację Project_linux_client
               </button>
             </div>
 
@@ -542,7 +517,7 @@ export const EndpointConfigPanel: React.FC<EndpointConfigPanelProps> = ({
               </div>
               <div className="text-slate-400">
                 {githubSync.history[0]?.summary ??
-                  'Skonfigurowano obustronną synchronizację GitHub (repozytorium: Nicole) oraz lustro RAID-1 na statku Mitek_1.'}
+                  'Skonfigurowano automatyczną obustronną synchronizację GitHub (wyłącznie Project_linux_client) oraz lustro RAID-1 na statku Mitek_1.'}
               </div>
             </div>
           </form>

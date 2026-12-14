@@ -68,6 +68,53 @@ function nextHistoryId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${historySeq.toString(36)}`;
 }
 
+export function computeGitBlobSha1(content: string): string {
+  const buf = Buffer.from(content, 'utf8');
+  return crypto
+    .createHash('sha1')
+    .update(`blob ${buf.length}\0`, 'utf8')
+    .update(buf)
+    .digest('hex');
+}
+
+interface GithubSyncedBlobsManifest {
+  repoName: string;
+  remoteHeadSha: string | null;
+  systemChecksumSha256: string;
+  blobs: Record<string, string>;
+}
+
+function readLastSyncedBlobsManifest(workspaceRoot: string): GithubSyncedBlobsManifest | null {
+  try {
+    const file = path.join(path.resolve(workspaceRoot), 'data', 'github_last_synced_blobs.json');
+    if (!fs.existsSync(file)) return null;
+    const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as GithubSyncedBlobsManifest;
+    if (parsed && typeof parsed.repoName === 'string' && parsed.blobs && typeof parsed.blobs === 'object') {
+      return parsed;
+    }
+  } catch {
+    // ignore corrupt cache
+  }
+  return null;
+}
+
+function writeLastSyncedBlobsManifest(
+  workspaceRoot: string,
+  manifest: GithubSyncedBlobsManifest
+): void {
+  try {
+    const dir = path.join(path.resolve(workspaceRoot), 'data');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, 'github_last_synced_blobs.json'),
+      JSON.stringify(manifest, null, 2),
+      'utf8'
+    );
+  } catch {
+    // ignore non-fatal cache write error
+  }
+}
+
 export function readServerGithubToken(airGapActive = false): {
   token: string | null;
   configured: boolean;
@@ -85,7 +132,7 @@ export function readServerGithubToken(airGapActive = false): {
     token: !airGapActive && configured ? rawToken : null,
     configured,
     ownerEnv: process.env.GITHUB_OWNER?.trim() || '',
-    repoEnv: process.env.GITHUB_REPO?.trim() || DEFAULT_GITHUB_REPO_NAME,
+    repoEnv: DEFAULT_GITHUB_REPO_NAME,
     branchEnv: process.env.GITHUB_BRANCH?.trim() || DEFAULT_GITHUB_BRANCH,
   };
 }
@@ -106,7 +153,7 @@ export function collectTrackedWorkspaceFiles(workspaceRoot: string): {
     try {
       if (!fs.existsSync(full) || !fs.statSync(full).isFile()) return;
       const stat = fs.statSync(full);
-      if (stat.size > 380 * 1024) return;
+      if (stat.size > 1200 * 1024) return;
       const content = fs.readFileSync(full, 'utf8');
       const sha256 = crypto.createHash('sha256').update(content, 'utf8').digest('hex');
       collected.push({
@@ -457,7 +504,7 @@ export function verifyRaid1MirrorIntegrityOnDisk(
 
 export function ensureLocalGitRepository(
   workspaceRoot = process.cwd(),
-  commitMessage = 'Sync: Linux_Shadow_SI_VM + Mitek_1 RAID-1 Mirror -> repo Nicole'
+  commitMessage = 'Sync: Linux_Shadow_SI_VM + Mitek_1 RAID-1 Mirror -> repo Project_linux_client'
 ): {
   ok: boolean;
   gitDir: string;
@@ -465,7 +512,7 @@ export function ensureLocalGitRepository(
   trackedCount: number;
   recentCommits: GithubCommitRecord[];
 } {
-  const gitDir = '/tmp/nicole_git_repo.git';
+  const gitDir = '/tmp/project_linux_client_git_repo.git';
   const snapshot = collectTrackedWorkspaceFiles(workspaceRoot);
   const fallbackSha = snapshot.systemChecksumSha256.slice(0, 7);
 
@@ -628,12 +675,13 @@ export async function syncGithubNicoleBidirectional(
     state.githubSync ??
     createInitialGithubSyncState(nowIso, tokenConfigured, envInfo.ownerEnv);
 
-  const direction: GithubSyncDirection = options.direction ?? currentGh.syncMode ?? 'bidirectional';
-  const repoName = currentGh.repoName || envInfo.repoEnv || DEFAULT_GITHUB_REPO_NAME;
+  // Lock exclusively to bidirectional sync with Project_linux_client
+  const direction: GithubSyncDirection = 'bidirectional';
+  const repoName = DEFAULT_GITHUB_REPO_NAME;
   const branch = currentGh.branch || envInfo.branchEnv || DEFAULT_GITHUB_BRANCH;
   const commitMsg =
     options.commitMessage?.trim() ||
-    `[Nikola Mitek · RAID-1 + UE 5.6] Synchronizacja obustronna z repozytorium ${repoName} (rewizja #${state.syncRevision})`;
+    `[Linux_Shadow_SI_VM · RAID-1 + UE 5.6] Synchronizacja obustronna z repozytorium ${repoName} (rewizja #${state.syncRevision})`;
 
   // 1. Always ensure local Git repository commit & RAID-1 Mitek_1 mirror
   const localGit = ensureLocalGitRepository(workspaceRoot, commitMsg);
@@ -667,8 +715,11 @@ export async function syncGithubNicoleBidirectional(
 
     const nextGh: GithubSyncState = {
       ...currentGh,
+      enabled: true,
       repoName,
       branch,
+      syncMode: 'bidirectional',
+      autoSyncOnSystemSync: true,
       remoteUrl: `https://github.com/${currentGh.owner}/${repoName}.git`,
       tokenConfiguredInSecrets: false,
       localGitInitialized: true,
@@ -701,7 +752,7 @@ export async function syncGithubNicoleBidirectional(
     Accept: 'application/vnd.github+json',
     Authorization: `Bearer ${token}`,
     'X-GitHub-Api-Version': '2022-11-28',
-    'User-Agent': 'Linux-Shadow-SI-VM-Nikola-Mitek-Sync',
+    'User-Agent': 'Linux-Shadow-SI-VM-Project-Linux-Client-Sync',
     'Content-Type': 'application/json',
   };
 
@@ -723,8 +774,9 @@ export async function syncGithubNicoleBidirectional(
       owner = userData.login;
     }
 
-    // Check if repository `Nicole` exists; if 404, auto-create it on the user's account
+    // Check if repository `Project_linux_client` exists; if 404, auto-create it on the user's account
     const repoUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repoName)}`;
+    let defaultBranch = branch;
     const repoCheckRes = await fetchFn(repoUrl, { method: 'GET', headers });
     if (repoCheckRes.status === 404) {
       const createRes = await fetchFn('https://api.github.com/user/repos', {
@@ -733,7 +785,7 @@ export async function syncGithubNicoleBidirectional(
         body: JSON.stringify({
           name: repoName,
           description:
-            'Linux_Shadow_SI_VM · AEGIS-2 Audited Infrastructure (Bidirectional Sync + RAID-1 Mitek_1 Mirror)',
+            'Linux_Shadow_SI_VM · Project_linux_client (Autonomous Bidirectional Sync + RAID-1 Mitek_1 Mirror)',
           private: true,
           auto_init: true,
         }),
@@ -744,24 +796,83 @@ export async function syncGithubNicoleBidirectional(
           `Nie udało się utworzyć repozytorium ${owner}/${repoName} (HTTP ${createRes.status}): ${createErr.slice(0, 160)}`
         );
       }
+    } else if (repoCheckRes.ok) {
+      const repoMeta = (await repoCheckRes.json()) as { default_branch?: string };
+      if (repoMeta?.default_branch && typeof repoMeta.default_branch === 'string') {
+        defaultBranch = repoMeta.default_branch;
+      }
+    } else {
+      const errText = await repoCheckRes.text();
+      throw new Error(
+        `GitHub API /repos/${owner}/${repoName} HTTP ${repoCheckRes.status}: ${errText.slice(0, 180)}`
+      );
     }
 
     let pulledFiles = 0;
     let pushedFiles = 0;
     let remoteHeadSha: string | null = null;
+    let targetBranch = branch;
 
     // Get current branch reference / latest commit on remote
     const refRes = await fetchFn(
-      `${repoUrl}/git/ref/heads/${encodeURIComponent(branch)}`,
+      `${repoUrl}/git/ref/heads/${encodeURIComponent(targetBranch)}`,
       { method: 'GET', headers }
     );
     if (refRes.ok) {
       const refData = (await refRes.json()) as { object?: { sha?: string } };
       remoteHeadSha = refData?.object?.sha ?? null;
+    } else if (defaultBranch && defaultBranch !== targetBranch) {
+      const defRefRes = await fetchFn(
+        `${repoUrl}/git/ref/heads/${encodeURIComponent(defaultBranch)}`,
+        { method: 'GET', headers }
+      );
+      if (defRefRes.ok) {
+        const defRefData = (await defRefRes.json()) as { object?: { sha?: string } };
+        remoteHeadSha = defRefData?.object?.sha ?? null;
+        targetBranch = defaultBranch;
+      }
     }
 
-    // === PHASE A: PULL (Remote -> Local Workspace) ===
-    if ((direction === 'pull' || direction === 'bidirectional') && remoteHeadSha) {
+    // If repository is completely empty (no commits yet), seed README.md via Contents API so Git Trees API works cleanly
+    if (!remoteHeadSha) {
+      const readmePath = path.join(path.resolve(workspaceRoot), 'README.md');
+      const readmeContent = fs.existsSync(readmePath)
+        ? fs.readFileSync(readmePath, 'utf8')
+        : `# ${repoName}\n\nAutonomous bidirectional sync managed by Linux_Shadow_SI_VM.\n`;
+      const seedRes = await fetchFn(`${repoUrl}/contents/README.md`, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify({
+          message: `[${repoName}] Inicjalizacja gałęzi ${targetBranch} dla synchronizacji obustronnej`,
+          content: Buffer.from(readmeContent, 'utf8').toString('base64'),
+          branch: targetBranch,
+        }),
+      });
+      if (seedRes.ok) {
+        const seedJson = (await seedRes.json()) as { commit?: { sha?: string } };
+        remoteHeadSha = seedJson?.commit?.sha ?? null;
+      }
+      if (!remoteHeadSha) {
+        const retryRef = await fetchFn(
+          `${repoUrl}/git/ref/heads/${encodeURIComponent(targetBranch)}`,
+          { method: 'GET', headers }
+        );
+        if (retryRef.ok) {
+          const refData = (await retryRef.json()) as { object?: { sha?: string } };
+          remoteHeadSha = refData?.object?.sha ?? null;
+        }
+      }
+    }
+
+    const remoteBlobShaByPath = new Map<string, string>();
+    const lastSyncedManifest = readLastSyncedBlobsManifest(workspaceRoot);
+    const prevBlobs =
+      lastSyncedManifest && lastSyncedManifest.repoName === repoName
+        ? lastSyncedManifest.blobs
+        : null;
+
+    // === PHASE A: SMART BIDIRECTIONAL PULL (Remote -> Local Workspace) ===
+    if (remoteHeadSha) {
       const treeRes = await fetchFn(
         `${repoUrl}/git/trees/${encodeURIComponent(remoteHeadSha)}?recursive=1`,
         { method: 'GET', headers }
@@ -777,21 +888,33 @@ export async function syncGithubNicoleBidirectional(
 
         for (const item of treeItems) {
           if (item.type !== 'blob' || !item.path || !item.sha) continue;
-          if ((item.size ?? 0) > 256 * 1024) continue;
+          remoteBlobShaByPath.set(item.path, item.sha);
+          if ((item.size ?? 0) > 900 * 1024) continue;
           const safe = resolveSafeProjectPath(workspaceRoot, item.path);
           if (!safe.ok) continue;
           if (
             safe.relativePath === 'package.json' ||
             safe.relativePath === 'package-lock.json' ||
-            safe.relativePath === 'bun.lock'
+            safe.relativePath === 'bun.lock' ||
+            isForbiddenSensitivePath(safe.relativePath) ||
+            safe.relativePath.startsWith(`${DEFAULT_MIRROR_DIRECTORY}/`)
           ) {
             continue;
           }
 
           const existingLocal = localByPath.get(safe.relativePath);
-          // In bidirectional mode, pull files that exist on remote and are missing locally,
-          // or in explicit 'pull' mode pull any file whose content differs from local.
-          if (existingLocal && direction === 'bidirectional') {
+          const localGitSha = existingLocal ? computeGitBlobSha1(existingLocal.content) : null;
+          if (existingLocal && localGitSha === item.sha) {
+            continue; // Already identical
+          }
+          if (existingLocal && prevBlobs) {
+            // Pull remote overwrite ONLY if local was untouched since last sync while remote changed
+            const prevLocalGitSha = prevBlobs[safe.relativePath];
+            if (!prevLocalGitSha || localGitSha !== prevLocalGitSha) {
+              continue; // Local has newer changes -> push in Phase B
+            }
+          } else if (existingLocal && !prevBlobs) {
+            // Initial bind to Project_linux_client: keep existing local file and push in Phase B
             continue;
           }
 
@@ -822,67 +945,157 @@ export async function syncGithubNicoleBidirectional(
       }
     }
 
-    // === PHASE B: PUSH (Local Workspace -> Remote GitHub `Nicole`) ===
+    // === PHASE B: INCREMENTAL PUSH (Local Workspace -> Remote GitHub `Project_linux_client`) ===
     const snapshotAfterPull = collectTrackedWorkspaceFiles(workspaceRoot);
-    if (direction === 'push' || direction === 'bidirectional') {
-      const treeEntries: Array<{
-        path: string;
-        mode: '100644';
-        type: 'blob';
-        content: string;
-      }> = snapshotAfterPull.files.map((file) => ({
-        path: file.relativePath,
-        mode: '100644',
-        type: 'blob',
-        content: file.content,
-      }));
+    const localBlobShaMap: Record<string, string> = {};
+    const changedFiles: TrackedWorkspaceFile[] = [];
 
-      const createTreeRes = await fetchFn(`${repoUrl}/git/trees`, {
+    for (const file of snapshotAfterPull.files) {
+      const gitBlobSha = computeGitBlobSha1(file.content);
+      localBlobShaMap[file.relativePath] = gitBlobSha;
+      if (remoteBlobShaByPath.get(file.relativePath) !== gitBlobSha) {
+        changedFiles.push(file);
+      }
+    }
+
+    if (changedFiles.length > 0 || !remoteHeadSha) {
+      let createdTreeSha: string | null = null;
+
+      if (changedFiles.length <= 35 && changedFiles.reduce((s, f) => s + f.sizeBytes, 0) < 900_000) {
+        const inlineTreeRes = await fetchFn(`${repoUrl}/git/trees`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            ...(remoteHeadSha ? { base_tree: remoteHeadSha } : {}),
+            tree: changedFiles.map((file) => ({
+              path: file.relativePath,
+              mode: '100644' as const,
+              type: 'blob' as const,
+              content: file.content,
+            })),
+          }),
+        });
+        if (!inlineTreeRes.ok) {
+          const errText = await inlineTreeRes.text();
+          throw new Error(
+            `GitHub API /git/trees HTTP ${inlineTreeRes.status}: ${errText.slice(0, 200)}`
+          );
+        }
+        const treeJson = (await inlineTreeRes.json()) as { sha?: string };
+        createdTreeSha = treeJson?.sha ?? null;
+      } else {
+        // Batch-create blobs concurrently (safe against payload size limits for 170+ files)
+        const blobEntries: Array<{
+          path: string;
+          mode: '100644';
+          type: 'blob';
+          sha: string;
+        }> = [];
+        const batchSize = 10;
+        for (let i = 0; i < changedFiles.length; i += batchSize) {
+          const chunk = changedFiles.slice(i, i + batchSize);
+          const createdChunk = await Promise.all(
+            chunk.map(async (file) => {
+              const bRes = await fetchFn(`${repoUrl}/git/blobs`, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({
+                  content: Buffer.from(file.content, 'utf8').toString('base64'),
+                  encoding: 'base64',
+                }),
+              });
+              if (!bRes.ok) {
+                const errText = await bRes.text();
+                throw new Error(
+                  `GitHub API /git/blobs (${file.relativePath}) HTTP ${bRes.status}: ${errText.slice(0, 160)}`
+                );
+              }
+              const bData = (await bRes.json()) as { sha?: string };
+              if (!bData?.sha) {
+                throw new Error(`Brak SHA bloba z GitHub API dla ${file.relativePath}`);
+              }
+              return {
+                path: file.relativePath,
+                mode: '100644' as const,
+                type: 'blob' as const,
+                sha: bData.sha,
+              };
+            })
+          );
+          blobEntries.push(...createdChunk);
+        }
+
+        const batchTreeRes = await fetchFn(`${repoUrl}/git/trees`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            ...(remoteHeadSha ? { base_tree: remoteHeadSha } : {}),
+            tree: blobEntries,
+          }),
+        });
+        if (!batchTreeRes.ok) {
+          const errText = await batchTreeRes.text();
+          throw new Error(
+            `GitHub API /git/trees HTTP ${batchTreeRes.status}: ${errText.slice(0, 200)}`
+          );
+        }
+        const treeJson = (await batchTreeRes.json()) as { sha?: string };
+        createdTreeSha = treeJson?.sha ?? null;
+      }
+
+      if (!createdTreeSha) {
+        throw new Error('GitHub API nie zwróciło SHA drzewa (/git/trees).');
+      }
+
+      const createCommitRes = await fetchFn(`${repoUrl}/git/commits`, {
         method: 'POST',
         headers,
         body: JSON.stringify({
-          ...(remoteHeadSha ? { base_tree: remoteHeadSha } : {}),
-          tree: treeEntries,
+          message: commitMsg,
+          tree: createdTreeSha,
+          ...(remoteHeadSha ? { parents: [remoteHeadSha] } : { parents: [] }),
         }),
       });
-
-      if (createTreeRes.ok) {
-        const createdTree = (await createTreeRes.json()) as { sha?: string };
-        if (createdTree?.sha) {
-          const createCommitRes = await fetchFn(`${repoUrl}/git/commits`, {
-            method: 'POST',
-            headers,
-            body: JSON.stringify({
-              message: commitMsg,
-              tree: createdTree.sha,
-              ...(remoteHeadSha ? { parents: [remoteHeadSha] } : { parents: [] }),
-            }),
-          });
-          if (createCommitRes.ok) {
-            const createdCommit = (await createCommitRes.json()) as { sha?: string };
-            if (createdCommit?.sha) {
-              const newCommitSha = createdCommit.sha;
-              const updateRefUrl = remoteHeadSha
-                ? `${repoUrl}/git/refs/heads/${encodeURIComponent(branch)}`
-                : `${repoUrl}/git/refs`;
-              const refMethod = remoteHeadSha ? 'PATCH' : 'POST';
-              const refBody = remoteHeadSha
-                ? { sha: newCommitSha, force: true }
-                : { ref: `refs/heads/${branch}`, sha: newCommitSha };
-              const updateRefRes = await fetchFn(updateRefUrl, {
-                method: refMethod,
-                headers,
-                body: JSON.stringify(refBody),
-              });
-              if (updateRefRes.ok) {
-                remoteHeadSha = newCommitSha;
-                pushedFiles = snapshotAfterPull.files.length;
-              }
-            }
-          }
-        }
+      if (!createCommitRes.ok) {
+        const errText = await createCommitRes.text();
+        throw new Error(
+          `GitHub API /git/commits HTTP ${createCommitRes.status}: ${errText.slice(0, 200)}`
+        );
       }
+      const createdCommit = (await createCommitRes.json()) as { sha?: string };
+      if (!createdCommit?.sha) {
+        throw new Error('GitHub API nie zwróciło SHA nowego commita.');
+      }
+
+      const newCommitSha = createdCommit.sha;
+      const updateRefUrl = remoteHeadSha
+        ? `${repoUrl}/git/refs/heads/${encodeURIComponent(targetBranch)}`
+        : `${repoUrl}/git/refs`;
+      const refMethod = remoteHeadSha ? 'PATCH' : 'POST';
+      const refBody = remoteHeadSha
+        ? { sha: newCommitSha, force: true }
+        : { ref: `refs/heads/${targetBranch}`, sha: newCommitSha };
+      const updateRefRes = await fetchFn(updateRefUrl, {
+        method: refMethod,
+        headers,
+        body: JSON.stringify(refBody),
+      });
+      if (!updateRefRes.ok) {
+        const errText = await updateRefRes.text();
+        throw new Error(
+          `GitHub API ${refMethod} /git/refs HTTP ${updateRefRes.status}: ${errText.slice(0, 200)}`
+        );
+      }
+      remoteHeadSha = newCommitSha;
+      pushedFiles = changedFiles.length;
     }
+
+    writeLastSyncedBlobsManifest(workspaceRoot, {
+      repoName,
+      remoteHeadSha,
+      systemChecksumSha256: snapshotAfterPull.systemChecksumSha256,
+      blobs: localBlobShaMap,
+    });
 
     // Refresh local Git repository commit after pull/push & mirror 1:1 to Mitek_1 RAID-1
     const refreshedGit = ensureLocalGitRepository(workspaceRoot, commitMsg);
@@ -891,11 +1104,11 @@ export async function syncGithubNicoleBidirectional(
     const raidSynced = syncRaid1MirrorToMitek1OnDisk(
       state,
       workspaceRoot,
-      `Synchronizacja obustronna GitHub (${owner}/${repoName}@${branch} · SHA ${shortRemoteSha}) + replikacja RAID-1 na Mitek_1`,
+      `Synchronizacja obustronna GitHub (${owner}/${repoName}@${targetBranch} · SHA ${shortRemoteSha}) + replikacja RAID-1 na Mitek_1`,
       nowIso
     );
 
-    const summary = `[GitHub Obustronny OK · ${owner}/${repoName}@${branch}] Zsynchronizowano obustronnie (Pull: ${pulledFiles} plików, Push: ${pushedFiles} plików, HEAD: ${shortRemoteSha}) i odbito lustrzanie 1:1 na RAID-1 statku Mitek_1.`;
+    const summary = `[GitHub Obustronny OK · ${owner}/${repoName}@${targetBranch}] Zsynchronizowano obustronnie (Pull: ${pulledFiles} plików, Push: ${pushedFiles} plików, HEAD: ${shortRemoteSha}) i odbito lustrzanie 1:1 na RAID-1 statku Mitek_1.`;
 
     const historyEntry: GithubSyncHistoryEntry = {
       id: nextHistoryId('gh-sync'),
@@ -903,7 +1116,7 @@ export async function syncGithubNicoleBidirectional(
       direction,
       status: 'ok',
       repoFullName: `${owner}/${repoName}`,
-      branch,
+      branch: targetBranch,
       pulledFiles,
       pushedFiles,
       headSha: shortRemoteSha,
@@ -913,11 +1126,13 @@ export async function syncGithubNicoleBidirectional(
 
     const nextGh: GithubSyncState = {
       ...currentGh,
+      enabled: true,
       owner,
       repoName,
-      branch,
+      branch: targetBranch,
       remoteUrl: `https://github.com/${owner}/${repoName}.git`,
-      syncMode: direction,
+      syncMode: 'bidirectional',
+      autoSyncOnSystemSync: true,
       tokenConfiguredInSecrets: true,
       authenticatedUser: authenticatedUser || owner,
       localGitInitialized: true,
@@ -932,7 +1147,7 @@ export async function syncGithubNicoleBidirectional(
         {
           sha: shortRemoteSha,
           message: commitMsg,
-          author: `${authenticatedUser || owner} (Nikola Mitek Shadow_SI)`,
+          author: `${authenticatedUser || owner} (Linux_Shadow_SI_VM)`,
           ts: nowIso,
           direction: 'bidirectional' as const,
           filesCount: refreshedGit.trackedCount,
@@ -978,9 +1193,13 @@ export async function syncGithubNicoleBidirectional(
     };
     const nextGh: GithubSyncState = {
       ...currentGh,
+      enabled: true,
       owner,
-      repoName,
+      repoName: DEFAULT_GITHUB_REPO_NAME,
       branch,
+      syncMode: 'bidirectional',
+      autoSyncOnSystemSync: true,
+      remoteUrl: `https://github.com/${owner}/${DEFAULT_GITHUB_REPO_NAME}.git`,
       tokenConfiguredInSecrets: true,
       localGitInitialized: true,
       localHeadSha: localGit.headSha,
@@ -1006,3 +1225,65 @@ export async function syncGithubNicoleBidirectional(
     };
   }
 }
+
+export async function checkAutomaticGithubSyncNeeded(
+  state: VmTransmissionState,
+  options: {
+    workspaceRoot?: string;
+    fetchImpl?: typeof fetch;
+  } = {}
+): Promise<{ needed: boolean; reason: string }> {
+  const workspaceRoot = options.workspaceRoot ?? process.cwd();
+  const fetchFn = options.fetchImpl ?? fetch;
+  const envInfo = readServerGithubToken(Boolean(state.localLockdown?.active));
+  if (!envInfo.configured || !envInfo.token) {
+    return { needed: false, reason: 'no_token_or_airgap' };
+  }
+  const gh = state.githubSync;
+  if (!gh?.enabled || !gh.autoSyncOnSystemSync) {
+    return { needed: false, reason: 'auto_sync_disabled' };
+  }
+  if (gh.repoName !== DEFAULT_GITHUB_REPO_NAME || gh.syncMode !== 'bidirectional') {
+    return { needed: true, reason: 'migrate_to_project_linux_client' };
+  }
+
+  const lastManifest = readLastSyncedBlobsManifest(workspaceRoot);
+  if (!lastManifest || lastManifest.repoName !== DEFAULT_GITHUB_REPO_NAME || !lastManifest.remoteHeadSha) {
+    return { needed: true, reason: 'initial_project_linux_client_bind' };
+  }
+
+  const currentSnapshot = collectTrackedWorkspaceFiles(workspaceRoot);
+  if (currentSnapshot.systemChecksumSha256 !== lastManifest.systemChecksumSha256) {
+    return { needed: true, reason: 'local_workspace_changed' };
+  }
+
+  const owner = gh.authenticatedUser || gh.owner || envInfo.ownerEnv || 'u6930438163';
+  const branch = gh.branch || DEFAULT_GITHUB_BRANCH;
+  try {
+    const refRes = await fetchFn(
+      `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(DEFAULT_GITHUB_REPO_NAME)}/git/ref/heads/${encodeURIComponent(branch)}`,
+      {
+        method: 'GET',
+        headers: {
+          Accept: 'application/vnd.github+json',
+          Authorization: `Bearer ${envInfo.token}`,
+          'X-GitHub-Api-Version': '2022-11-28',
+          'User-Agent': 'Linux-Shadow-SI-VM-Project-Linux-Client-Sync',
+        },
+      }
+    );
+    if (!refRes.ok) {
+      return { needed: true, reason: 'remote_ref_check_needed' };
+    }
+    const refData = (await refRes.json()) as { object?: { sha?: string } };
+    const remoteSha = refData?.object?.sha ?? null;
+    if (!remoteSha || remoteSha !== lastManifest.remoteHeadSha) {
+      return { needed: true, reason: 'remote_head_changed' };
+    }
+  } catch {
+    return { needed: false, reason: 'network_probe_deferred' };
+  }
+
+  return { needed: false, reason: 'in_sync' };
+}
+

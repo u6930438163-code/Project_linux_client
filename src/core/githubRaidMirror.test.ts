@@ -71,32 +71,125 @@ test('updateVmNexusNodeModeInState and spawnVmNexusNodeInState update VM_Nexus_C
   assert.equal(spawnedRes.node.id, 'VM_Mitek_1_Mirror_07');
 });
 
-test('createInitialGithubSyncState and applyGithubConfigPatch configure repo Nicole', () => {
+test('createInitialGithubSyncState and applyGithubConfigPatch lock exclusively to bidirectional Project_linux_client', () => {
   const gh = createInitialGithubSyncState('2026-12-07T03:00:00.000Z', false, '');
-  assert.equal(gh.repoName, 'Nicole');
+  assert.equal(gh.repoName, 'Project_linux_client');
   assert.equal(gh.secretEnvVarName, 'GITHUB_TOKEN');
   assert.equal(gh.syncMode, 'bidirectional');
+  assert.equal(gh.autoSyncOnSystemSync, true);
 
   const base = createInitialVmState('2026-12-07T03:00:00.000Z');
+  const rejectedOtherRepo = applyGithubConfigPatch(
+    base,
+    { repoName: 'Nicole' },
+    true,
+    '2026-12-07T03:04:00.000Z'
+  );
+  assert.equal(rejectedOtherRepo.ok, false);
+
+  const rejectedOneWay = applyGithubConfigPatch(
+    base,
+    { syncMode: 'push' },
+    true,
+    '2026-12-07T03:04:30.000Z'
+  );
+  assert.equal(rejectedOneWay.ok, false);
+
   const patchedRes = applyGithubConfigPatch(
     base,
     {
-      repoName: 'Nicole',
+      repoName: 'Project_linux_client',
       owner: 'nikola-mitek',
       branch: 'main',
       syncMode: 'bidirectional',
       autoSyncOnSystemSync: true,
     },
-    false,
+    true,
     '2026-12-07T03:05:00.000Z'
   );
   assert.equal(patchedRes.ok, true);
   if (!patchedRes.ok) return;
   assert.equal(patchedRes.state.githubSync.owner, 'nikola-mitek');
+  assert.equal(patchedRes.state.githubSync.repoName, 'Project_linux_client');
   assert.equal(
     patchedRes.state.githubSync.remoteUrl,
-    'https://github.com/nikola-mitek/Nicole.git'
+    'https://github.com/nikola-mitek/Project_linux_client.git'
   );
+});
+
+test('syncGithubNicoleBidirectional performs bidirectional Pull + Push strictly on Project_linux_client', async () => {
+  const { syncGithubNicoleBidirectional } = await import('./githubRaidMirrorServer.ts');
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gh-project-linux-client-'));
+  try {
+    fs.mkdirSync(path.join(tmpRoot, 'src'), { recursive: true });
+    fs.writeFileSync(path.join(tmpRoot, 'package.json'), JSON.stringify({ name: 'test-client' }), 'utf8');
+    fs.writeFileSync(path.join(tmpRoot, 'src', 'local.ts'), 'export const localVal = 1;\n', 'utf8');
+
+    const requestedUrls: string[] = [];
+    const mockRemoteFile = 'export const fromRemote = true;\n';
+    const mockFetch: typeof fetch = async (input, init) => {
+      const url = String(input);
+      requestedUrls.push(`${init?.method ?? 'GET'} ${url}`);
+      if (url === 'https://api.github.com/user') {
+        return new Response(JSON.stringify({ login: 'u6930438163' }), { status: 200 });
+      }
+      if (url === 'https://api.github.com/repos/u6930438163/Project_linux_client') {
+        return new Response(JSON.stringify({ default_branch: 'main' }), { status: 200 });
+      }
+      if (url === 'https://api.github.com/repos/u6930438163/Project_linux_client/git/ref/heads/main') {
+        return new Response(JSON.stringify({ object: { sha: 'remotehash001' } }), { status: 200 });
+      }
+      if (url.includes('/git/trees/remotehash001?recursive=1')) {
+        return new Response(
+          JSON.stringify({
+            tree: [
+              { path: 'src/remote_only.ts', type: 'blob', sha: 'remoteblobsha1', size: mockRemoteFile.length },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.endsWith('/git/blobs/remoteblobsha1')) {
+        return new Response(
+          JSON.stringify({
+            content: Buffer.from(mockRemoteFile, 'utf8').toString('base64'),
+            encoding: 'base64',
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.endsWith('/git/trees') && init?.method === 'POST') {
+        return new Response(JSON.stringify({ sha: 'newtreesha002' }), { status: 201 });
+      }
+      if (url.endsWith('/git/commits') && init?.method === 'POST') {
+        return new Response(JSON.stringify({ sha: 'newcommitsha003' }), { status: 201 });
+      }
+      if (url.endsWith('/git/refs/heads/main') && init?.method === 'PATCH') {
+        return new Response(JSON.stringify({ object: { sha: 'newcommitsha003' } }), { status: 200 });
+      }
+      return new Response('Not found', { status: 404 });
+    };
+
+    const base = createInitialVmState('2026-12-14T18:50:00.000Z');
+    const res = await syncGithubNicoleBidirectional(base, {
+      workspaceRoot: tmpRoot,
+      direction: 'push', // even if called with 'push', must lock to bidirectional Project_linux_client
+      tokenOverride: 'ghp_test_mock_token',
+      fetchImpl: mockFetch,
+      nowIso: '2026-12-14T18:51:00.000Z',
+    });
+
+    assert.equal(res.ok, true);
+    assert.equal(res.pulledFiles, 1);
+    assert.ok(res.pushedFiles >= 2);
+    assert.equal(res.state.githubSync.repoName, 'Project_linux_client');
+    assert.equal(res.state.githubSync.syncMode, 'bidirectional');
+    assert.equal(res.state.githubSync.lastSyncStatus, 'SYNCED_BIDIRECTIONAL');
+    assert.ok(fs.existsSync(path.join(tmpRoot, 'src', 'remote_only.ts')));
+    assert.ok(requestedUrls.every((u) => !u.includes('/Nicole')));
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
 });
 
 test('syncRaid1MirrorToMitek1OnDisk and verifyRaid1MirrorIntegrityOnDisk write and verify 1:1 mirror artifacts and inject Linux_Shadow_SI_VM when missing', () => {

@@ -1881,15 +1881,15 @@ export function useLiveTransmission(
           setErrorMessage(null);
           flashNotice(
             data.message ||
-              `Zsynchronizowano repozytorium GitHub Nicole (${direction}) + lustro RAID-1 Mitek_1`
+              `Zsynchronizowano obustronnie repozytorium GitHub Project_linux_client (${direction}) + lustro RAID-1 Mitek_1`
           );
           return { ok: true, status: data.status, message: data.message };
         }
-        const err = data?.error || data?.message || 'Nie udało się zsynchronizować GitHub Nicole.';
+        const err = data?.error || data?.message || 'Nie udało się zsynchronizować GitHub Project_linux_client.';
         setErrorMessage(err);
         return { ok: false, status: data?.status, message: data?.message, error: err };
       } catch {
-        const err = 'Błąd komunikacji z silnikiem synchronizacji GitHub Nicole.';
+        const err = 'Błąd komunikacji z silnikiem synchronizacji GitHub Project_linux_client.';
         setErrorMessage(err);
         return { ok: false, error: err };
       } finally {
@@ -1920,7 +1920,7 @@ export function useLiveTransmission(
         if (data?.ok) {
           setErrorMessage(null);
           flashNotice(
-            `Zapisano konfigurację repozytorium GitHub (${data.state?.githubSync?.repoName ?? 'Nicole'})`
+            `Zapisano konfigurację repozytorium GitHub (${data.state?.githubSync?.repoName ?? 'Project_linux_client'})`
           );
           return { ok: true };
         }

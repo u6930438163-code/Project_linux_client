@@ -610,7 +610,7 @@ export default function App() {
       {
         id: 'nav-connection',
         label: 'Połączenie, Double VPN i Logi',
-        description: 'Konfiguracja tunelu Double VPN, GitHub Nicole i dziennik zdarzeń',
+        description: 'Konfiguracja tunelu Double VPN, GitHub Project_linux_client i dziennik zdarzeń',
         group: 'Nawigacja',
         icon: 'connection',
         onSelect: () => handleSelectView('connection'),
