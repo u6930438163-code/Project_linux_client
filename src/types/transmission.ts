@@ -1723,6 +1723,8 @@ export interface GithubSyncHistoryEntry {
   summary: string;
 }
 
+export type GithubSyncPhase = 'SYNCED_REMOTE' | 'LOCAL_ONLY' | 'PENDING_REMOTE' | 'FAILED';
+
 export interface GithubSyncState {
   enabled: boolean;
   repoName: string;
@@ -1742,6 +1744,9 @@ export interface GithubSyncState {
   trackedFilesCount: number;
   lastSyncAt: string | null;
   lastSyncStatus: 'READY_WAITING_FOR_SECRET' | 'SYNCED_BIDIRECTIONAL' | 'LOCAL_COMMIT_MIRRORED' | 'ERROR';
+  syncPhase?: GithubSyncPhase;
+  conflictFilesCount?: number;
+  lastRemoteConfirmedAt?: string | null;
   lastSyncError: string | null;
   commits: GithubCommitRecord[];
   history: GithubSyncHistoryEntry[];

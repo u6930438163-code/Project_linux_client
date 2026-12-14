@@ -13,10 +13,19 @@ function nextRaidEventId(prefix = 'raid'): string {
   return `${prefix}-${Date.now().toString(36)}-${raidEventSeq.toString(36)}`;
 }
 
+export const DEFAULT_GITHUB_OWNER = 'u6930438163-code';
 export const DEFAULT_GITHUB_REPO_NAME = 'Project_linux_client';
 export const DEFAULT_GITHUB_BRANCH = 'main';
 export const DEFAULT_RAID_ARRAY = '/dev/md0' as const;
 export const DEFAULT_MIRROR_DIRECTORY = 'linux_shadow_si_vm/mitek_1_raid1_mirror';
+
+export function normalizeGithubOwner(rawOwner?: string | null): string {
+  const trimmed = (rawOwner ?? '').trim();
+  if (!trimmed || trimmed === 'u6930438163') {
+    return DEFAULT_GITHUB_OWNER;
+  }
+  return trimmed;
+}
 
 export function createInitialVmNexusNodes(
   nowIso = new Date().toISOString(),
@@ -206,7 +215,7 @@ export function createInitialGithubSyncState(
   tokenConfigured = false,
   ownerInput = ''
 ): GithubSyncState {
-  const owner = ownerInput.trim() || 'u6930438163';
+  const owner = normalizeGithubOwner(ownerInput);
   const repoName = DEFAULT_GITHUB_REPO_NAME;
   return {
     enabled: true,
@@ -227,6 +236,9 @@ export function createInitialGithubSyncState(
     trackedFilesCount: 34,
     lastSyncAt: nowIso,
     lastSyncStatus: tokenConfigured ? 'SYNCED_BIDIRECTIONAL' : 'READY_WAITING_FOR_SECRET',
+    syncPhase: tokenConfigured ? 'SYNCED_REMOTE' : 'PENDING_REMOTE',
+    conflictFilesCount: 0,
+    lastRemoteConfirmedAt: tokenConfigured ? nowIso : null,
     lastSyncError: null,
     commits: [
       {
@@ -405,8 +417,8 @@ export function applyGithubConfigPatch(
 
   const owner =
     patch.owner !== undefined
-      ? patch.owner.trim() || 'u6930438163'
-      : current.owner || 'u6930438163';
+      ? normalizeGithubOwner(patch.owner)
+      : normalizeGithubOwner(current.owner);
   if (!/^[a-zA-Z0-9-]+$/.test(owner)) {
     return {
       ok: false,
