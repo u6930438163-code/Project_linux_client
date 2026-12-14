@@ -2317,7 +2317,7 @@ function loadInitialState(): VmTransmissionState {
           Array.isArray(parsed.chatMessages) && parsed.chatMessages.length > 0 && !hasOnlyLegacyWelcome
             ? parsed.chatMessages
             : createInitialShadowMessages(),
-          30
+          80
         );
 
         // Ensure flagship Lucy_01 SSH+MCP notification cards appear in chat on first migration
@@ -2327,7 +2327,7 @@ function loadInitialState(): VmTransmissionState {
             (card) => !existingIds.has(card.id)
           );
           if (seedCards.length > 0) {
-            hydratedChat = sanitizeServerChatHistory([...hydratedChat, ...seedCards], 30);
+            hydratedChat = sanitizeServerChatHistory([...hydratedChat, ...seedCards], 80);
             needsInitialPersist = true;
           }
         }
@@ -2635,7 +2635,7 @@ let persistQueued = false;
 function buildCompactStateForDisk(state: VmTransmissionState): VmTransmissionState {
   return {
     ...state,
-    chatMessages: sanitizeServerChatHistory(state.chatMessages, 30),
+    chatMessages: sanitizeServerChatHistory(state.chatMessages, 80),
     eventLog: Array.isArray(state.eventLog) ? state.eventLog.slice(0, 50) : [],
     mitek1Abarkus: state.mitek1Abarkus
       ? {
@@ -2854,49 +2854,63 @@ function stampStateMatrixServerSeal(matrix: StateMatrixSigmaState): StateMatrixS
   };
 }
 
+const auxFileShaCache = new Map<string, string>();
+let auxWriteQueue: Promise<void> = Promise.resolve();
+
+function queueAtomicDiskWrite(targetPath: string, content: string): void {
+  const digest = crypto.createHash('sha256').update(content, 'utf8').digest('hex');
+  if (auxFileShaCache.get(targetPath) === digest) {
+    return;
+  }
+  auxFileShaCache.set(targetPath, digest);
+  auxWriteQueue = auxWriteQueue
+    .then(async () => {
+      const dir = path.dirname(targetPath);
+      await fs.promises.mkdir(dir, { recursive: true });
+      const tmpPath = `${targetPath}.${process.pid}.tmp`;
+      await fs.promises.writeFile(tmpPath, content, 'utf8');
+      await fs.promises.rename(tmpPath, targetPath);
+    })
+    .catch(() => {
+      // Non-fatal async disk mirror write
+    });
+}
+
 function persistAuxiliaryInfrastructureBundles(state: VmTransmissionState): void {
   try {
     const dataDir = path.resolve(process.cwd(), 'data');
-    fs.mkdirSync(dataDir, { recursive: true });
     if (state.alexandriaArchive?.downloaded) {
-      fs.writeFileSync(
+      queueAtomicDiskWrite(
         path.join(dataDir, 'alexandria_archive_bundle.json'),
-        JSON.stringify(state.alexandriaArchive, null, 2),
-        'utf8'
+        JSON.stringify(state.alexandriaArchive, null, 2)
       );
     }
     if (state.emergencyAiContinuity) {
-      fs.writeFileSync(
+      queueAtomicDiskWrite(
         path.join(dataDir, 'emergency_ai_continuity.json'),
-        JSON.stringify(state.emergencyAiContinuity, null, 2),
-        'utf8'
+        JSON.stringify(state.emergencyAiContinuity, null, 2)
       );
     }
     if (state.securityAudit) {
-      fs.writeFileSync(
+      queueAtomicDiskWrite(
         path.join(dataDir, 'aegis_security_audit.json'),
-        JSON.stringify(state.securityAudit, null, 2),
-        'utf8'
+        JSON.stringify(state.securityAudit, null, 2)
       );
     }
     if (state.linuxVmAutonomy) {
-      fs.writeFileSync(
+      queueAtomicDiskWrite(
         path.join(dataDir, 'linux_shadow_si_vm_autonomy.json'),
-        JSON.stringify(state.linuxVmAutonomy, null, 2),
-        'utf8'
+        JSON.stringify(state.linuxVmAutonomy, null, 2)
       );
     }
     if (state.stateMatrixSigma) {
       const sealedMatrix = stampStateMatrixServerSeal(state.stateMatrixSigma);
-      fs.writeFileSync(
+      queueAtomicDiskWrite(
         path.resolve(process.cwd(), STATE_MATRIX_SIGMA_DB_PATH),
-        JSON.stringify(sealedMatrix, null, 2),
-        'utf8'
+        JSON.stringify(sealedMatrix, null, 2)
       );
-      const manifestFullPath = path.resolve(process.cwd(), STATE_MATRIX_SIGMA_MANIFEST_PATH);
-      fs.mkdirSync(path.dirname(manifestFullPath), { recursive: true });
-      fs.writeFileSync(
-        manifestFullPath,
+      queueAtomicDiskWrite(
+        path.resolve(process.cwd(), STATE_MATRIX_SIGMA_MANIFEST_PATH),
         JSON.stringify(
           {
             moduleId: sealedMatrix.moduleId,
@@ -2921,24 +2935,17 @@ function persistAuxiliaryInfrastructureBundles(state: VmTransmissionState): void
           },
           null,
           2
-        ),
-        'utf8'
+        )
       );
     }
     if (state.structuralInfinity8d) {
       const sealed8d = stampStructural8dServerSeal(state.structuralInfinity8d);
-      fs.writeFileSync(
+      queueAtomicDiskWrite(
         path.resolve(process.cwd(), STRUCTURAL_INFINITY_8D_DB_PATH),
-        JSON.stringify(sealed8d, null, 2),
-        'utf8'
+        JSON.stringify(sealed8d, null, 2)
       );
-      const manifest8dFullPath = path.resolve(
-        process.cwd(),
-        STRUCTURAL_INFINITY_8D_MANIFEST_PATH
-      );
-      fs.mkdirSync(path.dirname(manifest8dFullPath), { recursive: true });
-      fs.writeFileSync(
-        manifest8dFullPath,
+      queueAtomicDiskWrite(
+        path.resolve(process.cwd(), STRUCTURAL_INFINITY_8D_MANIFEST_PATH),
         JSON.stringify(
           {
             moduleId: sealed8d.moduleId,
@@ -2965,20 +2972,18 @@ function persistAuxiliaryInfrastructureBundles(state: VmTransmissionState): void
           },
           null,
           2
-        ),
-        'utf8'
+        )
       );
     }
     if (state.mitekAsaEvolution) {
       const sealedAsa = stampMitekAsaServerSeal(state.mitekAsaEvolution);
-      const dbFullPath = path.resolve(process.cwd(), MITEK_ASA_DATABASE_PATH);
-      fs.mkdirSync(path.dirname(dbFullPath), { recursive: true });
-      fs.writeFileSync(dbFullPath, JSON.stringify(sealedAsa, null, 2), 'utf8');
+      queueAtomicDiskWrite(
+        path.resolve(process.cwd(), MITEK_ASA_DATABASE_PATH),
+        JSON.stringify(sealedAsa, null, 2)
+      );
 
-      const manifestAsaFullPath = path.resolve(process.cwd(), MITEK_ASA_MANIFEST_PATH);
-      fs.mkdirSync(path.dirname(manifestAsaFullPath), { recursive: true });
-      fs.writeFileSync(
-        manifestAsaFullPath,
+      queueAtomicDiskWrite(
+        path.resolve(process.cwd(), MITEK_ASA_MANIFEST_PATH),
         JSON.stringify(
           {
             moduleId: sealedAsa.moduleId,
@@ -3004,8 +3009,7 @@ function persistAuxiliaryInfrastructureBundles(state: VmTransmissionState): void
           },
           null,
           2
-        ),
-        'utf8'
+        )
       );
 
       if (sealedAsa.supremeLogic) {
@@ -3020,14 +3024,13 @@ function persistAuxiliaryInfrastructureBundles(state: VmTransmissionState): void
             .toUpperCase(),
         };
 
-        const supremeDbFullPath = path.resolve(process.cwd(), MITEK1_SUPREME_DATABASE_PATH);
-        fs.mkdirSync(path.dirname(supremeDbFullPath), { recursive: true });
-        fs.writeFileSync(supremeDbFullPath, JSON.stringify(supremeSealed, null, 2), 'utf8');
+        queueAtomicDiskWrite(
+          path.resolve(process.cwd(), MITEK1_SUPREME_DATABASE_PATH),
+          JSON.stringify(supremeSealed, null, 2)
+        );
 
-        const supremeManifestFullPath = path.resolve(process.cwd(), MITEK1_SUPREME_MANIFEST_PATH);
-        fs.mkdirSync(path.dirname(supremeManifestFullPath), { recursive: true });
-        fs.writeFileSync(
-          supremeManifestFullPath,
+        queueAtomicDiskWrite(
+          path.resolve(process.cwd(), MITEK1_SUPREME_MANIFEST_PATH),
           JSON.stringify(
             {
               moduleId: supremeSealed.moduleId,
@@ -3058,25 +3061,24 @@ function persistAuxiliaryInfrastructureBundles(state: VmTransmissionState): void
             },
             null,
             2
-          ),
-          'utf8'
+          )
         );
 
-        const supremeCppFullPath = path.resolve(process.cwd(), MITEK1_SUPREME_CPP_PATH);
-        fs.mkdirSync(path.dirname(supremeCppFullPath), { recursive: true });
-        fs.writeFileSync(supremeCppFullPath, buildMitek1SupremeCpp20Source(supremeSealed), 'utf8');
+        queueAtomicDiskWrite(
+          path.resolve(process.cwd(), MITEK1_SUPREME_CPP_PATH),
+          buildMitek1SupremeCpp20Source(supremeSealed)
+        );
       }
     }
     if (state.mateusz1System) {
       const sealedMateusz1 = stampMateusz1ServerSeal(state.mateusz1System);
-      const mat1DbFullPath = path.resolve(process.cwd(), MATEUSZ1_DATABASE_PATH);
-      fs.mkdirSync(path.dirname(mat1DbFullPath), { recursive: true });
-      fs.writeFileSync(mat1DbFullPath, JSON.stringify(sealedMateusz1, null, 2), 'utf8');
+      queueAtomicDiskWrite(
+        path.resolve(process.cwd(), MATEUSZ1_DATABASE_PATH),
+        JSON.stringify(sealedMateusz1, null, 2)
+      );
 
-      const mat1ManifestFullPath = path.resolve(process.cwd(), MATEUSZ1_MANIFEST_PATH);
-      fs.mkdirSync(path.dirname(mat1ManifestFullPath), { recursive: true });
-      fs.writeFileSync(
-        mat1ManifestFullPath,
+      queueAtomicDiskWrite(
+        path.resolve(process.cwd(), MATEUSZ1_MANIFEST_PATH),
         JSON.stringify(
           {
             moduleId: sealedMateusz1.moduleId,
@@ -3115,20 +3117,18 @@ function persistAuxiliaryInfrastructureBundles(state: VmTransmissionState): void
           },
           null,
           2
-        ),
-        'utf8'
+        )
       );
     }
     if (state.mitek1NonPositional) {
       const sealedNp10 = stampMitek1Np10ServerSeal(state.mitek1NonPositional);
-      const np10DbFullPath = path.resolve(process.cwd(), MITEK1_NP10_DATABASE_PATH);
-      fs.mkdirSync(path.dirname(np10DbFullPath), { recursive: true });
-      fs.writeFileSync(np10DbFullPath, JSON.stringify(sealedNp10, null, 2), 'utf8');
+      queueAtomicDiskWrite(
+        path.resolve(process.cwd(), MITEK1_NP10_DATABASE_PATH),
+        JSON.stringify(sealedNp10, null, 2)
+      );
 
-      const np10ManifestFullPath = path.resolve(process.cwd(), MITEK1_NP10_MANIFEST_PATH);
-      fs.mkdirSync(path.dirname(np10ManifestFullPath), { recursive: true });
-      fs.writeFileSync(
-        np10ManifestFullPath,
+      queueAtomicDiskWrite(
+        path.resolve(process.cwd(), MITEK1_NP10_MANIFEST_PATH),
         JSON.stringify(
           {
             moduleId: sealedNp10.moduleId,
@@ -3157,24 +3157,23 @@ function persistAuxiliaryInfrastructureBundles(state: VmTransmissionState): void
           },
           null,
           2
-        ),
-        'utf8'
+        )
       );
 
-      const np10CppFullPath = path.resolve(process.cwd(), MITEK1_NP10_CPP_PATH);
-      fs.mkdirSync(path.dirname(np10CppFullPath), { recursive: true });
-      fs.writeFileSync(np10CppFullPath, buildMitek1NonPositionalCpp20Source(sealedNp10), 'utf8');
+      queueAtomicDiskWrite(
+        path.resolve(process.cwd(), MITEK1_NP10_CPP_PATH),
+        buildMitek1NonPositionalCpp20Source(sealedNp10)
+      );
     }
     if (state.mitek1Abarkus) {
       const sealedAb = stampMitek1AbarkusServerSeal(state.mitek1Abarkus);
-      const abDbFullPath = path.resolve(process.cwd(), MITEK1_ABARKUS_DATABASE_PATH);
-      fs.mkdirSync(path.dirname(abDbFullPath), { recursive: true });
-      fs.writeFileSync(abDbFullPath, JSON.stringify(sealedAb, null, 2), 'utf8');
+      queueAtomicDiskWrite(
+        path.resolve(process.cwd(), MITEK1_ABARKUS_DATABASE_PATH),
+        JSON.stringify(sealedAb, null, 2)
+      );
 
-      const abManifestFullPath = path.resolve(process.cwd(), MITEK1_ABARKUS_MANIFEST_PATH);
-      fs.mkdirSync(path.dirname(abManifestFullPath), { recursive: true });
-      fs.writeFileSync(
-        abManifestFullPath,
+      queueAtomicDiskWrite(
+        path.resolve(process.cwd(), MITEK1_ABARKUS_MANIFEST_PATH),
         JSON.stringify(
           {
             moduleId: sealedAb.moduleId,
@@ -3206,13 +3205,13 @@ function persistAuxiliaryInfrastructureBundles(state: VmTransmissionState): void
           },
           null,
           2
-        ),
-        'utf8'
+        )
       );
 
-      const abCppFullPath = path.resolve(process.cwd(), MITEK1_ABARKUS_CPP_PATH);
-      fs.mkdirSync(path.dirname(abCppFullPath), { recursive: true });
-      fs.writeFileSync(abCppFullPath, buildMitek1AbarkusUltimateCoreCpp20(sealedAb), 'utf8');
+      queueAtomicDiskWrite(
+        path.resolve(process.cwd(), MITEK1_ABARKUS_CPP_PATH),
+        buildMitek1AbarkusUltimateCoreCpp20(sealedAb)
+      );
     }
   } catch {
     // non-fatal disk mirror
@@ -4148,6 +4147,43 @@ async function startServer(): Promise<void> {
       next(err);
     }
   );
+
+  // Centralized operator authorization guard on all mutating /api and /v1 endpoints
+  // (exempts /api/security/shield/session which runs its own trusted-origin/admin check, and HMAC/secret-protected ingest webhooks)
+  const PUBLIC_OR_WEBHOOK_MUTATING_PATHS = new Set([
+    '/api/security/shield/session',
+    '/api/github/webhook',
+    '/api/lucy/notifications/ingest',
+    '/api/hyperspace/ingest',
+    '/api/hyperspace/ingest-reply',
+    '/api/fleet/telemetry/ingest',
+  ]);
+  app.use(['/api', '/v1'], (req, res, next) => {
+    if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
+      next();
+      return;
+    }
+    const fullApiPath = `${req.baseUrl}${req.path}`.replace(/\/+$/, '') || '/';
+    if (PUBLIC_OR_WEBHOOK_MUTATING_PATHS.has(fullApiPath)) {
+      next();
+      return;
+    }
+    if (!isAuthorizedOperatorAdminRequest(req)) {
+      securityTracker.metrics.unauthorizedConnectionsBlocked += 1;
+      securityTracker.antiEavesdropShield.recordBlockedAttempt(
+        'HTTP',
+        `Odrzucono nieautoryzowaną mutację ${req.method} ${fullApiPath}`,
+        typeof req.headers.origin === 'string' ? req.headers.origin : '',
+        extractClientRateLimitKey(req)
+      );
+      res.status(403).json({
+        ok: false,
+        error: `Operacja ${req.method} ${fullApiPath} wymaga uwierzytelnionej sesji operatora (X-Shadow-Session / Origin lub X-Admin-Token).`,
+      });
+      return;
+    }
+    next();
+  });
 
   app.get('/api/health', (_req, res) => {
     res.json({
@@ -5502,7 +5538,7 @@ async function startServer(): Promise<void> {
     }
     vmState = {
       ...result.state,
-      chatMessages: sanitizeServerChatHistory(result.state.chatMessages, 30),
+      chatMessages: sanitizeServerChatHistory(result.state.chatMessages, 80),
     };
     if (vmState.localVllmServer && vmState.localVllmServer.status === 'RUNNING') {
       const words = result.replyMessage.content.trim().split(/\s+/).filter(Boolean).length;
@@ -5733,7 +5769,7 @@ async function startServer(): Promise<void> {
       ...vmState,
       syncRevision: vmState.syncRevision + 1,
       lastSyncedAt: nowIso,
-      chatMessages: sanitizeServerChatHistory([...vmState.chatMessages, proactiveShadowMsg], 30),
+      chatMessages: sanitizeServerChatHistory([...vmState.chatMessages, proactiveShadowMsg], 80),
     };
     schedulePersist();
     broadcastWs({ type: 'vm:state', state: vmState });
@@ -5860,7 +5896,7 @@ async function startServer(): Promise<void> {
       };
       vmState = {
         ...vmState,
-        chatMessages: sanitizeServerChatHistory([...vmState.chatMessages, aegisMsg], 30),
+        chatMessages: sanitizeServerChatHistory([...vmState.chatMessages, aegisMsg], 80),
         eventLog: [
           makeLogEntry(
             'info',
@@ -6033,7 +6069,7 @@ async function startServer(): Promise<void> {
       };
       vmState = {
         ...vmState,
-        chatMessages: sanitizeServerChatHistory([...vmState.chatMessages, vmMsg], 30),
+        chatMessages: sanitizeServerChatHistory([...vmState.chatMessages, vmMsg], 80),
         eventLog: [
           makeLogEntry(
             'info',
@@ -6227,7 +6263,7 @@ async function startServer(): Promise<void> {
           };
           vmState = {
             ...vmState,
-            chatMessages: sanitizeServerChatHistory([...vmState.chatMessages, vmChatMsg], 30),
+            chatMessages: sanitizeServerChatHistory([...vmState.chatMessages, vmChatMsg], 80),
           };
         } else if (isAegis) {
           const aegisChatMsg = {
@@ -6260,7 +6296,7 @@ async function startServer(): Promise<void> {
           };
           vmState = {
             ...vmState,
-            chatMessages: sanitizeServerChatHistory([...vmState.chatMessages, aegisChatMsg], 30),
+            chatMessages: sanitizeServerChatHistory([...vmState.chatMessages, aegisChatMsg], 80),
           };
         } else {
           vmState = appendProactiveNikolaMessage(vmState, {
@@ -10289,6 +10325,34 @@ async function startServer(): Promise<void> {
 
   app.post('/api/security/shield/session', (req, res) => {
     const clientKey = extractClientRateLimitKey(req);
+    const originHeader = typeof req.headers.origin === 'string' ? req.headers.origin : '';
+    const secFetchSite =
+      typeof req.headers['sec-fetch-site'] === 'string' ? req.headers['sec-fetch-site'] : '';
+    const adminAuthorized = Boolean(process.env.SHADOW_ADMIN_TOKEN?.trim()) && isAuthorizedAdminRequest(req);
+    const trustedCaller =
+      adminAuthorized ||
+      (originHeader
+        ? isTrustedLocalWebSocketOrigin(
+            originHeader,
+            req.headers.host,
+            PORT,
+            req.headers['x-forwarded-host']
+          )
+        : secFetchSite === 'same-origin');
+    if (!trustedCaller) {
+      securityTracker.metrics.unauthorizedConnectionsBlocked += 1;
+      securityTracker.antiEavesdropShield.recordBlockedAttempt(
+        'HTTP',
+        'Odrzucono próbę pobrania tokenu sesji Shadow z niezaufanego lub nieautoryzowanego kontekstu.',
+        originHeader,
+        clientKey
+      );
+      res.status(403).json({
+        ok: false,
+        error: 'Wydanie sesji operatora Shadow wymaga zaufanego pochodzenia (Origin) lub poprawnego tokena administratora.',
+      });
+      return;
+    }
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const rawLabel = typeof body.label === 'string' && body.label.trim() ? body.label.trim() : 'Mateusz Mitek';
     const opCheck = verifyAndNormalizeSoleOperator(rawLabel, {
@@ -11927,41 +11991,54 @@ export function injectQuery(url) {
         typeof info.req.headers['user-agent'] === 'string'
           ? info.req.headers['user-agent']
           : 'unknown';
-      if (securityTracker.antiEavesdropShield.isExclusiveLockActive()) {
+      const hasAdminEnv = Boolean(process.env.SHADOW_ADMIN_TOKEN?.trim());
+      if (securityTracker.antiEavesdropShield.isExclusiveLockActive() || hasAdminEnv) {
         try {
           const reqUrl = new URL(info.req.url || '/', 'http://localhost');
           const tokenParam = reqUrl.searchParams.get('st') || undefined;
-          const verified = securityTracker.antiEavesdropShield.verifySessionToken(
-            tokenParam,
-            Date.now(),
-            { userAgent: wsUa }
-          );
-          if (verified.impersonationDetected) {
-            securityTracker.metrics.impersonationAttemptsBlocked += 1;
-            securityTracker.metrics.wsUnauthorizedClosed += 1;
-            securityTracker.antiEavesdropShield.recordBlockedAttempt(
-              'IMPERSONATION',
-              `WebSocket Tarcza Anty-Podszywaniu: ${verified.reason}`,
-              info.origin || '',
-              String(info.req.socket?.remoteAddress || 'ws-remote')
+          const rawAdminHeader =
+            typeof info.req.headers['x-admin-token'] === 'string'
+              ? info.req.headers['x-admin-token'].trim()
+              : '';
+          const adminTokenValid =
+            hasAdminEnv &&
+            rawAdminHeader.length > 0 &&
+            rawAdminHeader === process.env.SHADOW_ADMIN_TOKEN?.trim();
+
+          if (!adminTokenValid) {
+            const verified = securityTracker.antiEavesdropShield.verifySessionToken(
+              tokenParam,
+              Date.now(),
+              { userAgent: wsUa }
             );
-            return false;
-          }
-          if (
-            !verified.valid ||
-            !verified.session ||
-            !securityTracker.antiEavesdropShield.isSessionAllowedUnderLock(
-              verified.session.sessionId
-            )
-          ) {
-            securityTracker.metrics.wsUnauthorizedClosed += 1;
-            securityTracker.antiEavesdropShield.recordBlockedAttempt(
-              'WS',
-              `Odrzucono obcy nasłuch WebSocket (${verified.reason}).`,
-              info.origin || '',
-              String(info.req.socket?.remoteAddress || 'ws-remote')
-            );
-            return false;
+            if (verified.impersonationDetected) {
+              securityTracker.metrics.impersonationAttemptsBlocked += 1;
+              securityTracker.metrics.wsUnauthorizedClosed += 1;
+              securityTracker.antiEavesdropShield.recordBlockedAttempt(
+                'IMPERSONATION',
+                `WebSocket Tarcza Anty-Podszywaniu: ${verified.reason}`,
+                info.origin || '',
+                String(info.req.socket?.remoteAddress || 'ws-remote')
+              );
+              return false;
+            }
+            if (
+              !verified.valid ||
+              !verified.session ||
+              (securityTracker.antiEavesdropShield.isExclusiveLockActive() &&
+                !securityTracker.antiEavesdropShield.isSessionAllowedUnderLock(
+                  verified.session.sessionId
+                ))
+            ) {
+              securityTracker.metrics.wsUnauthorizedClosed += 1;
+              securityTracker.antiEavesdropShield.recordBlockedAttempt(
+                'WS',
+                `Odrzucono nieautoryzowane połączenie WebSocket (${verified.reason}).`,
+                info.origin || '',
+                String(info.req.socket?.remoteAddress || 'ws-remote')
+              );
+              return false;
+            }
           }
         } catch {
           securityTracker.metrics.wsUnauthorizedClosed += 1;
@@ -12084,9 +12161,24 @@ export function injectQuery(url) {
       }
 
       const msg = sanitized as WsClientMessage;
+      const requireWsMutationAuth =
+        msg.type !== 'ping' &&
+        msg.type !== 'client:hello' &&
+        msg.type !== 'vm:pointer' &&
+        (securityTracker.antiEavesdropShield.isExclusiveLockActive() ||
+          Boolean(process.env.SHADOW_ADMIN_TOKEN?.trim()));
+      const activeMeta = clients.get(ws);
+      if (requireWsMutationAuth && !activeMeta?.shieldSessionId) {
+        securityTracker.metrics.wsUnauthorizedClosed += 1;
+        sendWs(ws, {
+          type: 'error',
+          message: 'Operacja WebSocket odrzucona: wymagana uwierzytelniona sesja operatora (?st=).',
+        });
+        return;
+      }
 
       const now = new Date().toISOString();
-      const meta = clients.get(ws);
+      const meta = activeMeta;
       if (meta) {
         vmState = upsertOperatorPresence(vmState, {
           clientId: meta.clientId,
@@ -12500,7 +12592,7 @@ export function injectQuery(url) {
                 }
                 vmState = {
                   ...next,
-                  chatMessages: sanitizeServerChatHistory(next.chatMessages, 30),
+                  chatMessages: sanitizeServerChatHistory(next.chatMessages, 80),
                 };
                 persistAuxiliaryInfrastructureBundles(vmState);
                 schedulePersist();
