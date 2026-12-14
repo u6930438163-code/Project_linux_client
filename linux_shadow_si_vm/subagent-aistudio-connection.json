@@ -33,7 +33,7 @@
       "label": "Czat AI (Shadow · Omega 97)",
       "endpoint": "POST /api/chat/send",
       "connected": true,
-      "executionsCount": 6
+      "executionsCount": 7
     },
     {
       "id": "vm_console",
@@ -50,8 +50,8 @@
       "executionsCount": 0
     }
   ],
-  "totalExecutions": 8,
-  "lastExecutedAt": "2026-12-14T21:44:14.965Z",
+  "totalExecutions": 9,
+  "lastExecutedAt": "2026-12-14T21:44:51.950Z",
   "endpoints": {
     "status": "/api/subagent/linux-vm/status",
     "launch": "/api/subagent/linux-vm/launch",
@@ -65,5 +65,5 @@
     "@mitek_1",
     "/subagent"
   ],
-  "syncedAt": "2026-12-14T21:44:21.372Z"
+  "syncedAt": "2026-12-14T21:45:23.465Z"
 }
