@@ -2123,7 +2123,10 @@ export function syncCommissionedCruisersIntoFleet(
       idx === existingIdx
         ? {
             ...cruiserAsset,
-            status: a.status === 'INTERCEPT' ? 'INTERCEPT' : 'NOMINAL',
+            status:
+              a.status === 'TRANSIT' || a.status === 'ALERT' || a.status === 'SCANNING'
+                ? a.status
+                : 'NOMINAL',
             orbitBodyId: a.orbitBodyId || cruiserAsset.orbitBodyId,
             orbitAu: a.orbitAu || cruiserAsset.orbitAu,
             sceneRadius: a.sceneRadius || cruiserAsset.sceneRadius,

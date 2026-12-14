@@ -404,6 +404,9 @@ function AuthenticatedApp() {
     markSpontaneousRead,
     toggleSpontaneousMessagePin,
     mutateSpontaneousMemory,
+    defenseBusy,
+    deployDefensePlan,
+    triggerEmergencyContingency,
   } = useLiveTransmission({ highFreqTelemetry });
 
   useEffect(() => {

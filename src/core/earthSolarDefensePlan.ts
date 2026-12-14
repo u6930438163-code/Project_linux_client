@@ -229,12 +229,11 @@ function buildThreatAssignments(state: VmTransmissionState): DefenseThreatAssign
       sectorName: contact.sector,
       orbitAu: contact.orbitAu,
       assignedInterceptorCallsigns: interceptors.length > 0 ? interceptors : ['MOI-01', 'MITEK-1'],
-      interceptVectorStatus:
-        contact.interceptStatus === 'INTERCEPT_DISPATCHED'
-          ? 'INTERCEPT_ACTIVE'
-          : isHostile
-            ? 'LOCKED_READY'
-            : 'TRACKING_SILENT',
+      interceptVectorStatus: contact.lockedByAssetId
+        ? 'INTERCEPT_ACTIVE'
+        : isHostile
+          ? 'LOCKED_READY'
+          : 'TRACKING_SILENT',
       estimatedEtaMin: isNearEarth ? 4 : contact.orbitAu <= 3.5 ? 18 : 64,
     };
   });
