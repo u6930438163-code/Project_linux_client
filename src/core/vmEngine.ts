@@ -19,7 +19,13 @@ import type {
   VmTransmissionState,
 } from '../types/transmission';
 import { createInitialDoubleVpnPolicy } from './doubleVpnGuard';
-import { advanceFleetOrbits, createInitialFleetState } from './fleetSolarMap';
+import {
+  advanceFleetOrbits,
+  createInitialFleetState,
+  isCommissionedCruiserAsset,
+  syncCommissionedCruisersIntoFleet,
+} from './fleetSolarMap';
+import { syncEarthSolarDefensePlanIfPresent } from './earthSolarDefensePlan';
 import {
   createInitialGithubSyncState,
   createInitialRaidMirrorState,
@@ -1425,7 +1431,7 @@ export function synchronizeSystemState(
     ? recalculateGpuCpuLayerSplit(state.localVllmServer, state.resources)
     : state.localVllmServer;
 
-  return {
+  const baseSyncedState: VmTransmissionState = {
     ...state,
     syncRevision: nextRevision,
     lastSyncedAt: nowIso,
@@ -1494,6 +1500,14 @@ export function synchronizeSystemState(
     },
     eventLog: appendLog(state.eventLog, makeLogEntry('info', 'sync', msg, nowIso)),
   };
+
+  const hasCruiserOrDefense =
+    Boolean(baseSyncedState.defensePlan) ||
+    baseSyncedState.fleet.assets.some(isCommissionedCruiserAsset);
+  const withCruiser = hasCruiserOrDefense
+    ? syncCommissionedCruisersIntoFleet(baseSyncedState, nowIso)
+    : baseSyncedState;
+  return syncEarthSolarDefensePlanIfPresent(withCruiser, nowIso);
 }
 
 export function unlockSystemAndKernel(
