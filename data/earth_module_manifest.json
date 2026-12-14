@@ -35,6 +35,57 @@
     "global_impact_score": 8,
     "last_dispatched_at": null
   },
+  "omega_shield_defense_plan": {
+    "plan_id": "OMEGA_SHIELD_EARTH_SOLAR_V1",
+    "codename": "OMEGA-SHIELD",
+    "readiness_level": "DEFCON_1_OMEGA_SHIELD",
+    "readiness_score_pct": 100,
+    "shield_integrity_pct": 100,
+    "commissioned_cruisers": [
+      "MOI-01 (Krążownik Ciężki MITEK-OMEGA-INFINITAS (MOI-01))"
+    ],
+    "active_fleet_count": 12,
+    "rings_count": 3,
+    "contingency_plans": [
+      {
+        "code": "PLAN A",
+        "id": "PLAN_A_CYBER_GRID_FAILOVER",
+        "status": "DRILL_VERIFIED",
+        "rto_seconds": 0.4
+      },
+      {
+        "code": "PLAN B",
+        "id": "PLAN_B_KINETIC_ORBITAL_INTERCEPT",
+        "status": "DRILL_VERIFIED",
+        "rto_seconds": 1.2
+      },
+      {
+        "code": "PLAN C",
+        "id": "PLAN_C_PLANETARY_POWER_BLACKOUT",
+        "status": "DRILL_VERIFIED",
+        "rto_seconds": 2
+      },
+      {
+        "code": "PLAN D",
+        "id": "PLAN_D_AI_NODE_CONTINUITY",
+        "status": "DRILL_VERIFIED",
+        "rto_seconds": 0.25
+      },
+      {
+        "code": "PLAN E",
+        "id": "PLAN_E_ZERO_WAN_AIRGAP_ISOLATION",
+        "status": "DRILL_VERIFIED",
+        "rto_seconds": 0.15
+      },
+      {
+        "code": "PLAN F",
+        "id": "PLAN_F_ALL_BANDS_HYPERSPACE_SOS",
+        "status": "DRILL_VERIFIED",
+        "rto_seconds": 0.3
+      }
+    ],
+    "manifest_file": "data/earth_defense_contingency_plan.json"
+  },
   "raid1_parity": "[UU] 100%",
-  "synced_at": "2026-12-14T22:32:43.723Z"
+  "synced_at": "2026-12-14T22:34:27.113Z"
 }
