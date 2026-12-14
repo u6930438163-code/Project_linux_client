@@ -573,7 +573,10 @@ const serverChatNeuralGenerator: LiveLlmReplyGenerator = async (input) => {
       input.attachments.length > 0
     );
     if (intrinsicToolsNeeded) {
-      return { ok: false, error: subRes.error };
+      return {
+        ok: false,
+        error: !subRes.ok ? subRes.error : 'Subagent AI zwrócił pustą odpowiedź.',
+      };
     }
   }
   return serverA97NeuralGenerator(input);

@@ -18,26 +18,26 @@
     "lastHealedAt": "2026-12-14T21:21:19.454Z"
   },
   "evolution": {
-    "generation": 3,
-    "fitnessIndexPct": 95.34,
-    "intelligenceCoherencePct": 95.42,
-    "linuxVmAdaptivityPct": 96.03,
+    "generation": 2,
+    "fitnessIndexPct": 95.11,
+    "intelligenceCoherencePct": 95.19,
+    "linuxVmAdaptivityPct": 95.83,
     "triad": {
-      "x": 218.16,
+      "x": 112.4,
       "y": 0,
-      "S": 218.16,
-      "thresholdP": 0.7897,
-      "evolutionTraceE": 1.9409,
-      "cumulativeE": 2.2491,
-      "dimensions": 11
+      "S": 112.4,
+      "thresholdP": 0.832,
+      "evolutionTraceE": 1,
+      "cumulativeE": 1.1588,
+      "dimensions": 10
     },
-    "activeMethodology": "ADAPTIVE_FIELD_FUSION",
-    "totalInputsProcessed": 3,
+    "activeMethodology": "O(0)_RESONANCE_EXTRACTION",
+    "totalInputsProcessed": 2,
     "autoEvolveFromIncomingStreams": true
   },
   "databasePath": "data/mateusz1_database.json",
   "cppSourcePath": "linux_shadow_si_vm/mateusz_1/mateusz1_asa_rr_reaction_engine.cpp",
-  "databaseDigest": "MATEUSZ1-DB-B228A0C7-0D86FA43",
-  "lastUpdatedAt": "2026-12-14T21:27:19.889Z",
-  "serverHmacSeal": "56248DC51E6AABD2FF23DE67B74AB78671365FC62474219CBC691982F7A6891BAA51B240AB614A3F862BBFAA712AF64C4748E18DF23CE067B9B13132917C9A11"
+  "databaseDigest": "MATEUSZ1-DB-15F2BCF2-67415F22",
+  "lastUpdatedAt": "2026-12-14T21:28:19.872Z",
+  "serverHmacSeal": "494940D28EFC0A4A7239DB96C563657C30E4246E5A766C081C54C41E04DF6F52CE015CAE8E3273D1FA09117D0D1EE8CDAC3C70E4D6FEE8D7075C5E3E267C874F"
 }
