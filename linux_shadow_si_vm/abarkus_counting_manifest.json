@@ -9,13 +9,13 @@
   "vmAbarkusCountingActive": true,
   "kernelAbarkusRing0Active": true,
   "attachmentsCatalogCount": 64,
-  "recordsCount": 75,
+  "recordsCount": 76,
   "expansionLevel": 2,
   "deploymentRevision": 1,
-  "evolutionGeneration": 125,
+  "evolutionGeneration": 126,
   "evolutionStage": "GEN_7_SPHERICAL_APEX",
   "evolutionFitnessPct": 99.95,
-  "fieldHorizonS": 17695974707.7748,
+  "fieldHorizonS": 20350370913.941,
   "activeThresholdP": 0.994,
   "dkaLambdaLocked": 1,
   "vmTelemetry": {
@@ -23,8 +23,8 @@
     "thresholdP": 0.994,
     "dkaLambda": 0.994088,
     "holographicIdentityVerified": true,
-    "eightDimPressurePct": 31.25,
-    "eightDimVacuumPct": 68.75,
+    "eightDimPressurePct": 27.15,
+    "eightDimVacuumPct": 72.85,
     "horizonC": 208,
     "pairs": [
       {
@@ -90,22 +90,22 @@
       {
         "metricId": "cpu_headroom",
         "label": "Rezerwa obliczeniowa CPU (%)",
-        "signalX": 87.5,
-        "complementY": 12.5,
+        "signalX": 95.7,
+        "complementY": 4.3,
         "fieldS": 100,
-        "ratio": 0.875,
+        "ratio": 0.957,
         "thresholdP": 0.994,
-        "abarkusNotation": "𝔸_b⟨87.5, 12.5 | 100⟩ ⇒ 0.875",
+        "abarkusNotation": "𝔸_b⟨95.7, 4.3 | 100⟩ ⇒ 0.957",
         "snappedToOne": false,
         "rewersMatch": 1
       }
     ],
-    "syncedAt": "2026-12-14T20:37:24.847Z"
+    "syncedAt": "2026-12-14T20:39:04.100Z"
   },
   "databasePath": "data/mitek1_abarkus_database.json",
   "cppSourcePath": "linux_shadow_si_vm/abarkus_ultimate_core.cpp",
-  "databaseDigest": "MITEK1-AB-90706414-C0C5F294",
+  "databaseDigest": "MITEK1-AB-017EA1F0-D9CCCC8C",
   "lastDeployedAt": "2026-12-14T14:02:15.448Z",
-  "lastUpdatedAt": "2026-12-14T20:30:00.191Z",
-  "serverHmacSeal": "9533FD3AD363FBBE86C9BFC82C55C5CC2462AEC08FB3CACDFC66579A0F020D5E17838D30429E98F82D7439FF89874B9B329FAD37F24B716DC8FA8B81E1597BA5"
+  "lastUpdatedAt": "2026-12-14T20:39:04.100Z",
+  "serverHmacSeal": "33B3EB18F0E08BFECBB8A6DEFDCF8FD277D5630B4ED197D9CEF6A653CC09826D2FAF34F7075E54C4A016A7A520728D267602F8A4C0CAAFA680E21D868FD2EB6E"
 }
