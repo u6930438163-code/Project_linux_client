@@ -60,7 +60,9 @@ import {
   applyGithubConfigPatch,
   createInitialGithubSyncState,
   createInitialRaidMirrorState,
+  DEFAULT_GITHUB_OWNER,
   DEFAULT_GITHUB_REPO_NAME,
+  normalizeGithubOwner,
   spawnVmNexusNodeInState,
   updateVmNexusNodeModeInState,
   type GithubConfigPatch,
@@ -69,7 +71,7 @@ import {
   checkAutomaticGithubSyncNeeded,
   ensureLocalGitRepository,
   readServerGithubToken,
-  syncGithubNicoleBidirectional,
+  syncGithubProjectLinuxClientBidirectional,
   syncRaid1MirrorToMitek1OnDisk,
   verifyRaid1MirrorIntegrityOnDisk,
   writeVmNexusNodesMapOnDisk,
@@ -1715,9 +1717,10 @@ function syncDeployedManifestsFromDisk(
     githubSync: {
       ...existingGh,
       enabled: true,
+      owner: normalizeGithubOwner(existingGh.owner || ghEnv.ownerEnv || DEFAULT_GITHUB_OWNER),
       repoName: DEFAULT_GITHUB_REPO_NAME,
       branch: existingGh.branch || ghEnv.branchEnv || 'main',
-      remoteUrl: `https://github.com/${existingGh.owner || ghEnv.ownerEnv || 'u6930438163'}/${DEFAULT_GITHUB_REPO_NAME}.git`,
+      remoteUrl: `https://github.com/${normalizeGithubOwner(existingGh.owner || ghEnv.ownerEnv || DEFAULT_GITHUB_OWNER)}/${DEFAULT_GITHUB_REPO_NAME}.git`,
       syncMode: 'bidirectional',
       autoSyncOnSystemSync: true,
       tokenConfiguredInSecrets: ghEnv.configured,
@@ -2426,8 +2429,11 @@ function loadInitialState(): VmTransmissionState {
                 ...createInitialGithubSyncState(undefined, ghEnv.configured, ghEnv.ownerEnv),
                 ...parsed.githubSync,
                 enabled: true,
+                owner: normalizeGithubOwner(
+                  parsed.githubSync.owner || ghEnv.ownerEnv || DEFAULT_GITHUB_OWNER
+                ),
                 repoName: DEFAULT_GITHUB_REPO_NAME,
-                remoteUrl: `https://github.com/${parsed.githubSync.owner || ghEnv.ownerEnv || 'u6930438163'}/${DEFAULT_GITHUB_REPO_NAME}.git`,
+                remoteUrl: `https://github.com/${normalizeGithubOwner(parsed.githubSync.owner || ghEnv.ownerEnv || DEFAULT_GITHUB_OWNER)}/${DEFAULT_GITHUB_REPO_NAME}.git`,
                 syncMode: 'bidirectional',
                 autoSyncOnSystemSync: true,
                 tokenConfiguredInSecrets: ghEnv.configured,
@@ -4177,7 +4183,7 @@ async function startServer(): Promise<void> {
         : 'Synchronizacja systemu + natychmiastowe wykonanie poleceń /root (OMNIPOINT_SINGULAR_FILE_V1 · RAID-1 Mitek_1)';
     const nowIso = new Date().toISOString();
     const autoRootSync = await synchronizeSystemWithAutoRoot(vmState, reason, nowIso);
-    const ghSynced = await syncGithubNicoleBidirectional(autoRootSync.state, {
+    const ghSynced = await syncGithubProjectLinuxClientBidirectional(autoRootSync.state, {
       workspaceRoot: process.cwd(),
       direction: autoRootSync.state.githubSync.syncMode,
       commitMessage: `[System Sync #${autoRootSync.state.syncRevision}] ${reason}`,
@@ -4272,7 +4278,7 @@ async function startServer(): Promise<void> {
     const commitMessage =
       typeof req.body?.commitMessage === 'string' ? req.body.commitMessage : undefined;
 
-    const result = await syncGithubNicoleBidirectional(vmState, {
+    const result = await syncGithubProjectLinuxClientBidirectional(vmState, {
       workspaceRoot: process.cwd(),
       direction,
       commitMessage,
@@ -4300,7 +4306,9 @@ async function startServer(): Promise<void> {
       tokenConfigured: result.tokenConfigured,
       pulledFiles: result.pulledFiles,
       pushedFiles: result.pushedFiles,
+      conflictFiles: result.conflictFiles,
       headSha: result.headSha,
+      confirmedRemoteSha: result.confirmedRemoteSha,
       message: result.logMessage,
       state: vmState,
     });
@@ -4326,7 +4334,7 @@ async function startServer(): Promise<void> {
       res.status(401).json({ ok: false, error: 'Nieprawidłowy podpis HMAC webhooka GitHub.' });
       return;
     }
-    const result = await syncGithubNicoleBidirectional(vmState, {
+    const result = await syncGithubProjectLinuxClientBidirectional(vmState, {
       workspaceRoot: process.cwd(),
       direction: 'bidirectional',
       commitMessage: `[GitHub Webhook] Synchronizacja obustronna po zdarzeniu push z repozytorium ${DEFAULT_GITHUB_REPO_NAME}`,
@@ -12752,21 +12760,26 @@ export function injectQuery(url) {
       });
       if (!check.needed) return;
 
-      const result = await syncGithubNicoleBidirectional(vmState, {
+      const result = await syncGithubProjectLinuxClientBidirectional(vmState, {
         workspaceRoot: process.cwd(),
         direction: 'bidirectional',
         commitMessage: `[Auto-Sync · ${triggerLabel}] Obustronna synchronizacja z ${DEFAULT_GITHUB_REPO_NAME} (${check.reason}, rewizja #${vmState.syncRevision})`,
       });
-      vmState = {
-        ...result.state,
-        eventLog: [
-          makeLogEntry(result.ok ? 'info' : 'warn', 'sync', result.logMessage),
-          ...result.state.eventLog,
-        ].slice(0, 100),
-      };
-      schedulePersist();
-      if (clients.size > 0) {
-        broadcastWs({ type: 'vm:state', state: vmState });
+      const changed = result.pushedFiles > 0 || result.pulledFiles > 0 || result.conflictFiles > 0 || !result.ok;
+      vmState = changed
+        ? {
+            ...result.state,
+            eventLog: [
+              makeLogEntry(result.ok ? 'info' : 'warn', 'sync', result.logMessage),
+              ...result.state.eventLog,
+            ].slice(0, 100),
+          }
+        : result.state;
+      if (changed) {
+        schedulePersist();
+        if (clients.size > 0) {
+          broadcastWs({ type: 'vm:state', state: vmState });
+        }
       }
     } catch (err) {
       console.warn('[orbital_station] Non-fatal auto GitHub sync warning:', err);
