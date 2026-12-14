@@ -1271,8 +1271,11 @@ describe('Nikola AI Studio Project Subagent Tools & Security Boundaries', () => 
     }
   });
 
-  test('runNikolaProjectSubagent uses backendModels rotation with Omega-97 external label and chat forceTools propagation', async () => {
-    const ws = createTempWorkspace();
+  it('runNikolaProjectSubagent uses backendModels rotation with Omega-97 external label and chat forceTools propagation', async () => {
+    const ws = makeTempWorkspace();
+    const { LINUX_VM_SUBAGENT_ID, NIKOLA_SUBAGENT_MODEL_PRIMARY, runNikolaProjectSubagent } =
+      await import('./nikolaProjectSubagent.ts');
+    const { processNikolaChatMessage } = await import('./nikolaChat.ts');
     try {
       const state = createInitialVmState();
       const calledModels: string[] = [];

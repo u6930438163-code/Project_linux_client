@@ -46,7 +46,7 @@
       "label": "Czat AI (Shadow · Omega 97)",
       "endpoint": "POST /api/chat/send",
       "connected": true,
-      "executionsCount": 1
+      "executionsCount": 2
     },
     {
       "id": "vm_console",
@@ -63,7 +63,7 @@
       "executionsCount": 0
     }
   ],
-  "totalExecutions": 3,
-  "lastExecutedAt": "2026-12-14T21:24:55.741Z",
-  "syncedAt": "2026-12-14T21:24:58.052Z"
+  "totalExecutions": 4,
+  "lastExecutedAt": "2026-12-14T21:27:14.942Z",
+  "syncedAt": "2026-12-14T21:27:19.888Z"
 }
