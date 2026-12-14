@@ -1110,7 +1110,7 @@ export function useLiveTransmission(
         setLinuxVmSubagentStatus(data.subagent);
       }
       if (data?.ok && data.state) {
-        setState(data.state);
+        setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
       } else if (data?.error) {
         setErrorMessage(data.error);
       }
@@ -1130,7 +1130,7 @@ export function useLiveTransmission(
       });
       const data = await res.json();
       if (data?.ok && data.state) {
-        setState(data.state);
+        setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
       }
     },
     [sendWsMessage]
@@ -1162,7 +1162,7 @@ export function useLiveTransmission(
         });
         const data = await res.json();
         if (data?.ok && data.state) {
-          setState(data.state);
+          setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
           flashNotice('Zapisano ustawienia połączenia');
           return { ok: true };
         }
@@ -1188,7 +1188,7 @@ export function useLiveTransmission(
         });
         const data = await res.json();
         if (data?.ok && data.state) {
-          setState(data.state);
+          setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
           flashNotice('Zaktualizowano trasę hybrydy vLLM (SSH+MCP)');
           return { ok: true };
         }
@@ -1217,7 +1217,7 @@ export function useLiveTransmission(
         });
         const data = await res.json();
         if (data?.ok && data.state) {
-          setState(data.state);
+          setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
           flashNotice(data.message || 'Zaktualizowano serwer vLLM GPU+CPU Uncensored');
           return { ok: true, message: data.message, server: data.server };
         }
@@ -1255,7 +1255,7 @@ export function useLiveTransmission(
         });
         const data = await res.json();
         if (data?.ok && data.state) {
-          setState(data.state);
+          setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
           const replyText = data.completion?.choices?.[0]?.message?.content ?? '';
           const tokensPerSec = data.completion?.vllm_runtime?.tokens_per_sec;
           const latencyMs = data.server?.lastLatencyMs ?? undefined;
@@ -1286,7 +1286,7 @@ export function useLiveTransmission(
         });
         const data = await res.json();
         if (data?.ok && data.state) {
-          setState(data.state);
+          setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
           flashNotice('Zaktualizowano alokację zasobów Linux_Shadow_SI_VM');
           return { ok: true };
         }
@@ -1314,7 +1314,7 @@ export function useLiveTransmission(
         });
         const data = await res.json();
         if (data?.ok && data.state) {
-          setState(data.state);
+          setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
           if (data.blocked) {
             setErrorMessage(data.message || 'Zablokowano połączenie niezgodne z Double VPN.');
           } else {
@@ -1346,7 +1346,7 @@ export function useLiveTransmission(
         });
         const data = await res.json();
         if (data?.ok && data.state) {
-          setState(data.state);
+          setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
           flashNotice(`Zsynchronizowano system (rewizja #${data.state.syncRevision})`);
         }
       } catch {
@@ -1369,7 +1369,7 @@ export function useLiveTransmission(
         });
         const data = await res.json();
         if (data?.state) {
-          setState(data.state);
+          setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         }
         if (data?.ok) {
           setErrorMessage(null);
@@ -1408,7 +1408,7 @@ export function useLiveTransmission(
         });
         const data = await res.json();
         if (data?.state) {
-          setState(data.state);
+          setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         }
         if (data?.subagent) {
           setLinuxVmSubagentStatus(data.subagent);
@@ -1448,7 +1448,7 @@ export function useLiveTransmission(
         });
         const data = await res.json();
         if (data?.state) {
-          setState(data.state);
+          setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         }
         if (data?.ok) {
           setErrorMessage(null);
@@ -1479,7 +1479,7 @@ export function useLiveTransmission(
       });
       const data = await res.json();
       if (data?.state) {
-        setState(data.state);
+        setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
       }
       if (data?.ok) {
         setErrorMessage(null);
@@ -1508,7 +1508,7 @@ export function useLiveTransmission(
         });
         const data = await res.json();
         if (data?.ok && data.state) {
-          setState(data.state);
+          setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
           flashNotice(`Zapisano zrzut ekranu (${data.snapshot?.label ?? 'PNG'})`);
           return true;
         }
@@ -1529,7 +1529,7 @@ export function useLiveTransmission(
       });
       const data = await res.json();
       if (data?.ok && data.state) {
-        setState(data.state);
+        setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
       }
     } catch {
       setErrorMessage('Nie udało się usunąć zrzutu ekranu.');
@@ -1622,7 +1622,7 @@ export function useLiveTransmission(
         });
         const data = await res.json();
         if (data?.state) {
-          setState(data.state);
+          setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
           notifyIncomingInfraAlerts(data.state, false);
         }
         if (data?.ok) {
@@ -1663,7 +1663,7 @@ export function useLiveTransmission(
         });
         const data = await res.json();
         if (data?.ok && data.state) {
-          setState(data.state);
+          setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         }
       } catch {
         setErrorMessage('Nie udało się zaktualizować ustawień powiadomień Lucy_01.');
@@ -1683,7 +1683,7 @@ export function useLiveTransmission(
         });
         const data = await res.json();
         if (data?.state) {
-          setState(data.state);
+          setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         }
         if (data?.ok) {
           setErrorMessage(null);
@@ -1718,7 +1718,7 @@ export function useLiveTransmission(
       });
       const data = await res.json();
       if (data?.state) {
-        setState(data.state);
+        setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
       }
       if (data?.ok) {
         setErrorMessage(null);
@@ -1748,7 +1748,7 @@ export function useLiveTransmission(
         });
         const data = await res.json();
         if (data?.state) {
-          setState(data.state);
+          setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         }
         if (data?.ok) {
           setErrorMessage(null);
@@ -1780,7 +1780,7 @@ export function useLiveTransmission(
         });
         const data = await res.json();
         if (data?.state) {
-          setState(data.state);
+          setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         }
         if (data?.ok) {
           setErrorMessage(null);
@@ -1824,7 +1824,7 @@ export function useLiveTransmission(
         });
         const data = await res.json();
         if (data?.state) {
-          setState(data.state);
+          setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
           notifyIncomingInfraAlerts(data.state, false);
         }
         if (data?.ok) {
@@ -1860,7 +1860,7 @@ export function useLiveTransmission(
         });
         const data = await res.json();
         if (data?.state) {
-          setState(data.state);
+          setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         }
         if (data?.ok) {
           setErrorMessage(null);
@@ -1891,7 +1891,7 @@ export function useLiveTransmission(
         });
         const data = await res.json();
         if (data?.state) {
-          setState(data.state);
+          setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         }
         if (data?.ok) {
           setErrorMessage(null);
@@ -1923,7 +1923,7 @@ export function useLiveTransmission(
         });
         const data = await res.json();
         if (data?.state) {
-          setState(data.state);
+          setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         }
         if (data?.ok) {
           setErrorMessage(null);
@@ -1963,7 +1963,7 @@ export function useLiveTransmission(
         });
         const data = await res.json();
         if (data?.state) {
-          setState(data.state);
+          setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         }
         if (data?.ok) {
           setErrorMessage(null);
@@ -1997,7 +1997,7 @@ export function useLiveTransmission(
         });
         const data = await res.json();
         if (data?.state) {
-          setState(data.state);
+          setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         }
         if (data?.ok) {
           setErrorMessage(null);
@@ -2032,7 +2032,7 @@ export function useLiveTransmission(
       });
       const data = await res.json();
       if (data?.state) {
-        setState(data.state);
+        setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
       }
       if (data?.ok) {
         setErrorMessage(null);
@@ -2066,7 +2066,7 @@ export function useLiveTransmission(
         });
         const data = await res.json();
         if (data?.state) {
-          setState(data.state);
+          setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         }
         if (data?.ok) {
           setErrorMessage(null);
@@ -2140,7 +2140,7 @@ export function useLiveTransmission(
           body: JSON.stringify({ postToChat }),
         });
         const data = await res.json();
-        if (data?.state) setState(data.state);
+        if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         if (data?.subagent) setAegis2SubagentStatus(data.subagent);
         if (data?.ok) {
           setErrorMessage(null);
@@ -2177,7 +2177,7 @@ export function useLiveTransmission(
           body: JSON.stringify({ postToChat }),
         });
         const data = await res.json();
-        if (data?.state) setState(data.state);
+        if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         if (data?.subagent) setLinuxVmSubagentStatus(data.subagent);
         if (data?.ok) {
           setErrorMessage(null);
@@ -2249,7 +2249,7 @@ export function useLiveTransmission(
         });
         const data = await res.json();
         if (data?.state) {
-          setState(data.state);
+          setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         }
         if (data?.subagent) {
           if (targetAgent === 'linux_shadow_si_vm') {
@@ -2299,7 +2299,7 @@ export function useLiveTransmission(
         });
         const data = await res.json();
         if (data?.state) {
-          setState(data.state);
+          setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         }
         if (data?.ok) {
           setErrorMessage(null);
@@ -2337,7 +2337,7 @@ export function useLiveTransmission(
         body: JSON.stringify({}),
       });
       const data = await res.json();
-      if (data?.state) setState(data.state);
+      if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
       if (data?.ok) {
         setErrorMessage(null);
         flashNotice(`Przetworzono ${data.processedCount ?? 0} zaległych poleceń /root`);
@@ -2367,7 +2367,7 @@ export function useLiveTransmission(
           body: JSON.stringify({ kind }),
         });
         const data = await res.json();
-        if (data?.state) setState(data.state);
+        if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         if (data?.ok) {
           setErrorMessage(null);
           return { ok: true };
@@ -2396,7 +2396,7 @@ export function useLiveTransmission(
           body: JSON.stringify({ postToChat }),
         });
         const data = await res.json();
-        if (data?.state) setState(data.state);
+        if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         if (data?.ok) {
           setErrorMessage(null);
           flashNotice('Pobrano Archiwum Biblioteki Aleksandryjskiej (7 dzieł historycznych)');
@@ -2425,7 +2425,7 @@ export function useLiveTransmission(
         body: JSON.stringify({}),
       });
       const data = await res.json();
-      if (data?.state) setState(data.state);
+      if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
       if (data?.ok) {
         setErrorMessage(null);
         flashNotice('Zaszyfrowano projekt i infrastrukturę (AES-256-GCM + ChaCha20-Poly1305)');
@@ -2452,7 +2452,7 @@ export function useLiveTransmission(
         body: JSON.stringify({}),
       });
       const data = await res.json();
-      if (data?.state) setState(data.state);
+      if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
       if (data?.ok) {
         setErrorMessage(null);
         flashNotice('Zweryfikowano integralność skarbca QVAULT-2.0 (100% AEAD + HMAC-SHA-512)');
@@ -2483,7 +2483,7 @@ export function useLiveTransmission(
           body: JSON.stringify({ action, postToChat }),
         });
         const data = await res.json();
-        if (data?.state) setState(data.state);
+        if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         if (data?.ok) {
           setErrorMessage(null);
           flashNotice(`Zaktualizowano procedurę awaryjną AEGIS-2 (${action})`);
@@ -2515,7 +2515,7 @@ export function useLiveTransmission(
           body: JSON.stringify({ postToChat, autoRevokeIfSuspicious: true }),
         });
         const data = await res.json();
-        if (data?.state) setState(data.state);
+        if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         if (data?.subagent) setAegis2SubagentStatus(data.subagent);
         if (data?.nikolaSubagent) setSubagentStatus(data.nikolaSubagent);
         if (data?.ok) {
@@ -2554,7 +2554,7 @@ export function useLiveTransmission(
           body: JSON.stringify({ action, reason }),
         });
         const data = await res.json();
-        if (data?.state) setState(data.state);
+        if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         if (data?.subagent) setAegis2SubagentStatus(data.subagent);
         if (data?.nikolaSubagent) setSubagentStatus(data.nikolaSubagent);
         if (data?.ok) {
@@ -2592,7 +2592,7 @@ export function useLiveTransmission(
           body: JSON.stringify(input),
         });
         const data = await res.json();
-        if (data?.state) setState(data.state);
+        if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         if (data?.ok) {
           setErrorMessage(null);
           flashNotice(
@@ -2624,7 +2624,7 @@ export function useLiveTransmission(
           method: 'DELETE',
         });
         const data = await res.json();
-        if (data?.state) setState(data.state);
+        if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         if (data?.ok) {
           setErrorMessage(null);
           flashNotice('Usunięto wpis z Lokalnego Skarbca.');
@@ -2657,7 +2657,7 @@ export function useLiveTransmission(
           body: JSON.stringify({ inputs, symbols }),
         });
         const data = await res.json();
-        if (data?.state) setState(data.state);
+        if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         if (data?.ok) {
           setErrorMessage(null);
           flashNotice(
@@ -2692,7 +2692,7 @@ export function useLiveTransmission(
           body: JSON.stringify({ domain, prompt }),
         });
         const data = await res.json();
-        if (data?.state) setState(data.state);
+        if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         if (data?.ok) {
           setErrorMessage(null);
           flashNotice('Wygenerowano unikalną parę Pytanie-Odpowiedź w trybie O(1)');
@@ -2725,7 +2725,7 @@ export function useLiveTransmission(
         headers: { 'Content-Type': 'application/json' },
       });
       const data = await res.json();
-      if (data?.state) setState(data.state);
+      if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
       if (data?.ok) {
         setErrorMessage(null);
         flashNotice(data.message || 'Wyczyszczono zablokowany element bufora (BLOCKED -> FLOWING)');
@@ -2753,7 +2753,7 @@ export function useLiveTransmission(
           body: JSON.stringify({ label, reason }),
         });
         const data = await res.json();
-        if (data?.state) setState(data.state);
+        if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         if (data?.ok) {
           setErrorMessage(null);
           flashNotice('Zasymulowano zakleszczenie elementu bufora (LOCKOUT_STALL)');
@@ -2783,7 +2783,7 @@ export function useLiveTransmission(
           body: JSON.stringify(patch),
         });
         const data = await res.json();
-        if (data?.state) setState(data.state);
+        if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         if (data?.ok) {
           setErrorMessage(null);
           flashNotice('Zapisano konfigurację Uniwersalnego Bota AI / SI');
@@ -2845,7 +2845,7 @@ export function useLiveTransmission(
           body: JSON.stringify(payload),
         });
         const data = await res.json();
-        if (data?.state) setState(data.state);
+        if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         if (data?.ok) {
           setErrorMessage(null);
           flashNotice(
@@ -2893,7 +2893,7 @@ export function useLiveTransmission(
           body: JSON.stringify(payload),
         });
         const data = await res.json();
-        if (data?.state) setState(data.state);
+        if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         if (data?.ok) {
           setErrorMessage(null);
           flashNotice(
@@ -2941,7 +2941,7 @@ export function useLiveTransmission(
           body: JSON.stringify(payload),
         });
         const data = await res.json();
-        if (data?.state) setState(data.state);
+        if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         if (data?.ok) {
           setErrorMessage(null);
           flashNotice(
@@ -2987,7 +2987,7 @@ export function useLiveTransmission(
           body: JSON.stringify(payload),
         });
         const data = await res.json();
-        if (data?.state) setState(data.state);
+        if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         if (data?.ok) {
           setErrorMessage(null);
           const mesh: HamachiSphericalMeshState | undefined = data.hamachiSphericalMesh;
@@ -3041,7 +3041,7 @@ export function useLiveTransmission(
           body: JSON.stringify(payload),
         });
         const data = await res.json();
-        if (data?.state) setState(data.state);
+        if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         if (data?.ok) {
           setErrorMessage(null);
           flashNotice(
@@ -3090,7 +3090,7 @@ export function useLiveTransmission(
           body: JSON.stringify(payload),
         });
         const data = await res.json();
-        if (data?.state) setState(data.state);
+        if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         if (data?.ok) {
           setErrorMessage(null);
           flashNotice('Zaktualizowano Matrycę Stanów O(1) & Sygnał Σ w Linux_Shadow_SI_VM.');
@@ -3137,7 +3137,7 @@ export function useLiveTransmission(
           body: JSON.stringify(payload),
         });
         const data = await res.json();
-        if (data?.state) setState(data.state);
+        if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         if (data?.ok) {
           setErrorMessage(null);
           flashNotice('Zaktualizowano Strukturalistykę Nieskończoną 8D AI w Linux_Shadow_SI_VM.');
@@ -3235,7 +3235,7 @@ export function useLiveTransmission(
           body: JSON.stringify(payload),
         });
         const data = await res.json();
-        if (data?.state) setState(data.state);
+        if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         if (data?.ok) {
           setErrorMessage(null);
           flashNotice('Zaktualizowano Bazę Danych Mitek_1 ASA/RR i silnik ewolucji AI.');
@@ -3293,7 +3293,7 @@ export function useLiveTransmission(
           body: JSON.stringify(payload),
         });
         const data = await res.json();
-        if (data?.state) setState(data.state);
+        if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         if (data?.ok) {
           setErrorMessage(null);
           flashNotice(noticeMap[payload.action]);
@@ -3356,7 +3356,7 @@ export function useLiveTransmission(
           body: JSON.stringify(payload),
         });
         const data = await res.json();
-        if (data?.state) setState(data.state);
+        if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         if (data?.ok) {
           setErrorMessage(null);
           flashNotice(noticeMap[payload.action]);
@@ -3412,7 +3412,7 @@ export function useLiveTransmission(
           body: JSON.stringify(payload),
         });
         const data = await res.json();
-        if (data?.state) setState(data.state);
+        if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         if (data?.ok) {
           setErrorMessage(null);
           flashNotice(typeof data.summary === 'string' && data.summary ? data.summary : noticeMap[payload.action]);
@@ -3538,7 +3538,7 @@ export function useLiveTransmission(
         body: JSON.stringify({ messageId }),
       });
       const data = await res.json();
-      if (data?.state) setState(data.state);
+      if (data?.state) setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
       if (data?.spontaneousChat) setSpontaneousChat(data.spontaneousChat);
     } catch {
       // ignore transient error

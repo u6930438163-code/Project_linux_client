@@ -526,3 +526,96 @@ test('syncGithubProjectLinuxClientBidirectional skips false .remote-conflict bac
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
 });
+
+test('syncGithubProjectLinuxClientBidirectional skips identical non-tracked files (docs, binary assets) and ignores snake_case synced_at', async () => {
+  const {
+    checkAutomaticGithubSyncNeeded,
+    computeGitBlobSha1Buffer,
+    syncGithubProjectLinuxClientBidirectional,
+  } = await import('./githubRaidMirrorServer.ts');
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gh-nontracked-skip-'));
+  try {
+    fs.mkdirSync(path.join(tmpRoot, 'docs'), { recursive: true });
+    fs.mkdirSync(path.join(tmpRoot, 'public', 'assets', 'aistudio'), { recursive: true });
+    fs.mkdirSync(path.join(tmpRoot, 'data'), { recursive: true });
+
+    const docContent = '# Shadow UI\nDokumentacja.\n';
+    const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x01, 0xff]);
+    const earthV1 = JSON.stringify({ module: 'earth', synced_at: '2026-12-14T20:00:00.000Z', score: 98 });
+
+    fs.writeFileSync(path.join(tmpRoot, 'package.json'), JSON.stringify({ name: 'test-client' }), 'utf8');
+    fs.writeFileSync(path.join(tmpRoot, 'docs', 'shadow-generative-ui.md'), docContent, 'utf8');
+    fs.writeFileSync(path.join(tmpRoot, 'public', 'assets', 'aistudio', 'sample.png'), pngBytes);
+    fs.writeFileSync(path.join(tmpRoot, 'data', 'earth_module_manifest.json'), earthV1, 'utf8');
+
+    const pkgBytes = fs.readFileSync(path.join(tmpRoot, 'package.json'));
+    const earthBytes = fs.readFileSync(path.join(tmpRoot, 'data', 'earth_module_manifest.json'));
+    const docSha = computeGitBlobSha1Buffer(Buffer.from(docContent, 'utf8'));
+    const pngSha = computeGitBlobSha1Buffer(pngBytes);
+    const pkgSha = computeGitBlobSha1Buffer(pkgBytes);
+    const earthSha = computeGitBlobSha1Buffer(earthBytes);
+
+    let blobDownloads = 0;
+    const mockFetch: typeof fetch = async (input) => {
+      const url = String(input);
+      if (url === 'https://api.github.com/user') {
+        return new Response(JSON.stringify({ login: 'u6930438163-code' }), { status: 200 });
+      }
+      if (url === 'https://api.github.com/repos/u6930438163-code/Project_linux_client') {
+        return new Response(JSON.stringify({ default_branch: 'main' }), { status: 200 });
+      }
+      if (url === 'https://api.github.com/repos/u6930438163-code/Project_linux_client/git/ref/heads/main') {
+        return new Response(JSON.stringify({ object: { sha: 'head-nontracked-1' } }), { status: 200 });
+      }
+      if (url.includes('/git/trees/head-nontracked-1?recursive=1')) {
+        return new Response(
+          JSON.stringify({
+            tree: [
+              { path: 'package.json', type: 'blob', sha: pkgSha, size: pkgBytes.length },
+              { path: 'data/earth_module_manifest.json', type: 'blob', sha: earthSha, size: earthBytes.length },
+              { path: 'docs/shadow-generative-ui.md', type: 'blob', sha: docSha, size: docContent.length },
+              { path: 'public/assets/aistudio/sample.png', type: 'blob', sha: pngSha, size: pngBytes.length },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.includes('/git/blobs/')) {
+        blobDownloads += 1;
+        return new Response(JSON.stringify({ content: '', encoding: 'base64' }), { status: 200 });
+      }
+      return new Response('Not found', { status: 404 });
+    };
+
+    const prevToken = process.env.GITHUB_TOKEN;
+    process.env.GITHUB_TOKEN = 'ghp_test_mock_token';
+    try {
+      const base = createInitialVmState('2026-12-14T20:00:00.000Z');
+      const res = await syncGithubProjectLinuxClientBidirectional(base, {
+        workspaceRoot: tmpRoot,
+        tokenOverride: 'ghp_test_mock_token',
+        fetchImpl: mockFetch,
+        nowIso: '2026-12-14T20:01:00.000Z',
+      });
+      assert.equal(res.ok, true);
+      assert.equal(res.pulledFiles, 0);
+      assert.equal(res.pushedFiles, 0);
+      assert.equal(blobDownloads, 0);
+
+      // Update snake_case synced_at only -> must NOT trigger auto sync
+      const earthV2 = JSON.stringify({ module: 'earth', synced_at: '2026-12-14T20:05:00.000Z', score: 98 });
+      fs.writeFileSync(path.join(tmpRoot, 'data', 'earth_module_manifest.json'), earthV2, 'utf8');
+      const neededCheck = await checkAutomaticGithubSyncNeeded(res.state, {
+        workspaceRoot: tmpRoot,
+        fetchImpl: mockFetch,
+      });
+      assert.equal(neededCheck.needed, false);
+    } finally {
+      if (prevToken === undefined) delete process.env.GITHUB_TOKEN;
+      else process.env.GITHUB_TOKEN = prevToken;
+    }
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
