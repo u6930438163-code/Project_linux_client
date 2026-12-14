@@ -33,9 +33,9 @@ export function hasExplicitClearChatOrBufferIntent(
   const verbPattern =
     '(?<![\\p{L}\\p{N}_])(?:usu[ńn]|usun[ęe]li[\\p{L}\\p{N}_]*|wyczy[śs][ćc][\\p{L}\\p{N}_]*|czy[śs]cili[\\p{L}\\p{N}_]*|skasuj[\\p{L}\\p{N}_]*|kasuj[\\p{L}\\p{N}_]*|opr[oó][żz]nij[\\p{L}\\p{N}_]*|zresetuj[\\p{L}\\p{N}_]*|clear|purge)(?![\\p{L}\\p{N}_])';
   const msgTargets =
-    '(?<![\\p{L}\\p{N}_])(?:wiadomo[śs][ćc][\\p{L}\\p{N}_]*|czat[\\p{L}\\p{N}_]*|histori[ęeia][\\p{L}\\p{N}_]*|rozmow[\\p{L}\\p{N}_]*|spontan[\\p{L}\\p{N}_]*)(?![\\p{L}\\p{N}_])';
+    '(?<![\\p{L}\\p{N}_])(?:wiadomo[śs][ćc][\\p{L}\\p{N}_]*|czat[\\p{L}\\p{N}_]*|histori[ęeia][\\p{L}\\p{N}_]*|rozmow[\\p{L}\\p{N}_]*|spontan[\\p{L}\\p{N}_]*|chat|messages?|history)(?![\\p{L}\\p{N}_])';
   const bufTargets =
-    '(?<![\\p{L}\\p{N}_])(?:bufor[\\p{L}\\p{N}_]*|cache|pami[ęe][ćc]\\s+podr[ęe]czn[\\p{L}\\p{N}_]*|kolejk[\\p{L}\\p{N}_]*|konsol[\\p{L}\\p{N}_]*)(?![\\p{L}\\p{N}_])';
+    '(?<![\\p{L}\\p{N}_])(?:bufor[\\p{L}\\p{N}_]*|buffers?|cache|pami[ęe][ćc]\\s+podr[ęe]czn[\\p{L}\\p{N}_]*|kolejk[\\p{L}\\p{N}_]*|konsol[\\p{L}\\p{N}_]*)(?![\\p{L}\\p{N}_])';
 
   const targetPattern =
     scope === 'messages'
