@@ -50,7 +50,7 @@ const SYNC_INTENT_REGEX =
   /\b(synchroniz\w*|sync\b|w[łl][ąa]cz\w*\s+synchroniz\w*|od[śs]wie[żz]\w*\s+(system|stan|statystyk\w*|baz\w*)|sp[oó]jno[śs][ćc]\w*|wdra[żz]a[łl]\w*\s+si[ęe]\s+na\s+[żz]ywo|na\s+[żz]ywo)\b/i;
 
 const CLEAR_INTENT_REGEX =
-  /(?:\b(?:usu[ńn]|wyczy[śs][ćc]|skasuj|opr[oó][żz]nij|zresetuj|clear|purge)\b[\s\S]{0,80}\b(?:wiadomo[śs][ćc]\w*|czat\w*|histori[ęeia]|bufor\w*|cache|pami[ęe][ćc]\s+podr[ęe]czn\w*|kolejk\w*|konsol\w*)\b)/i;
+  /(?:(?<![\p{L}\p{N}_])(?:usu[ńn]|usun[ęe][łl]\w*|wyczy[śs][ćc]\w*|czy[śs]ci[łl]\w*|skasuj\w*|kasow\w*|opr[oó][żz]ni\w*|zresetuj\w*|resetow\w*|clear|purge)(?![\p{L}\p{N}_])[\s\S]{0,80}(?<![\p{L}\p{N}_])(?:wiadomo[śs][ćc]\w*|czat\w*|histori[ęeia]\w*|bufor\w*|cache|pami[ęe][ćc]\s+podr[ęe]czn\w*|kolejk\w*|konsol\w*)(?![\p{L}\p{N}_]))/iu;
 
 const GITHUB_SYNC_INTENT_REGEX =
   /(?:github\w*|git[-\s]?hub\w*|project_linux_client|u6930438163-code)/i;

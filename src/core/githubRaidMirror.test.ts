@@ -410,11 +410,19 @@ test('syncGithubProjectLinuxClientBidirectional skips false .remote-conflict bac
   const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gh-canonical-pull-'));
   try {
     fs.mkdirSync(path.join(tmpRoot, 'linux_shadow_si_vm'), { recursive: true });
+    const baseManifest = JSON.stringify(
+      {
+        vmName: 'Linux_Shadow_SI_VM',
+        updatedAt: '2026-12-14T18:55:00.000Z',
+        status: 'ACTIVE',
+      },
+      null,
+      2
+    );
     const localManifest = JSON.stringify(
       {
         vmName: 'Linux_Shadow_SI_VM',
         updatedAt: '2026-12-14T19:00:00.000Z',
-        syncRevision: 100,
         status: 'ACTIVE',
       },
       null,
@@ -424,16 +432,17 @@ test('syncGithubProjectLinuxClientBidirectional skips false .remote-conflict bac
       {
         vmName: 'Linux_Shadow_SI_VM',
         updatedAt: '2026-12-14T19:45:00.000Z',
-        syncRevision: 105,
         status: 'ACTIVE',
       },
       null,
       2
     );
-    fs.writeFileSync(path.join(tmpRoot, 'linux_shadow_si_vm', 'vm-manifest.json'), localManifest, 'utf8');
-    const remoteManifestSha = computeGitBlobSha1(remoteManifest);
-
+    fs.writeFileSync(path.join(tmpRoot, 'linux_shadow_si_vm', 'vm-manifest.json'), baseManifest, 'utf8');
+    let activeRemoteContent = baseManifest;
+    let remoteHead = 'head-canon-0';
     let pushedTree = false;
+    let trackPushes = false;
+
     const mockFetch: typeof fetch = async (input, init) => {
       const url = String(input);
       if (url === 'https://api.github.com/user') {
@@ -443,47 +452,63 @@ test('syncGithubProjectLinuxClientBidirectional skips false .remote-conflict bac
         return new Response(JSON.stringify({ default_branch: 'main' }), { status: 200 });
       }
       if (url === 'https://api.github.com/repos/u6930438163-code/Project_linux_client/git/ref/heads/main') {
-        return new Response(JSON.stringify({ object: { sha: 'head-canon-1' } }), { status: 200 });
+        return new Response(JSON.stringify({ object: { sha: remoteHead } }), { status: 200 });
       }
-      if (url.includes('/git/trees/head-canon-1?recursive=1')) {
+      if (url.includes(`/git/trees/${remoteHead}?recursive=1`)) {
+        const activeSha = computeGitBlobSha1(activeRemoteContent);
         return new Response(
           JSON.stringify({
             tree: [
               {
                 path: 'linux_shadow_si_vm/vm-manifest.json',
                 type: 'blob',
-                sha: remoteManifestSha,
-                size: remoteManifest.length,
+                sha: activeSha,
+                size: activeRemoteContent.length,
               },
             ],
           }),
           { status: 200 }
         );
       }
-      if (url.endsWith(`/git/blobs/${remoteManifestSha}`)) {
+      if (url.includes('/git/blobs/')) {
         return new Response(
           JSON.stringify({
-            content: Buffer.from(remoteManifest, 'utf8').toString('base64'),
+            content: Buffer.from(activeRemoteContent, 'utf8').toString('base64'),
             encoding: 'base64',
           }),
           { status: 200 }
         );
       }
       if (url.endsWith('/git/trees') && init?.method === 'POST') {
-        pushedTree = true;
+        if (trackPushes) pushedTree = true;
         return new Response(JSON.stringify({ sha: 'tree-canon-2' }), { status: 201 });
       }
       if (url.endsWith('/git/commits') && init?.method === 'POST') {
         return new Response(JSON.stringify({ sha: 'commit-canon-2' }), { status: 201 });
       }
       if (url.endsWith('/git/refs/heads/main') && init?.method === 'PATCH') {
+        remoteHead = 'commit-canon-2';
         return new Response(JSON.stringify({ object: { sha: 'commit-canon-2' } }), { status: 200 });
       }
       return new Response('Not found', { status: 404 });
     };
 
     const base = createInitialVmState('2026-12-14T19:00:00.000Z');
-    const res = await syncGithubProjectLinuxClientBidirectional(base, {
+    const first = await syncGithubProjectLinuxClientBidirectional(base, {
+      workspaceRoot: tmpRoot,
+      tokenOverride: 'ghp_test_mock_token',
+      fetchImpl: mockFetch,
+      nowIso: '2026-12-14T18:56:00.000Z',
+    });
+    assert.equal(first.ok, true);
+
+    // Mutate only volatile updatedAt locally and remotely
+    fs.writeFileSync(path.join(tmpRoot, 'linux_shadow_si_vm', 'vm-manifest.json'), localManifest, 'utf8');
+    activeRemoteContent = remoteManifest;
+    remoteHead = 'head-canon-remote-tick';
+    trackPushes = true;
+
+    const res = await syncGithubProjectLinuxClientBidirectional(first.state, {
       workspaceRoot: tmpRoot,
       tokenOverride: 'ghp_test_mock_token',
       fetchImpl: mockFetch,

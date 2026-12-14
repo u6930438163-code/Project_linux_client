@@ -4318,12 +4318,12 @@ export async function resolveSubagentIntentFallback(
       toolArgs: { action: 'launch_linux_vm_subagent' },
     });
   } else if (
-    /(?:\b(?:usu[ńn]|wyczy[śs][ćc]|skasuj|opr[oó][żz]nij|zresetuj|clear|purge)\b[\s\S]{0,80}\b(?:wiadomo[śs][ćc]\w*|czat\w*|histori[ęeia]|bufor\w*|cache|pami[ęe][ćc]\s+podr[ęe]czn\w*|kolejk\w*|konsol\w*)\b)/i.test(
+    /(?:(?<![\p{L}\p{N}_])(?:usu[ńn]|usun[ęe][łl]\w*|wyczy[śs][ćc]\w*|czy[śs]ci[łl]\w*|skasuj\w*|kasow\w*|opr[oó][żz]ni\w*|zresetuj\w*|resetow\w*|clear|purge)(?![\p{L}\p{N}_])[\s\S]{0,80}(?<![\p{L}\p{N}_])(?:wiadomo[śs][ćc]\w*|czat\w*|histori[ęeia]\w*|bufor\w*|cache|pami[ęe][ćc]\s+podr[ęe]czn\w*|kolejk\w*|konsol\w*)(?![\p{L}\p{N}_]))/iu.test(
       lower
     )
   ) {
-    const wantsMsgs = /\b(?:wiadomo[śs][ćc]\w*|czat\w*|histori[ęeia]|rozmow\w*|spontan\w*)\b/i.test(lower);
-    const wantsBuf = /\b(?:bufor\w*|cache|pami[ęe][ćc]\s+podr[ęe]czn\w*|kolejk\w*|konsol\w*)\b/i.test(lower);
+    const wantsMsgs = /(?<![\p{L}\p{N}_])(?:wiadomo[śs][ćc]\w*|czat\w*|histori[ęeia]\w*|rozmow\w*|spontan\w*)(?![\p{L}\p{N}_])/iu.test(lower);
+    const wantsBuf = /(?<![\p{L}\p{N}_])(?:bufor\w*|cache|pami[ęe][ćc]\s+podr[ęe]czn\w*|kolejk\w*|konsol\w*)(?![\p{L}\p{N}_])/iu.test(lower);
     const clearAction =
       wantsMsgs && !wantsBuf
         ? 'clear_chat'
