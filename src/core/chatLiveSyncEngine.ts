@@ -4,6 +4,11 @@ import type {
   VmResourcePatch,
   VmTransmissionState,
 } from '../types/transmission';
+import {
+  DEFAULT_GITHUB_BRANCH,
+  DEFAULT_GITHUB_OWNER,
+  DEFAULT_GITHUB_REPO_NAME,
+} from './githubRaidMirror';
 import { renderLatexToPlainUnicode } from './mathFormulaRenderer';
 import {
   addCustomMitek1AbarkusRecord,
@@ -15,6 +20,8 @@ import { applyResourcePatch } from './resourceAllocator';
 
 export interface ChatLiveSyncIntent {
   syncRequested: boolean;
+  clearRequested: boolean;
+  githubSyncRequested: boolean;
   deploymentRequested: boolean;
   replyConfirmedDeployment: boolean;
   resourceChangeRequested: boolean;
@@ -40,7 +47,13 @@ export interface ChatLiveSyncResult {
 }
 
 const SYNC_INTENT_REGEX =
-  /\b(synchroniz\w*|sync\b|w[łl][ąa]cz\w*\s+synchroniz\w*|od[śs]wie[żz]\w*\s+(system|stan|statystyk\w*|baz\w*)|sp[oó]jno[śs][ćc]\w*)\b/i;
+  /\b(synchroniz\w*|sync\b|w[łl][ąa]cz\w*\s+synchroniz\w*|od[śs]wie[żz]\w*\s+(system|stan|statystyk\w*|baz\w*)|sp[oó]jno[śs][ćc]\w*|wdra[żz]a[łl]\w*\s+si[ęe]\s+na\s+[żz]ywo|na\s+[żz]ywo)\b/i;
+
+const CLEAR_INTENT_REGEX =
+  /(?:\b(?:usu[ńn]|wyczy[śs][ćc]|skasuj|opr[oó][żz]nij|zresetuj|clear|purge)\b[\s\S]{0,80}\b(?:wiadomo[śs][ćc]\w*|czat\w*|histori[ęeia]|bufor\w*|cache|pami[ęe][ćc]\s+podr[ęe]czn\w*|kolejk\w*|konsol\w*)\b)/i;
+
+const GITHUB_SYNC_INTENT_REGEX =
+  /(?:github\w*|git[-\s]?hub\w*|project_linux_client|u6930438163-code)/i;
 
 const DEPLOY_INTENT_REGEX =
   /(wdro[żz]\w*|aktualizacj\w*|zaktualizuj\w*|upgrade\w*|zastosuj\w*|wgraj\w*|zainstaluj\w*|ewolu\w*|zapisz\s+[\w\sąćęłńóśźż-]{0,30}(wz[oó]r|baz|matryc|system|parametr|zmian)|dodaj\s+[\w\sąćęłńóśźż-]{0,30}(wz[oó]r|rekord|modu[łl]|funkcj)|prze[łl][ąa]cz\s+[\w\sąćęłńóśźż-]{0,30}(rdze[ńn]|silnik|tryb|matryc|system)|zmie[ńn]\s+[\w\sąćęłńóśźż-]{0,30}(vcpu|ram|vram|zasob|parametr|matryc|rdze[ńn]|tryb)|ustaw\s+[\w\sąćęłńóśźż-]{0,30}(vcpu|ram|vram|zasob|parametr|pr[oó]g|fitness))/i;
@@ -64,22 +77,32 @@ export function detectChatSystemMutationIntent(
   const reply = String(replyText ?? '').trim();
 
   const syncRequested = SYNC_INTENT_REGEX.test(user);
-  const deploymentRequested = DEPLOY_INTENT_REGEX.test(user);
-  const replyConfirmedDeployment = REPLY_CONFIRM_DEPLOY_REGEX.test(reply);
+  const clearRequested = CLEAR_INTENT_REGEX.test(user);
+  const githubSyncRequested = GITHUB_SYNC_INTENT_REGEX.test(user);
+  const deploymentRequested = !clearRequested && DEPLOY_INTENT_REGEX.test(user);
+  const replyConfirmedDeployment = !clearRequested && REPLY_CONFIRM_DEPLOY_REGEX.test(reply);
   const resourceChangeRequested =
+    !clearRequested &&
     RESOURCE_EXPLICIT_REGEX.test(user) &&
     /(zmie[ńn]|ustaw|przydziel|zwi[ęe]ksz|zmniejsz|optymaliz|wdro[żz]|aktualiz|alok)/i.test(user);
 
   const shouldMutateSystem =
-    deploymentRequested ||
-    resourceChangeRequested ||
-    (replyConfirmedDeployment && (syncRequested || user.length >= 12));
+    !clearRequested &&
+    (deploymentRequested ||
+      resourceChangeRequested ||
+      (replyConfirmedDeployment && (syncRequested || user.length >= 12)));
 
   const shouldSynchronize =
-    syncRequested || shouldMutateSystem || Boolean(hadDirectSubagentOrRootChange);
+    syncRequested ||
+    clearRequested ||
+    githubSyncRequested ||
+    shouldMutateSystem ||
+    Boolean(hadDirectSubagentOrRootChange);
 
   return {
     syncRequested,
+    clearRequested,
+    githubSyncRequested,
     deploymentRequested,
     replyConfirmedDeployment,
     resourceChangeRequested,
@@ -247,6 +270,25 @@ export function applyChatLiveSystemDeployment(
   const appliedActions: string[] = [];
   const toolCalls: SubagentToolCallRecord[] = [];
   let deployed = false;
+
+  if (intent.githubSyncRequested && working.githubSync) {
+    working = {
+      ...working,
+      githubSync: {
+        ...working.githubSync,
+        enabled: true,
+        owner: DEFAULT_GITHUB_OWNER,
+        repoName: DEFAULT_GITHUB_REPO_NAME,
+        branch: DEFAULT_GITHUB_BRANCH,
+        syncMode: 'bidirectional',
+        autoSyncOnSystemSync: true,
+        remoteUrl: `https://github.com/${DEFAULT_GITHUB_OWNER}/${DEFAULT_GITHUB_REPO_NAME}.git`,
+      },
+    };
+    appliedActions.push(
+      `GitHub Auto-Sync (${DEFAULT_GITHUB_OWNER}/${DEFAULT_GITHUB_REPO_NAME}@${DEFAULT_GITHUB_BRANCH} · bidirectional)`
+    );
+  }
 
   if (intent.shouldMutateSystem) {
     // 1. Apply any explicit/ACSC VM resource allocation changes (vCPU / RAM / VRAM)

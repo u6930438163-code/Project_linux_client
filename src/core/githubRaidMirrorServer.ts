@@ -1084,6 +1084,9 @@ export async function syncGithubProjectLinuxClientBidirectional(
   pulledFiles: number;
   pushedFiles: number;
   conflictFiles: number;
+  pulledPaths: string[];
+  pushedPaths: string[];
+  conflictPaths: string[];
   headSha: string;
   confirmedRemoteSha: string | null;
   logMessage: string;
@@ -1176,6 +1179,9 @@ export async function syncGithubProjectLinuxClientBidirectional(
         pulledFiles: 0,
         pushedFiles: 0,
         conflictFiles: 0,
+        pulledPaths: [],
+        pushedPaths: [],
+        conflictPaths: [],
         headSha: localGit.headSha,
         confirmedRemoteSha: null,
         logMessage: summary,
@@ -1250,6 +1256,9 @@ export async function syncGithubProjectLinuxClientBidirectional(
       let pulledFiles = 0;
       let pushedFiles = 0;
       let conflictFiles = 0;
+      const pulledPaths: string[] = [];
+      let pushedPaths: string[] = [];
+      const conflictPaths: string[] = [];
       let remoteHeadSha: string | null = null;
       let confirmedRemoteSha: string | null = null;
       let targetBranch = branch;
@@ -1314,9 +1323,12 @@ export async function syncGithubProjectLinuxClientBidirectional(
           headers,
           fetchFn,
           prevBlobs,
+          prevCanonicalBlobs,
         });
         pulledFiles = pullRes.pulledFiles;
+        pulledPaths.push(...pullRes.pulledPaths);
         conflictFiles += pullRes.conflictFiles;
+        conflictPaths.push(...pullRes.conflictPaths);
         remoteBlobShaByPath = pullRes.remoteBlobShaByPath;
       }
 
@@ -1408,6 +1420,7 @@ export async function syncGithubProjectLinuxClientBidirectional(
             remoteHeadSha = resolvedSha;
             confirmedRemoteSha = resolvedSha;
             pushedFiles = currentChanged.length;
+            pushedPaths = currentChanged.map((f) => f.relativePath);
             pushedOk = true;
             break;
           }
@@ -1428,9 +1441,12 @@ export async function syncGithubProjectLinuxClientBidirectional(
               headers,
               fetchFn,
               prevBlobs,
+              prevCanonicalBlobs,
             });
             pulledFiles += mergePull.pulledFiles;
+            pulledPaths.push(...mergePull.pulledPaths);
             conflictFiles += mergePull.conflictFiles;
+            conflictPaths.push(...mergePull.conflictPaths);
             currentRemoteHead = latestSha;
             currentRemoteMap = mergePull.remoteBlobShaByPath;
             snapshotAfterPull = collectTrackedWorkspaceFiles(workspaceRoot);
@@ -1549,6 +1565,9 @@ export async function syncGithubProjectLinuxClientBidirectional(
         pulledFiles,
         pushedFiles,
         conflictFiles,
+        pulledPaths,
+        pushedPaths,
+        conflictPaths,
         headSha: shortRemoteSha,
         confirmedRemoteSha,
         logMessage: summary,
@@ -1605,6 +1624,9 @@ export async function syncGithubProjectLinuxClientBidirectional(
         pulledFiles: 0,
         pushedFiles: 0,
         conflictFiles: 0,
+        pulledPaths: [],
+        pushedPaths: [],
+        conflictPaths: [],
         headSha: localGit.headSha,
         confirmedRemoteSha: null,
         logMessage: historyEntry.summary,
