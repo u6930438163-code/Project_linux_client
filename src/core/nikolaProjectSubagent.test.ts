@@ -1221,6 +1221,39 @@ describe('Nikola AI Studio Project Subagent Tools & Security Boundaries', () => 
       assert.equal(shipOnlyDirect.ok, true);
       assert.equal(isUnprefixedLinuxVmSubagentConsoleCommand(shipOnlyPrompt), true);
       assert.equal(shouldEnableSubagentTools(shipOnlyPrompt, null, false, 'linux_shadow_si_vm'), true);
+
+      // 12. Chat/buffer clearing and live bidirectional GitHub sync triggers
+      const populatedForClear = {
+        ...state,
+        activeInputBuffer: 'bufor-testowy',
+        consoleLines: [
+          ...state.consoleLines,
+          { id: 'c1', ts: '2026-12-14T19:00:00.000Z', stream: 'stdout' as const, text: 'line1' },
+        ],
+      };
+      const clearFallback = await resolveSubagentIntentFallback(
+        'Synchronizuj system z poziomu czatu usunęliśmy wiadomości i czyściliśmy bufor',
+        { ...ctx, state: populatedForClear }
+      );
+      assert.equal(clearFallback.matched, true);
+      assert.equal(clearFallback.ok, true);
+      assert.equal(clearFallback.didClearChat, true);
+      assert.equal(clearFallback.needsSpontaneousClear, true);
+      assert.equal(clearFallback.updatedState.activeInputBuffer, '');
+      assert.equal(clearFallback.updatedState.consoleLines.length, 0);
+      assert.equal(clearFallback.updatedState.chatMessages.length, 0);
+
+      const ghFallback = await resolveSubagentIntentFallback(
+        'Synchronizuj obustronnie z githubem u6930438163-code/Project_linux_client automatycznie na żywo',
+        ctx
+      );
+      assert.equal(ghFallback.matched, true);
+      assert.equal(ghFallback.ok, true);
+      assert.equal(ghFallback.needsGithubSync, true);
+      assert.equal(ghFallback.updatedState.githubSync.owner, 'u6930438163-code');
+      assert.equal(ghFallback.updatedState.githubSync.repoName, 'Project_linux_client');
+      assert.equal(ghFallback.updatedState.githubSync.syncMode, 'bidirectional');
+      assert.equal(ghFallback.updatedState.githubSync.autoSyncOnSystemSync, true);
     } finally {
       fs.rmSync(ws, { recursive: true, force: true });
     }

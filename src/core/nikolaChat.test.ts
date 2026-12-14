@@ -1155,6 +1155,100 @@ describe('Nikola Interactive Chat Engine (root commands + orbital_station vLLM S
     assert.equal(casualRes.replyMessage.subagentMeta, undefined);
     assert.ok(casualRes.replyMessage.content.includes('Wszystko świetnie'));
   });
+
+  it('purges chatMessages, consoleLines, activeInputBuffer, and RAM chat slots cleanly without resurrecting deleted messages', async () => {
+    const { purgeChatAndSystemBuffers } = await import('./nikolaChat.ts');
+    const baseState = createInitialVmState('2026-12-14T19:00:00.000Z');
+    const populatedState = {
+      ...baseState,
+      activeInputBuffer: 'Stary niezakończony bufor poleceń',
+      consoleLines: [
+        ...baseState.consoleLines,
+        { id: 'c-old-1', ts: '2026-12-14T19:01:00.000Z', stream: 'stdout' as const, text: 'stary log 1' },
+        { id: 'c-old-2', ts: '2026-12-14T19:02:00.000Z', stream: 'stdout' as const, text: 'stary log 2' },
+      ],
+      chatMessages: [
+        ...baseState.chatMessages,
+        {
+          id: 'u-old-1',
+          role: 'user' as const,
+          senderName: 'Mateusz Mitek',
+          avatarKey: 'avatar_operator' as const,
+          ts: '2026-12-14T19:01:00.000Z',
+          content: 'Stara wiadomość do usunięcia 1',
+          attachments: [],
+          widgets: [],
+        },
+        {
+          id: 'a-old-2',
+          role: 'nikola' as const,
+          aiIdentity: 'linux_shadow_si_vm' as const,
+          senderName: 'Shadow',
+          avatarKey: 'avatar_shadow' as const,
+          ts: '2026-12-14T19:02:00.000Z',
+          content: 'Stara odpowiedź do usunięcia 2',
+          attachments: [],
+          widgets: [],
+        },
+      ],
+    };
+
+    const purged = purgeChatAndSystemBuffers(populatedState, {
+      keepMessages: 0,
+      appendConfirmation: true,
+      includeSpontaneousNote: true,
+      removedSpontaneousCount: 4,
+      nowIso: '2026-12-14T19:10:00.000Z',
+    });
+
+    assert.equal(purged.summary.removedChatCount, populatedState.chatMessages.length);
+    assert.equal(purged.summary.removedConsoleCount, populatedState.consoleLines.length);
+    assert.equal(purged.summary.clearedInputBufferLength, populatedState.activeInputBuffer.length);
+    assert.equal(purged.state.activeInputBuffer, '');
+    assert.equal(purged.state.consoleLines.length, 0);
+    assert.equal(purged.state.chatMessages.length, 1);
+    assert.ok(!purged.state.chatMessages.some((m) => m.id === 'u-old-1' || m.id === 'a-old-2'));
+
+    const chatClearedRes = await processNikolaChatMessage(
+      populatedState,
+      {
+        text: 'Usuń wszystkie wiadomości z czatu i wyczyść bufor',
+        targetAi: 'linux_shadow_si_vm',
+      },
+      {
+        nowIso: '2026-12-14T19:11:00.000Z',
+        subagentDirectExecutor: async ({ state: st }) => {
+          const cleared = purgeChatAndSystemBuffers(st, {
+            keepMessages: 0,
+            appendConfirmation: false,
+            nowIso: '2026-12-14T19:11:00.000Z',
+          });
+          return {
+            matched: true,
+            ok: true,
+            text: `Wyczyszczono ${cleared.summary.removedChatCount} wiadomości i bufor (${cleared.summary.removedConsoleCount} linii konsoli).`,
+            updatedState: cleared.state,
+            latencyMs: 3,
+            modelUsed: 'linux-vm-direct-tool-engine',
+            toolCalls: [],
+            didClearChat: true,
+            needsSpontaneousClear: true,
+            clearSummary: cleared.summary,
+          };
+        },
+      }
+    );
+
+    assert.equal(chatClearedRes.ok, true);
+    if (!chatClearedRes.ok) return;
+    assert.equal(chatClearedRes.didClearChat, true);
+    assert.equal(chatClearedRes.needsSpontaneousClear, true);
+    assert.equal(chatClearedRes.state.consoleLines.length, 0);
+    assert.equal(chatClearedRes.state.activeInputBuffer, '');
+    assert.equal(chatClearedRes.state.chatMessages.length, 1);
+    assert.equal(chatClearedRes.state.chatMessages[0]?.id, chatClearedRes.replyMessage.id);
+    assert.ok(!chatClearedRes.state.chatMessages.some((m) => m.id === 'u-old-1' || m.id === 'a-old-2'));
+  });
 });
 
 
