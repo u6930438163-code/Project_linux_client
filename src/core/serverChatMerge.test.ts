@@ -16,7 +16,7 @@ function makeMsg(id: string, ts: string, content: string, role: 'user' | 'nikola
     role,
     senderName: role === 'user' ? 'Mateusz Mitek' : 'Shadow (Linux_Shadow_SI_VM)',
     aiIdentity: role === 'user' ? undefined : 'linux_shadow_si_vm',
-    avatarKey: role === 'user' ? 'avatar_user' : 'avatar_shadow',
+    avatarKey: role === 'user' ? 'avatar_operator' : 'avatar_shadow',
     ts,
     content,
     attachments: [],
