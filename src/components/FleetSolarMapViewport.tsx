@@ -17,6 +17,8 @@ export type FleetCameraPreset =
   | 'system'
   | 'inner'
   | 'ship-mitek-1'
+  | 'moi_01'
+  | 'earth_shield'
   | 'orbital_station'
   | 'lucy_01'
   | 'hostiles'
@@ -159,6 +161,12 @@ function buildCompositeFleetMesh(
 ): THREE.Group {
   const group = new THREE.Group();
 
+  const isCommissionedCruiser =
+    asset.id === 'vessel-mitek-omega-infinitas' ||
+    asset.id.startsWith('cruiser-') ||
+    asset.callsign.toUpperCase() === 'MOI-01' ||
+    /MITEK-OMEGA-INFINITAS/i.test(asset.name);
+
   if (asset.kind === 'station') {
     const core = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.52, 1.5, 8), hullMat);
     group.add(core);
@@ -179,6 +187,38 @@ function buildCompositeFleetMesh(
     const beacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), glowMat);
     beacon.position.y = 1.05;
     group.add(beacon);
+  } else if (isCommissionedCruiser) {
+    // 7-part heavy Omega cruiser silhouette (MITEK-OMEGA-INFINITAS / MOI-01)
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.42, 2.85), hullMat);
+    group.add(hull);
+
+    const prow = new THREE.Mesh(new THREE.ConeGeometry(0.52, 1.15, 6), accentMat);
+    prow.rotation.x = Math.PI / 2;
+    prow.position.set(0, 0.02, 1.88);
+    group.add(prow);
+
+    const citadel = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.36, 0.85), darkMat);
+    citadel.position.set(0, 0.34, -0.22);
+    group.add(citadel);
+
+    const wingSpan = new THREE.Mesh(new THREE.BoxGeometry(3.15, 0.1, 0.72), accentMat);
+    wingSpan.position.set(0, -0.02, -0.45);
+    group.add(wingSpan);
+
+    const nacelleGeo = new THREE.CylinderGeometry(0.18, 0.22, 1.35, 8);
+    const nacL = new THREE.Mesh(nacelleGeo, darkMat);
+    nacL.rotation.x = Math.PI / 2;
+    nacL.position.set(-1.28, 0.08, -0.78);
+    group.add(nacL);
+
+    const nacR = new THREE.Mesh(nacelleGeo, darkMat);
+    nacR.rotation.x = Math.PI / 2;
+    nacR.position.set(1.28, 0.08, -0.78);
+    group.add(nacR);
+
+    const omegaRing = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.075, 8, 24), glowMat);
+    omegaRing.position.set(0, 0.28, 0.55);
+    group.add(omegaRing);
   } else if (
     asset.id === 'lucy_01' ||
     asset.id === 'vessel-lucy-01' ||
@@ -251,7 +291,10 @@ function buildCompositeFleetMesh(
   }
 
   const isFlagship =
-    asset.id === 'ship-mitek-1' || asset.id === 'lucy_01' || asset.id === 'vessel-lucy-01';
+    isCommissionedCruiser ||
+    asset.id === 'ship-mitek-1' ||
+    asset.id === 'lucy_01' ||
+    asset.id === 'vessel-lucy-01';
   const holoRing = new THREE.Mesh(
     new THREE.RingGeometry(1.18, 1.38, 28),
     new THREE.MeshBasicMaterial({
@@ -476,6 +519,12 @@ export const FleetSolarMapViewport: React.FC<FleetSolarMapViewportProps> = ({
       if (fleet.selectedAssetId === 'ship-mitek-1') {
         setCameraPreset('ship-mitek-1');
         triggerCamTransitionRef.current?.('ship-mitek-1');
+      } else if (
+        fleet.selectedAssetId === 'vessel-mitek-omega-infinitas' ||
+        fleet.selectedAssetId.startsWith('cruiser-')
+      ) {
+        setCameraPreset('moi_01');
+        triggerCamTransitionRef.current?.('moi_01');
       } else if (
         fleet.selectedAssetId === 'orbital_station' ||
         fleet.selectedAssetId === 'vessel-custom-orbital-station' ||
@@ -827,6 +876,13 @@ export const FleetSolarMapViewport: React.FC<FleetSolarMapViewportProps> = ({
         pGroup.add(ringMesh);
       }
 
+      if (planet.id === 'earth') {
+        const earthShieldInner = buildOrbitRing(planet.radiusVisual * 1.95, 0xf59e0b, 0.36);
+        const earthShieldOuter = buildOrbitRing(planet.radiusVisual * 2.38, 0x22d3ee, 0.3);
+        pGroup.add(earthShieldInner);
+        pGroup.add(earthShieldOuter);
+      }
+
       pGroup.position.set(
         Math.cos(planet.angleRad) * planet.sceneRadius,
         0,
@@ -881,7 +937,13 @@ export const FleetSolarMapViewport: React.FC<FleetSolarMapViewportProps> = ({
       const existing = assetEntries.get(asset.id);
       if (existing) return existing;
       const isFlagship =
-        asset.id === 'ship-mitek-1' || asset.id === 'lucy_01' || asset.id === 'vessel-lucy-01';
+        asset.id === 'vessel-mitek-omega-infinitas' ||
+        asset.id.startsWith('cruiser-') ||
+        asset.callsign.toUpperCase() === 'MOI-01' ||
+        /MITEK-OMEGA-INFINITAS/i.test(asset.name) ||
+        asset.id === 'ship-mitek-1' ||
+        asset.id === 'lucy_01' ||
+        asset.id === 'vessel-lucy-01';
       const meshGroup = buildCompositeFleetMesh(
         asset,
         hullMat,
@@ -1082,7 +1144,13 @@ export const FleetSolarMapViewport: React.FC<FleetSolarMapViewportProps> = ({
           selected.elevation,
           Math.sin(selected.angleRad) * selected.sceneRadius
         );
-        scanWaveMat.color.setHex(selected.id === 'ship-mitek-1' ? 0xf59e0b : 0x22d3ee);
+        scanWaveMat.color.setHex(
+          selected.id === 'ship-mitek-1' ||
+            selected.id === 'vessel-mitek-omega-infinitas' ||
+            selected.id.startsWith('cruiser-')
+            ? 0xf59e0b
+            : 0x22d3ee
+        );
       }
       scanWaveMesh.scale.setScalar(1);
       scanWaveMesh.visible = true;
@@ -1134,14 +1202,31 @@ export const FleetSolarMapViewport: React.FC<FleetSolarMapViewportProps> = ({
         }
       }
 
+      if (preset === 'earth_shield') {
+        const earth = f.planets.find((p) => p.id === 'earth');
+        if (earth) {
+          const ex = Math.cos(earth.angleRad) * earth.sceneRadius;
+          const ez = Math.sin(earth.angleRad) * earth.sceneRadius;
+          _targetGoal.set(ex, 0.2, ez);
+          _camGoal.set(ex + 8.5, 6.2, ez + 10.5);
+          camTransitioning = true;
+          return;
+        }
+      }
+
       if (
         preset === 'ship-mitek-1' ||
+        preset === 'moi_01' ||
         preset === 'orbital_station' ||
         preset === 'lucy_01'
       ) {
         const asset = f.assets.find(
           (a) =>
             a.id === preset ||
+            (preset === 'moi_01' &&
+              (a.id === 'vessel-mitek-omega-infinitas' ||
+                a.id.startsWith('cruiser-') ||
+                a.callsign.toUpperCase() === 'MOI-01')) ||
             (preset === 'orbital_station' &&
               (a.id === 'vessel-custom-orbital-station' || a.id === 'vessel-lucy-02')) ||
             (preset === 'lucy_01' && a.id === 'vessel-lucy-01')
@@ -1580,17 +1665,26 @@ export const FleetSolarMapViewport: React.FC<FleetSolarMapViewportProps> = ({
       }
     } else if (
       preset === 'ship-mitek-1' ||
+      preset === 'moi_01' ||
       preset === 'orbital_station' ||
       preset === 'lucy_01'
     ) {
       const matched = fleet.assets.find(
         (a) =>
           a.id === preset ||
+          (preset === 'moi_01' &&
+            (a.id === 'vessel-mitek-omega-infinitas' ||
+              a.id.startsWith('cruiser-') ||
+              a.callsign.toUpperCase() === 'MOI-01')) ||
           (preset === 'orbital_station' &&
             (a.id === 'vessel-custom-orbital-station' || a.id === 'vessel-lucy-02')) ||
           (preset === 'lucy_01' && a.id === 'vessel-lucy-01')
       );
-      onSelectAsset(matched?.id ?? preset);
+      if (matched) {
+        onSelectAsset(matched.id);
+      } else if (preset !== 'moi_01') {
+        onSelectAsset(preset);
+      }
     }
     triggerCamTransitionRef.current?.(preset);
   };
@@ -1796,7 +1890,9 @@ export const FleetSolarMapViewport: React.FC<FleetSolarMapViewportProps> = ({
                 {(
                   [
                     { id: 'system', label: 'Cały Układ' },
+                    { id: 'earth_shield', label: 'Tarcza Ziemi' },
                     { id: 'ship-mitek-1', label: 'Mitek_1' },
+                    { id: 'moi_01', label: 'MOI-01' },
                     { id: 'lucy_01', label: 'Lucy_01' },
                     { id: 'hostiles', label: 'Cel: Wrogowie' },
                     { id: 'unknowns', label: 'Cel: Obiekty UAP' },

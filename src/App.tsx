@@ -1426,8 +1426,11 @@ function AuthenticatedApp() {
                 <FleetModulePanel
                   state={state}
                   fleetScanning={fleetScanning}
+                  defenseBusy={defenseBusy}
                   onScanFleet={scanFleet}
                   onFleetCommand={sendFleetCommand}
+                  onDeployDefensePlan={deployDefensePlan}
+                  onEmergencyPlanAction={triggerEmergencyContingency}
                   onSendScanToNikola={(prompt) => {
                     setActiveView('chat');
                     void sendChatMessage({ text: prompt, runAsRoot: true });
