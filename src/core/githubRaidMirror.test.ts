@@ -127,7 +127,7 @@ test('syncGithubProjectLinuxClientBidirectional pulls, pushes with force:false, 
     fs.writeFileSync(path.join(tmpRoot, 'src', 'local.ts'), 'export const localVal = 1;\n', 'utf8');
 
     const requestedUrls: string[] = [];
-    let patchBodySent: { sha?: string; force?: boolean } | null = null;
+    const sentPatches: Array<{ sha?: string; force?: boolean }> = [];
     let currentRemoteSha = 'remotehash001';
     const mockRemoteFile = 'export const fromRemote = true;\n';
     const mockFetch: typeof fetch = async (input, init) => {
@@ -168,7 +168,7 @@ test('syncGithubProjectLinuxClientBidirectional pulls, pushes with force:false, 
         return new Response(JSON.stringify({ sha: 'newcommitsha003' }), { status: 201 });
       }
       if (url.endsWith('/git/refs/heads/main') && init?.method === 'PATCH') {
-        patchBodySent = JSON.parse(String(init.body ?? '{}')) as { sha?: string; force?: boolean };
+        sentPatches.push(JSON.parse(String(init.body ?? '{}')) as { sha?: string; force?: boolean });
         currentRemoteSha = 'newcommitsha003';
         return new Response(JSON.stringify({ object: { sha: 'newcommitsha003' } }), { status: 200 });
       }
@@ -188,7 +188,8 @@ test('syncGithubProjectLinuxClientBidirectional pulls, pushes with force:false, 
     assert.equal(res.pulledFiles, 1);
     assert.ok(res.pushedFiles >= 2);
     assert.equal(res.confirmedRemoteSha, 'newcommitsha003');
-    assert.equal(patchBodySent?.force, false);
+    assert.equal(sentPatches.length, 1);
+    assert.equal(sentPatches[0]?.force, false);
     assert.equal(res.state.githubSync.owner, 'u6930438163-code');
     assert.equal(res.state.githubSync.repoName, 'Project_linux_client');
     assert.equal(res.state.githubSync.syncMode, 'bidirectional');
