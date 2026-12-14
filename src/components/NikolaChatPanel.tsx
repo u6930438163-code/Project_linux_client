@@ -536,7 +536,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
   const [expandedWidgets, setExpandedWidgets] = useState<Record<string, boolean>>({});
   const [pendingUserText, setPendingUserText] = useState<string | null>(null);
   const [messageDisplayLimit, setMessageDisplayLimit] = useState(() =>
-    typeof window !== 'undefined' && window.innerWidth < 768 ? 8 : 25
+    typeof window !== 'undefined' && window.innerWidth < 768 ? 24 : 40
   );
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -1788,7 +1788,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                 key={msg.id}
                 data-testid="lucy-chat-notification-card"
                 data-report-category={meta.reportCategory ?? 'critical_ops'}
-                className="flex gap-2 sm:gap-3 items-start min-w-0 [contain:layout_style] [content-visibility:auto] [contain-intrinsic-size:auto_180px]"
+                className="flex gap-2 sm:gap-3 items-start min-w-0"
               >
                 <div className="hidden sm:block shrink-0">
                   <AvatarImg
@@ -1879,7 +1879,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                       ? 'chat-aegis2-message'
                       : undefined
               }
-              className={`flex gap-2 sm:gap-3 min-w-0 [contain:layout_style] [content-visibility:auto] [contain-intrinsic-size:auto_180px] ${isUser ? 'flex-row-reverse' : 'flex-row'}`}
+              className={`flex gap-2 sm:gap-3 min-w-0 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}
             >
               <div className="hidden sm:block shrink-0">
                 <AvatarImg

@@ -7,6 +7,10 @@ import {
   createInitialSpontaneousChatState,
   type SpontaneousConfigPatch,
 } from '../core/spontaneousChatEngine';
+import {
+  mergeChatMessagesPreservingConcurrent,
+  mergeClientVmStatePreservingChat,
+} from '../core/serverChatMerge';
 import { createInitialVmState } from '../core/vmEngine';
 import { BUILT_IN_CHAT_MODEL } from '../core/vllmHybrid';
 import {
@@ -570,6 +574,7 @@ export function useLiveTransmission(
   const pendingFrameRef = useRef<Extract<WsServerMessage, { type: 'vm:frame' }>['frame'] | null>(null);
   const lastRttRef = useRef<number | null>(null);
   const lastVisibilitySyncMsRef = useRef(0);
+  const hasHydratedFromServerRef = useRef(false);
 
   highFreqTelemetryRef.current = options?.highFreqTelemetry ?? true;
 
@@ -660,7 +665,11 @@ export function useLiveTransmission(
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (!unmountedRef.current && !receivedWsInit && data?.ok && data.state) {
-            setState(data.state);
+            const alreadyHydrated = hasHydratedFromServerRef.current;
+            hasHydratedFromServerRef.current = true;
+            setState((prev) =>
+              alreadyHydrated ? mergeClientVmStatePreservingChat(prev, data.state) : data.state
+            );
             notifyIncomingInfraAlerts(data.state, seenNotifIdsRef.current === null);
           }
         })
@@ -752,30 +761,38 @@ export function useLiveTransmission(
         switch (msg.type) {
           case 'sync:init': {
             receivedWsInit = true;
+            const alreadyHydrated = hasHydratedFromServerRef.current;
+            hasHydratedFromServerRef.current = true;
             setClientId(msg.clientId);
-            setState(msg.state);
+            setState((prev) =>
+              alreadyHydrated ? mergeClientVmStatePreservingChat(prev, msg.state) : msg.state
+            );
             notifyIncomingInfraAlerts(msg.state, true);
             break;
           }
           case 'chat:append': {
-            setState((prev) => {
-              const exists = prev.chatMessages.some((m) => m.id === msg.message.id);
-              const nextMessages = exists
-                ? prev.chatMessages.map((m) => (m.id === msg.message.id ? msg.message : m))
-                : [...prev.chatMessages, msg.message].slice(-80);
-              return {
-                ...prev,
-                ...(typeof msg.syncRevision === 'number' ? { syncRevision: msg.syncRevision } : {}),
-                chatMessages: nextMessages,
-              };
-            });
-            break;
-          }
-          case 'chat:sync': {
+            hasHydratedFromServerRef.current = true;
             setState((prev) => ({
               ...prev,
               ...(typeof msg.syncRevision === 'number' ? { syncRevision: msg.syncRevision } : {}),
-              chatMessages: msg.chatMessages,
+              chatMessages: mergeChatMessagesPreservingConcurrent(
+                prev.chatMessages,
+                [msg.message],
+                80
+              ),
+            }));
+            break;
+          }
+          case 'chat:sync': {
+            hasHydratedFromServerRef.current = true;
+            setState((prev) => ({
+              ...prev,
+              ...(typeof msg.syncRevision === 'number' ? { syncRevision: msg.syncRevision } : {}),
+              chatMessages: mergeChatMessagesPreservingConcurrent(
+                prev.chatMessages,
+                msg.chatMessages,
+                80
+              ),
             }));
             break;
           }
@@ -820,8 +837,12 @@ export function useLiveTransmission(
             break;
           }
           case 'vm:state': {
+            const alreadyHydrated = hasHydratedFromServerRef.current;
+            hasHydratedFromServerRef.current = true;
             startTransition(() => {
-              setState(msg.state);
+              setState((prev) =>
+                alreadyHydrated ? mergeClientVmStatePreservingChat(prev, msg.state) : msg.state
+              );
             });
             notifyIncomingInfraAlerts(msg.state, false);
             break;
@@ -880,8 +901,14 @@ export function useLiveTransmission(
             break;
           }
           case 'system:sync': {
+            const alreadyHydrated = hasHydratedFromServerRef.current;
+            hasHydratedFromServerRef.current = true;
             startTransition(() => {
-              setState(msg.state);
+              setState((prev) =>
+                alreadyHydrated
+                  ? mergeClientVmStatePreservingChat(prev, msg.state, { reason: msg.reason })
+                  : msg.state
+              );
             });
             setSyncing(false);
             notifyIncomingInfraAlerts(msg.state, false);
@@ -983,7 +1010,11 @@ export function useLiveTransmission(
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (active && !unmountedRef.current && data?.ok && data.state) {
-            setState(data.state);
+            const alreadyHydrated = hasHydratedFromServerRef.current;
+            hasHydratedFromServerRef.current = true;
+            setState((prev) =>
+              alreadyHydrated ? mergeClientVmStatePreservingChat(prev, data.state) : data.state
+            );
             notifyIncomingInfraAlerts(data.state, false);
           }
         })
@@ -1031,7 +1062,11 @@ export function useLiveTransmission(
           .then((res) => (res.ok ? res.json() : null))
           .then((data) => {
             if (!unmountedRef.current && data?.ok && data.state) {
-              setState(data.state);
+              const alreadyHydrated = hasHydratedFromServerRef.current;
+              hasHydratedFromServerRef.current = true;
+              setState((prev) =>
+                alreadyHydrated ? mergeClientVmStatePreservingChat(prev, data.state) : data.state
+              );
               notifyIncomingInfraAlerts(data.state, false);
             }
           })
@@ -1517,11 +1552,17 @@ export function useLiveTransmission(
         });
         const data = await res.json();
         if (data?.state) {
-          setState(data.state);
+          hasHydratedFromServerRef.current = true;
+          setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
         } else if (Array.isArray(data?.chatMessages)) {
+          hasHydratedFromServerRef.current = true;
           setState((prev) => ({
             ...prev,
-            chatMessages: data.chatMessages,
+            chatMessages: mergeChatMessagesPreservingConcurrent(
+              prev.chatMessages,
+              data.chatMessages,
+              80
+            ),
           }));
         }
         if (data?.linuxVmSubagent) {
@@ -1559,7 +1600,10 @@ export function useLiveTransmission(
       const res = await shieldFetch('/api/chat/clear', { method: 'POST' });
       const data = await res.json();
       if (data?.ok && data.state) {
-        setState(data.state);
+        hasHydratedFromServerRef.current = true;
+        setState((prev) =>
+          mergeClientVmStatePreservingChat(prev, data.state, { allowClear: true })
+        );
         flashNotice('Wyczyszczono historię czatu z Shadow (Linux_Shadow_SI_VM)');
       }
     } catch {
@@ -3559,7 +3603,10 @@ export function useLiveTransmission(
     syncNotice,
     errorMessage,
     clearError: () => setErrorMessage(null),
-    applyExternalState: (nextState: VmTransmissionState) => setState(nextState),
+    applyExternalState: (nextState: VmTransmissionState) => {
+      hasHydratedFromServerRef.current = true;
+      setState((prev) => mergeClientVmStatePreservingChat(prev, nextState));
+    },
     sendCommand,
     sendPower,
     sendPointer,
