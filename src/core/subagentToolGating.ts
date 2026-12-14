@@ -31,7 +31,7 @@ export function shouldEnableSubagentTools(
     /\b(?:przetwarzani\w*\s+polece[ńne]*|wykonaj\s+polecenie|polece[ńne]*\s+w\s+(?:tym\s+projekcie|aistudio))\b/,
   ];
 
-  if (toolTriggerPatterns.some((re) => re.test(lower))) {
+  if (hasExplicitClearChatOrBufferIntent(lower, 'any') || toolTriggerPatterns.some((re) => re.test(lower))) {
     return true;
   }
 
