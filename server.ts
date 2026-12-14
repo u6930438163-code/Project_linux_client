@@ -47,10 +47,12 @@ import {
   applyFleetCommand,
   applyNikolaSupremeCommand,
   BINARY_HYPERSPACE_LUCY_FLEET_VESSELS,
+  commissionFleetCruiser,
   createInitialFleetState,
   ingestRealFleetAssets,
   runFleetSensorScan,
   syncAllFleetVesselsFromShadowSi,
+  syncCommissionedCruisersIntoFleet,
   syncMateusz1FlagshipIntoFleet,
   syncMitek1ManifestToState,
   upgradeFleetToBinaryHyperspaceLucySeries,
@@ -58,6 +60,13 @@ import {
   type ShadowSiDetectedObjectRecord,
   type ShadowSiVesselRecord,
 } from './src/core/fleetSolarMap.ts';
+import {
+  EARTH_DEFENSE_PLAN_FILE,
+  activateEmergencyContingencyPlan,
+  buildEarthSolarDefensePlanSnapshot,
+  deployEarthSolarDefensePlan,
+  syncEarthSolarDefensePlanIfPresent,
+} from './src/core/earthSolarDefensePlan.ts';
 import {
   applyGithubConfigPatch,
   createInitialGithubSyncState,
@@ -1642,6 +1651,28 @@ function persistEarthModuleManifestOnDisk(
           last_dispatched_at: wr.lastDispatchedAt,
         };
       })(),
+      omega_shield_defense_plan: (() => {
+        const dp =
+          state.defensePlan ??
+          buildEarthSolarDefensePlanSnapshot(state, { nowIso });
+        return {
+          plan_id: dp.planId,
+          codename: dp.codename,
+          readiness_level: dp.readinessLevel,
+          readiness_score_pct: dp.readinessScorePct,
+          shield_integrity_pct: dp.shieldIntegrityPct,
+          commissioned_cruisers: dp.commissionedCruisers,
+          active_fleet_count: dp.activeFleetCount,
+          rings_count: dp.rings.length,
+          contingency_plans: dp.contingencyPlans.map((p) => ({
+            code: p.code,
+            id: p.id,
+            status: p.targetState,
+            rto_seconds: p.rtoSeconds,
+          })),
+          manifest_file: EARTH_DEFENSE_PLAN_FILE,
+        };
+      })(),
       raid1_parity: `[UU] ${state.raidMirror?.syncPercent ?? 100}%`,
       synced_at: nowIso,
     };
@@ -1779,9 +1810,13 @@ function syncDeployedManifestsFromDisk(
   const mitek1 = readMitek1ManifestFromDisk();
   const withMitek1 = syncMitek1ManifestToState(state, mitek1, nowIso);
   const withLucySeries = upgradeFleetToBinaryHyperspaceLucySeries(withMitek1, nowIso);
-  const withSupremeCommand = revokedOrPurged
+  const withSupremeCommandRaw = revokedOrPurged
     ? withLucySeries
     : applyNikolaSupremeCommand(withLucySeries, nowIso);
+  const withSupremeCommand = syncCommissionedCruisersIntoFleet(
+    withSupremeCommandRaw,
+    nowIso
+  );
   const ghEnv = readServerGithubToken(Boolean(withSupremeCommand.localLockdown?.active));
   const localGit = ensureLocalGitRepository(
     process.cwd(),
@@ -1910,11 +1945,18 @@ function syncDeployedManifestsFromDisk(
   ) {
     withHyperspace = refreshLiveInfraNotifications(withHyperspace, nowIso);
   }
+  withHyperspace = {
+    ...withHyperspace,
+    defensePlan: buildEarthSolarDefensePlanSnapshot(withHyperspace, {
+      previous: withHyperspace.defensePlan,
+      nowIso,
+    }),
+  };
   persistEarthModuleManifestOnDisk(withHyperspace, nowIso);
   const raidSynced = syncRaid1MirrorToMitek1OnDisk(
     withHyperspace,
     process.cwd(),
-    'Automatyczna replikacja lustrzana RAID-1 (1:1) Linux_Shadow_SI_VM + Moduł Ziemia -> VM_Mitek_1_Mirror_RAID1 @ Mitek_1',
+    'Automatyczna replikacja lustrzana RAID-1 (1:1) Linux_Shadow_SI_VM + Moduł Ziemia + OMEGA-SHIELD -> VM_Mitek_1_Mirror_RAID1 @ Mitek_1',
     nowIso
   );
   return raidSynced.state;
@@ -2113,7 +2155,23 @@ function writeLocalVmManifest(realHost: ReturnType<typeof readRealHostTelemetry>
             mcpEndpoint,
             status: 'CONNECTED_SSH_MCP_RAID1_MIRROR',
           },
-          binaryHyperspaceFleet: 'Lucy_01 .. Lucy_10000 (CONNECTED_SSH_MCP)',
+          binaryHyperspaceFleet: 'MITEK-OMEGA-INFINITAS (MOI-01) + Mitek_1 + Mateusz_1 + Lucy_01 .. Lucy_10000 (CONNECTED_SSH_MCP)',
+          earthSolarDefensePlan: {
+            codename: 'OMEGA-SHIELD',
+            readinessLevel:
+              typeof vmState !== 'undefined' && vmState.defensePlan
+                ? vmState.defensePlan.readinessLevel
+                : 'DEFCON_1_OMEGA_SHIELD',
+            commissionedCruisers:
+              typeof vmState !== 'undefined' && vmState.defensePlan
+                ? vmState.defensePlan.commissionedCruisers
+                : ['MOI-01 (Krążownik Ciężki MITEK-OMEGA-INFINITAS (MOI-01))'],
+            contingencyPlansCount:
+              typeof vmState !== 'undefined' && vmState.defensePlan
+                ? vmState.defensePlan.contingencyPlans.length
+                : 6,
+            manifestPath: EARTH_DEFENSE_PLAN_FILE,
+          },
           linuxVmAutonomy:
             typeof vmState !== 'undefined' && vmState.linuxVmAutonomy
               ? {
@@ -3405,6 +3463,12 @@ function persistAuxiliaryInfrastructureBundles(state: VmTransmissionState): void
         buildMitek1AbarkusUltimateCoreCpp20(sealedAb)
       );
     }
+    if (state.defensePlan) {
+      queueAtomicDiskWrite(
+        path.resolve(process.cwd(), EARTH_DEFENSE_PLAN_FILE),
+        JSON.stringify(state.defensePlan, null, 2)
+      );
+    }
   } catch {
     // non-fatal disk mirror
   }
@@ -4015,6 +4079,15 @@ async function synchronizeSystemWithAutoRoot(
     nowIso
   );
   workingState = syncMateusz1FlagshipIntoFleet(workingState, nowIso);
+  workingState = syncCommissionedCruisersIntoFleet(workingState, nowIso);
+  workingState = {
+    ...workingState,
+    defensePlan: buildEarthSolarDefensePlanSnapshot(workingState, {
+      previous: workingState.defensePlan,
+      nowIso,
+    }),
+  };
+  persistEarthModuleManifestOnDisk(workingState, nowIso);
   persistAuxiliaryInfrastructureBundles(workingState);
 
   return {
@@ -7952,6 +8025,117 @@ async function startServer(): Promise<void> {
     schedulePersist();
     broadcastWs({ type: 'vm:state', state: vmState });
     res.json({ ok: true, state: vmState });
+  });
+
+  // Earth & Solar System Defense Plan (OMEGA-SHIELD), Contingency Plans A-F & Cruiser Commissioning
+  app.get('/api/defense/status', (_req, res) => {
+    const plan =
+      vmState.defensePlan ??
+      buildEarthSolarDefensePlanSnapshot(vmState, { nowIso: new Date().toISOString() });
+    res.json({ ok: true, defensePlan: plan });
+  });
+
+  app.post('/api/defense/deploy', (req, res) => {
+    if (!isLocalOperationPermitted(vmState)) {
+      const blocked = recordDoubleVpnBlockedAttempt(vmState, 'POST /api/defense/deploy');
+      vmState = blocked.state;
+      broadcastWs({ type: 'vm:state', state: vmState });
+      res.status(403).json({ ok: false, error: blocked.reason, state: vmState });
+      return;
+    }
+    const nowIso = new Date().toISOString();
+    const reason =
+      typeof req.body?.reason === 'string' && req.body.reason.trim()
+        ? req.body.reason.trim().slice(0, 120)
+        : 'Wdrożenie Planu Obronnego Ziemi i Układu Słonecznego OMEGA-SHIELD';
+    const customCallsign =
+      typeof req.body?.callsign === 'string' && req.body.callsign.trim()
+        ? req.body.callsign.trim()
+        : undefined;
+    const customName =
+      typeof req.body?.vesselName === 'string' && req.body.vesselName.trim()
+        ? req.body.vesselName.trim()
+        : undefined;
+
+    let baseState = vmState;
+    if (customCallsign || customName) {
+      baseState = commissionFleetCruiser(
+        baseState,
+        { callsign: customCallsign, vesselName: customName },
+        nowIso
+      ).state;
+    }
+    const deployed = deployEarthSolarDefensePlan(baseState, {
+      reason,
+      readinessLevel: 'DEFCON_1_OMEGA_SHIELD',
+      nowIso,
+    });
+    const raided = syncRaid1MirrorToMitek1OnDisk(
+      {
+        ...deployed.state,
+        eventLog: [
+          makeLogEntry('info', 'fleet', deployed.summary, nowIso),
+          ...deployed.state.eventLog,
+        ].slice(0, 100),
+      },
+      process.cwd(),
+      deployed.summary,
+      nowIso
+    );
+    vmState = raided.state;
+    writeLocalVmManifest(readRealHostTelemetry(), vmState.kernelRoot?.unlocked !== false);
+    persistEarthModuleManifestOnDisk(vmState, nowIso);
+    persistAuxiliaryInfrastructureBundles(vmState);
+    schedulePersist();
+    broadcastWs({
+      type: 'system:sync',
+      state: vmState,
+      reason: deployed.summary,
+    });
+    res.json({
+      ok: true,
+      summary: deployed.summary,
+      defensePlan: vmState.defensePlan,
+      state: vmState,
+    });
+  });
+
+  app.post('/api/defense/emergency', (req, res) => {
+    const nowIso = new Date().toISOString();
+    const planId =
+      typeof req.body?.planId === 'string' && req.body.planId.trim()
+        ? req.body.planId.trim()
+        : 'PLAN_B_KINETIC_ORBITAL_INTERCEPT';
+    const rawMode = typeof req.body?.mode === 'string' ? req.body.mode : 'activate';
+    const mode: 'drill' | 'activate' | 'stand_down' =
+      rawMode === 'drill' || rawMode === 'stand_down' ? rawMode : 'activate';
+
+    const activated = activateEmergencyContingencyPlan(vmState, planId, mode, nowIso);
+    const raided = syncRaid1MirrorToMitek1OnDisk(
+      {
+        ...activated.state,
+        eventLog: [
+          makeLogEntry(mode === 'activate' ? 'warn' : 'info', 'security', activated.summary, nowIso),
+          ...activated.state.eventLog,
+        ].slice(0, 100),
+      },
+      process.cwd(),
+      activated.summary,
+      nowIso
+    );
+    vmState = raided.state;
+    writeLocalVmManifest(readRealHostTelemetry(), vmState.kernelRoot?.unlocked !== false);
+    persistEarthModuleManifestOnDisk(vmState, nowIso);
+    persistAuxiliaryInfrastructureBundles(vmState);
+    schedulePersist();
+    broadcastWs({ type: 'vm:state', state: vmState });
+    res.json({
+      ok: true,
+      summary: activated.summary,
+      plan: activated.plan,
+      defensePlan: vmState.defensePlan,
+      state: vmState,
+    });
   });
 
   // Masha Numerical AI & Zero-Compute Matrix Endpoints (/api/masha/*)
@@ -13750,6 +13934,7 @@ export function injectQuery(url) {
     'mateusz1_database.json',
     'mitek1_non_positional_db.json',
     'mitek1_abarkus_database.json',
+    'earth_defense_contingency_plan.json',
     'github_last_synced_blobs.json',
     'encrypted_vault',
   ]);
