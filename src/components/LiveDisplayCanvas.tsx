@@ -121,22 +121,20 @@ function drawVmDesktop(
   ctx.fillStyle = topGlow;
   ctx.fillRect(0, 34, width, height - 34);
 
-  // Subtle precision coordinate grid inside VM desktop
+  // Subtle precision coordinate grid inside VM desktop (single batched stroke for mobile GPU/CPU speed)
   ctx.strokeStyle = 'rgba(30, 41, 59, 0.42)';
   ctx.lineWidth = 1;
   const step = 48;
+  ctx.beginPath();
   for (let x = step; x < width; x += step) {
-    ctx.beginPath();
     ctx.moveTo(x, 34);
     ctx.lineTo(x, height);
-    ctx.stroke();
   }
   for (let y = 34 + step; y < height; y += step) {
-    ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(width, y);
-    ctx.stroke();
   }
+  ctx.stroke();
 
   // VM Wayland/XFCE Top Panel
   ctx.fillStyle = '#0c121e';
@@ -439,7 +437,10 @@ export const LiveDisplayCanvas: React.FC<LiveDisplayCanvasProps> = ({
   const showUe53D = isUe5Mode && ue5RenderMode !== 'vm-2d-overlay';
   const spec = getProfileSpec(state.endpoint.quality);
 
-  // Render ws-native or 2D overlay framebuffer onto high-DPI HTML5 canvas
+  const latestStateRef = useRef(state);
+  latestStateRef.current = state;
+
+  // Render ws-native or 2D overlay framebuffer onto HTML5 canvas (coalesced via rAF)
   useEffect(() => {
     if (isNovnc || showUe53D) return;
     const canvas = canvasRef.current;
@@ -447,18 +448,44 @@ export const LiveDisplayCanvas: React.FC<LiveDisplayCanvasProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const logicalW = 1080;
-    const logicalH = 607.5;
-    const isMobile = window.innerWidth < 768;
-    const targetW = isMobile ? logicalW : spec.width;
-    const targetH = isMobile ? Math.round(logicalH) : spec.height;
-    if (canvas.width !== targetW || canvas.height !== targetH) {
-      canvas.width = targetW;
-      canvas.height = targetH;
-    }
-    ctx.setTransform(targetW / logicalW, 0, 0, targetH / logicalH, 0, 0);
-    drawVmDesktop(ctx, logicalW, logicalH, state);
-  }, [isNovnc, showUe53D, spec.height, spec.width, state]);
+    const rafId = window.requestAnimationFrame(() => {
+      const logicalW = 1080;
+      const logicalH = 607.5;
+      const isMobile =
+        window.innerWidth < 768 ||
+        (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches);
+      const targetW = isMobile ? 720 : spec.width;
+      const targetH = isMobile ? 405 : spec.height;
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      ctx.setTransform(targetW / logicalW, 0, 0, targetH / logicalH, 0, 0);
+      drawVmDesktop(ctx, logicalW, logicalH, latestStateRef.current);
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [
+    isNovnc,
+    showUe53D,
+    spec.height,
+    spec.width,
+    state.powerState,
+    state.endpoint.stationName,
+    state.endpoint.vmName,
+    state.endpoint.ipAddress,
+    state.endpoint.quality,
+    state.metrics.frameSeq,
+    state.metrics.cpuPercent,
+    state.metrics.memUsedGb,
+    state.cursor.x,
+    state.cursor.y,
+    state.windows,
+    state.consoleLines,
+    state.activeInputBuffer,
+    state.doubleVpn.tunnelActive,
+    state.localLockdown?.active,
+    state.resources,
+  ]);
 
   // Mount real @novnc/novnc RFB client when user chooses external noVNC/RFB transport
   useEffect(() => {

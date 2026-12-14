@@ -4,7 +4,12 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Camera, ChevronDown, ChevronUp, Layers, Monitor, Orbit } from 'lucide-react';
 import { MEDIA_ASSETS } from '../constants/mediaAssets';
-import { computeSafeViewportCanvasSize } from '../core/viewportSizing';
+import {
+  computeSafeViewportCanvasSize,
+  getViewportRendererProfile,
+  isMobileDeviceViewport,
+  shouldSkipViewportResize,
+} from '../core/viewportSizing';
 import { getProfileSpec } from '../core/vmEngine';
 import type { Ue5CameraPreset, Ue5RenderMode, VmTransmissionState } from '../types/transmission';
 
@@ -199,54 +204,51 @@ export const UnrealEngineViewport: React.FC<UnrealEngineViewportProps> = ({
     if (!container) return;
 
     const isSoftwareGl = detectSoftwareGl();
-    const isMobileGpu =
-      window.innerWidth < 768 ||
-      (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches);
+    const isMobileGpu = isMobileDeviceViewport();
+    const gpuProfile = getViewportRendererProfile(isSoftwareGl, isMobileGpu);
+    const initSize = computeSafeViewportCanvasSize(
+      container.clientWidth,
+      container.clientHeight,
+      window.devicePixelRatio || 1,
+      isSoftwareGl,
+      gpuProfile.maxPixelRatio,
+      isMobileGpu
+    );
+
     let renderer: THREE.WebGLRenderer;
-    let envTex: THREE.Texture;
+    let envTex: THREE.Texture | null = null;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: !isSoftwareGl && !isMobileGpu,
-        powerPreference: isMobileGpu ? 'default' : 'high-performance',
-        preserveDrawingBuffer: isMobileGpu,
+        antialias: gpuProfile.antialias,
+        alpha: gpuProfile.alpha,
+        stencil: gpuProfile.stencil,
+        powerPreference: gpuProfile.powerPreference,
+        preserveDrawingBuffer: gpuProfile.preserveDrawingBuffer,
       });
       if (!renderer.getContext()) {
         renderer.dispose();
         setWebglLost(true);
         return;
       }
-      const initSizeTest = computeSafeViewportCanvasSize(
-        container.clientWidth,
-        container.clientHeight,
-        window.devicePixelRatio || 1,
-        isSoftwareGl,
-        2,
-        isMobileGpu
-      );
       renderer.outputColorSpace = THREE.SRGBColorSpace;
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMapping = gpuProfile.useFilmicToneMapping
+        ? THREE.ACESFilmicToneMapping
+        : THREE.NoToneMapping;
       renderer.toneMappingExposure = 1.12;
-      renderer.setPixelRatio(initSizeTest.pixelRatio);
-      renderer.shadowMap.enabled = !isSoftwareGl && !isMobileGpu;
+      renderer.setPixelRatio(initSize.pixelRatio);
+      renderer.shadowMap.enabled = gpuProfile.enableShadows;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-      renderer.setSize(initSizeTest.width, initSizeTest.height, false);
+      renderer.setSize(initSize.width, initSize.height, false);
 
-      const pmrem = new THREE.PMREMGenerator(renderer);
-      envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-      pmrem.dispose();
+      if (gpuProfile.useRoomEnvironment) {
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+        pmrem.dispose();
+      }
     } catch {
       setWebglLost(true);
       return;
     }
-
-    const initSize = computeSafeViewportCanvasSize(
-      container.clientWidth,
-      container.clientHeight,
-      window.devicePixelRatio || 1,
-      isSoftwareGl,
-      2,
-      isMobileGpu
-    );
 
     container.innerHTML = '';
     renderer.domElement.style.width = '100%';
@@ -257,6 +259,7 @@ export const UnrealEngineViewport: React.FC<UnrealEngineViewportProps> = ({
 
     let contextLost = false;
     let stopLoopsForContextLoss: (() => void) | null = null;
+    let resumeRenderFn: (() => void) | null = null;
     const onContextLost = (ev: Event) => {
       ev.preventDefault();
       contextLost = true;
@@ -266,14 +269,19 @@ export const UnrealEngineViewport: React.FC<UnrealEngineViewportProps> = ({
     const onContextRestored = () => {
       contextLost = false;
       setWebglLost(false);
+      resumeRenderFn?.();
     };
     renderer.domElement.addEventListener('webglcontextlost', onContextLost);
     renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x050810);
-    scene.fog = new THREE.FogExp2(0x050810, 0.024);
-    scene.environment = envTex;
+    if (!isMobileGpu) {
+      scene.fog = new THREE.FogExp2(0x050810, 0.024);
+    }
+    if (envTex) {
+      scene.environment = envTex;
+    }
 
     const camera = new THREE.PerspectiveCamera(42, initSize.aspect, 0.1, 140);
     const initialPreset = CAMERA_PRESETS[cameraPresetRef.current];
@@ -281,7 +289,7 @@ export const UnrealEngineViewport: React.FC<UnrealEngineViewportProps> = ({
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.set(...initialPreset.look);
-    controls.enableDamping = !isSoftwareGl;
+    controls.enableDamping = !isSoftwareGl && !isMobileGpu;
     controls.dampingFactor = 0.06;
     controls.autoRotate = false;
     controls.minDistance = 2.8;
@@ -294,10 +302,10 @@ export const UnrealEngineViewport: React.FC<UnrealEngineViewportProps> = ({
     controlsRef.current = controls;
     canvasDomRef.current = renderer.domElement;
 
-    // Three-point warm/cool aerospace lighting rig
-    const keyLight = new THREE.DirectionalLight(0xfff1dc, 2.2);
+    // Three-point warm/cool aerospace lighting rig (balanced boost when PMREM disabled on mobile)
+    const keyLight = new THREE.DirectionalLight(0xfff1dc, gpuProfile.useRoomEnvironment ? 2.2 : 2.5);
     keyLight.position.set(8, 11, 7);
-    if (!isSoftwareGl) {
+    if (gpuProfile.enableShadows) {
       keyLight.castShadow = true;
       keyLight.shadow.mapSize.set(1024, 1024);
       keyLight.shadow.camera.left = -8;
@@ -309,10 +317,14 @@ export const UnrealEngineViewport: React.FC<UnrealEngineViewportProps> = ({
     }
     scene.add(keyLight);
 
-    const hemiLight = new THREE.HemisphereLight(0x7dd3fc, 0x0b1220, 0.85);
+    const hemiLight = new THREE.HemisphereLight(
+      0x7dd3fc,
+      0x0b1220,
+      gpuProfile.useRoomEnvironment ? 0.85 : 1.35
+    );
     scene.add(hemiLight);
 
-    const rimLight = new THREE.DirectionalLight(0x22d3ee, 1.35);
+    const rimLight = new THREE.DirectionalLight(0x22d3ee, gpuProfile.useRoomEnvironment ? 1.35 : 1.55);
     rimLight.position.set(-9, 4, -8);
     scene.add(rimLight);
 
@@ -360,8 +372,8 @@ export const UnrealEngineViewport: React.FC<UnrealEngineViewportProps> = ({
     // 1. Primary octagonal compute chassis
     const coreHull = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.65, 2.3, 8), hullTitaniumMat);
     coreHull.position.y = 0.45;
-    coreHull.castShadow = !isSoftwareGl;
-    coreHull.receiveShadow = !isSoftwareGl;
+    coreHull.castShadow = gpuProfile.enableShadows;
+    coreHull.receiveShadow = gpuProfile.enableShadows;
     stationGroup.add(coreHull);
 
     // 2. Upper command dome & comms mast
@@ -406,11 +418,14 @@ export const UnrealEngineViewport: React.FC<UnrealEngineViewportProps> = ({
     ringGroup.position.y = -0.35;
     stationGroup.add(ringGroup);
 
-    const torus = new THREE.Mesh(new THREE.TorusGeometry(2.45, 0.075, 12, 48), hullTitaniumMat);
+    const torus = new THREE.Mesh(
+      new THREE.TorusGeometry(2.45, 0.075, isMobileGpu ? 8 : 12, isMobileGpu ? 28 : 48),
+      hullTitaniumMat
+    );
     torus.rotation.x = Math.PI / 2;
     ringGroup.add(torus);
 
-    const nodeCount = 24;
+    const nodeCount = isMobileGpu ? 14 : 24;
     const nodeGeo = new THREE.BoxGeometry(0.12, 0.12, 0.18);
     const ringNodes = new THREE.InstancedMesh(nodeGeo, cyanBusMat, nodeCount);
     const dummy = new THREE.Object3D();
@@ -426,16 +441,26 @@ export const UnrealEngineViewport: React.FC<UnrealEngineViewportProps> = ({
     ringGroup.add(ringNodes);
 
     // 6. Live VM Telemetry Holographic Screen mounted cleanly above centrifuge ring
+    const holoLogicalW = 768;
+    const holoLogicalH = 420;
     const holoCanvas = document.createElement('canvas');
-    holoCanvas.width = 768;
-    holoCanvas.height = 420;
+    holoCanvas.width = isMobileGpu ? 512 : holoLogicalW;
+    holoCanvas.height = isMobileGpu ? 280 : holoLogicalH;
     const holoCtx = holoCanvas.getContext('2d');
     if (holoCtx) {
-      drawHoloscreenTexture(holoCtx, holoCanvas.width, holoCanvas.height, stateRef.current);
+      holoCtx.setTransform(
+        holoCanvas.width / holoLogicalW,
+        0,
+        0,
+        holoCanvas.height / holoLogicalH,
+        0,
+        0
+      );
+      drawHoloscreenTexture(holoCtx, holoLogicalW, holoLogicalH, stateRef.current);
     }
     const holoTexture = new THREE.CanvasTexture(holoCanvas);
     holoTexture.colorSpace = THREE.SRGBColorSpace;
-    holoTexture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    holoTexture.anisotropy = isMobileGpu ? 1 : Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
     const holoScreenMat = new THREE.MeshBasicMaterial({
       map: holoTexture,
@@ -473,7 +498,7 @@ export const UnrealEngineViewport: React.FC<UnrealEngineViewportProps> = ({
     scene.add(grid);
 
     const planetRim = new THREE.Mesh(
-      new THREE.SphereGeometry(24, 36, 24),
+      new THREE.SphereGeometry(24, isMobileGpu ? 18 : 36, isMobileGpu ? 12 : 24),
       new THREE.MeshStandardMaterial({
         color: 0x0b1f3a,
         roughness: 0.85,
@@ -484,7 +509,7 @@ export const UnrealEngineViewport: React.FC<UnrealEngineViewportProps> = ({
     scene.add(planetRim);
 
     // Instanced orbital starfield
-    const starCount = 120;
+    const starCount = isMobileGpu ? 60 : 120;
     const starMesh = new THREE.InstancedMesh(
       new THREE.BoxGeometry(0.08, 0.08, 0.08),
       new THREE.MeshBasicMaterial({ color: 0xcbd5e1 }),
@@ -561,18 +586,19 @@ export const UnrealEngineViewport: React.FC<UnrealEngineViewportProps> = ({
         }
       }
 
-      // Update live telemetry texture at most once per 1000ms (or immediately on power/console changes)
+      // Update live telemetry texture at most once per 1000ms (2000ms on mobile GPU)
       const nowPerf = performance.now();
+      const holoMinIntervalMs = isMobileGpu ? 2000 : 1000;
       const stateTriggerKey = `${curState.powerState}:${curState.consoleLines.length}:${curState.resources.allocatedVcpu}`;
       const holoKey = `${curState.metrics.frameSeq}:${stateTriggerKey}`;
       if (
         holoCtx &&
         holoKey !== lastHoloKey &&
-        (!lastHoloKey.endsWith(`:${stateTriggerKey}`) || nowPerf - lastHoloDrawMs >= 1000)
+        (!lastHoloKey.endsWith(`:${stateTriggerKey}`) || nowPerf - lastHoloDrawMs >= holoMinIntervalMs)
       ) {
         lastHoloKey = holoKey;
         lastHoloDrawMs = nowPerf;
-        drawHoloscreenTexture(holoCtx, holoCanvas.width, holoCanvas.height, curState);
+        drawHoloscreenTexture(holoCtx, holoLogicalW, holoLogicalH, curState);
         holoTexture.needsUpdate = true;
       }
 
@@ -674,6 +700,8 @@ export const UnrealEngineViewport: React.FC<UnrealEngineViewportProps> = ({
 
     requestRenderRef.current = requestRender;
 
+    let lastGpuRenderMs = 0;
+
     controls.addEventListener('start', () => {
       transitionActiveRef.current = false;
     });
@@ -681,11 +709,13 @@ export const UnrealEngineViewport: React.FC<UnrealEngineViewportProps> = ({
       if (isUpdatingControls) return;
       if (isSoftwareGl) {
         requestRender();
+      } else {
+        lastGpuRenderMs = 0;
+        requestRender();
       }
     });
 
-    // Single paced GPU loop (~30 FPS active, ~8 FPS paused/stopped, 0 FPS hidden/offscreen)
-    let lastGpuRenderMs = 0;
+    // Single paced GPU loop (~15 FPS mobile / ~30 FPS desktop active, low idle Hz, 0 FPS hidden/offscreen)
     function tickGpu(nowMs = performance.now()): void {
       rafId = 0;
       if (!isRenderActive()) return;
@@ -693,7 +723,10 @@ export const UnrealEngineViewport: React.FC<UnrealEngineViewportProps> = ({
       const activeMotion =
         curState.powerState === 'RUNNING' &&
         (curState.doubleVpn.tunnelActive || Boolean(curState.localLockdown?.active));
-      const minIntervalMs = activeMotion ? (isMobileGpu ? 40 : 33) : 140;
+      const minIntervalMs =
+        activeMotion || transitionActiveRef.current
+          ? gpuProfile.activeFrameIntervalMs
+          : gpuProfile.idleFrameIntervalMs;
       if (nowMs - lastGpuRenderMs >= minIntervalMs) {
         lastGpuRenderMs = nowMs;
         const dt = nextDeltaSec(0.08);
@@ -708,6 +741,7 @@ export const UnrealEngineViewport: React.FC<UnrealEngineViewportProps> = ({
     const resumeRenderIfVisible = () => {
       if (isRenderActive()) {
         lastTickMs = performance.now();
+        lastGpuRenderMs = 0;
         if (isSoftwareGl) {
           requestRender();
         } else if (!rafId) {
@@ -717,6 +751,7 @@ export const UnrealEngineViewport: React.FC<UnrealEngineViewportProps> = ({
         cancelPendingFrames();
       }
     };
+    resumeRenderFn = resumeRenderIfVisible;
 
     const onVisibilityChange = () => {
       resumeRenderIfVisible();
@@ -764,14 +799,10 @@ export const UnrealEngineViewport: React.FC<UnrealEngineViewportProps> = ({
         mountRef.current.clientHeight,
         window.devicePixelRatio || 1,
         isSoftwareGl,
-        2,
+        gpuProfile.maxPixelRatio,
         isMobileGpu
       );
-      if (
-        Math.abs(next.width - lastWidth) < 2 &&
-        Math.abs(next.height - lastHeight) < 2 &&
-        Math.abs(next.pixelRatio - lastPixelRatio) < 0.05
-      ) {
+      if (shouldSkipViewportResize(next, lastWidth, lastHeight, lastPixelRatio, isMobileGpu)) {
         return;
       }
       lastWidth = next.width;
@@ -783,6 +814,10 @@ export const UnrealEngineViewport: React.FC<UnrealEngineViewportProps> = ({
       renderer.setSize(next.width, next.height, false);
       if (isSoftwareGl) {
         requestRender();
+      } else {
+        // Re-render synchronously right after setSize so Brave/Mali-G51 never flashes black mid-scroll
+        syncSceneFromState(0);
+        renderer.render(scene, camera);
       }
     });
     resizeObserver.observe(container);
@@ -801,7 +836,7 @@ export const UnrealEngineViewport: React.FC<UnrealEngineViewportProps> = ({
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
       holoTexture.dispose();
-      envTex.dispose();
+      envTex?.dispose();
       scene.traverse((obj) => {
         if ((obj as THREE.Mesh).isMesh) {
           const mesh = obj as THREE.Mesh;
@@ -824,39 +859,37 @@ export const UnrealEngineViewport: React.FC<UnrealEngineViewportProps> = ({
     }
   }, [onCaptureDataUrl]);
 
-  if (webglLost) {
-    return (
-      <div className="relative aspect-video w-full overflow-hidden bg-[#050810]">
-        <img
-          src={MEDIA_ASSETS.ue5_orbital_bay}
-          alt="Podgląd zatoki obliczeniowej Unreal Engine 5.6 Enterprise Apex orbital_station"
-          referrerPolicy="no-referrer"
-          className="w-full h-full object-cover opacity-85"
-        />
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/55 to-transparent p-4 flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-slate-200">
-          <span>
-            Unreal Engine 5.6 Enterprise Apex · podgląd awaryjny (WebGL niedostępny w tej przeglądarce)
-          </span>
-          <button
-            type="button"
-            onClick={() => onRenderModeChange('vm-2d-overlay')}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-400 text-slate-950 font-semibold hover:bg-cyan-300 cursor-pointer"
-          >
-            <Monitor className="w-3.5 h-3.5" />
-            Przełącz na Ekran VM 2D
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div
       className="relative aspect-[4/3] sm:aspect-video w-full bg-[#050810] overflow-hidden"
       data-testid="ue5-viewport"
     >
-      {/* Isolated WebGL canvas mount */}
+      {/* Isolated WebGL canvas mount — stays mounted so webglcontextrestored can recover */}
       <div ref={mountRef} className="w-full h-full" />
+
+      {webglLost && (
+        <div className="absolute inset-0 z-20 bg-[#050810]">
+          <img
+            src={MEDIA_ASSETS.ue5_orbital_bay}
+            alt="Podgląd zatoki obliczeniowej Unreal Engine 5.6 Enterprise Apex orbital_station"
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-cover opacity-85"
+          />
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/55 to-transparent p-4 flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-slate-200">
+            <span>
+              Unreal Engine 5.6 Enterprise Apex · podgląd awaryjny (WebGL niedostępny w tej przeglądarce)
+            </span>
+            <button
+              type="button"
+              onClick={() => onRenderModeChange('vm-2d-overlay')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-400 text-slate-950 font-semibold hover:bg-cyan-300 cursor-pointer"
+            >
+              <Monitor className="w-3.5 h-3.5" />
+              Przełącz na Ekran VM 2D
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Minimal Top-Left Unreal Engine Spec Label */}
       <div

@@ -832,7 +832,12 @@ export function useLiveTransmission(
               pendingFrameRef.current = msg.frame;
               break;
             }
-            const minIntervalMs = 1200;
+            const isMobileClient =
+              typeof window !== 'undefined' &&
+              (window.innerWidth < 900 ||
+                (typeof window.matchMedia === 'function' &&
+                  window.matchMedia('(pointer: coarse)').matches));
+            const minIntervalMs = isMobileClient ? 2500 : 1200;
             if (!powerChanged && nowMs - lastFrameAppliedMsRef.current < minIntervalMs) {
               pendingFrameRef.current = msg.frame;
               break;

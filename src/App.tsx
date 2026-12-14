@@ -855,7 +855,7 @@ function AuthenticatedApp() {
         <header
           className={`${
             isChatView ? 'relative' : 'sticky top-0'
-          } z-30 min-h-12 sm:min-h-14 shrink-0 border-b border-slate-800/75 bg-[#05080e]/95 lg:bg-[#05080e]/90 backdrop-blur-md`}
+          } z-30 min-h-12 sm:min-h-14 shrink-0 border-b border-slate-800/75 bg-[#05080e]`}
         >
           <div className="min-h-12 sm:min-h-14 px-2.5 sm:px-5 py-1.5 sm:py-2 flex items-center justify-between gap-2 sm:gap-3">
             {/* Left Zone: Mobile Menu + Breadcrumb & Real Live Telemetry Status */}
@@ -1720,7 +1720,7 @@ function AuthenticatedApp() {
       {!isChatView && (
         <nav
           aria-label="Szybka nawigacja mobilna"
-          className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-800/90 bg-[#060a12]/95 backdrop-blur-md pb-safe"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-800/90 bg-[#060a12] pb-safe"
         >
           <div className="grid grid-cols-5 h-14 max-w-lg mx-auto px-1">
             {(
@@ -1768,7 +1768,7 @@ function AuthenticatedApp() {
         <button
           type="button"
           onClick={() => handleSelectView('chat')}
-          className="hidden lg:inline-flex fixed bottom-5 right-5 z-40 items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-700/80 bg-[#0b1019]/95 backdrop-blur-md text-slate-100 hover:border-cyan-400/60 hover:bg-[#111827] shadow-2xl transition-colors cursor-pointer"
+          className="hidden lg:inline-flex fixed bottom-5 right-5 z-40 items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-700/80 bg-[#0b1019] text-slate-100 hover:border-cyan-400/60 hover:bg-[#111827] shadow-2xl transition-colors cursor-pointer"
         >
           <Shield className="w-4 h-4 text-cyan-400" />
           <span className="text-xs font-medium">Wróć do czatu</span>

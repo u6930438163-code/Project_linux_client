@@ -5,7 +5,12 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Camera, ChevronDown, ChevronUp, Crosshair, Radar, Scan } from 'lucide-react';
 import { MEDIA_ASSETS } from '../constants/mediaAssets';
 import { TACTICAL_SOLAR_CONTACTS } from '../core/fleetSolarMap';
-import { computeSafeViewportCanvasSize } from '../core/viewportSizing';
+import {
+  computeSafeViewportCanvasSize,
+  getViewportRendererProfile,
+  isMobileDeviceViewport,
+  shouldSkipViewportResize,
+} from '../core/viewportSizing';
 import type {
   FleetAsset,
   FleetState,
@@ -70,21 +75,30 @@ function detectSoftwareGl(): boolean {
   }
 }
 
-function createPlanetTexture(planet: SolarPlanet, maxAnisotropy: number): THREE.CanvasTexture {
+function createPlanetTexture(
+  planet: SolarPlanet,
+  maxAnisotropy: number,
+  lowMemory = false
+): THREE.CanvasTexture {
+  const w = lowMemory ? 128 : 256;
+  const h = lowMemory ? 64 : 128;
+  const sx = w / 256;
+  const sy = h / 128;
   const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 128;
+  canvas.width = w;
+  canvas.height = h;
   const ctx = canvas.getContext('2d');
   if (ctx) {
+    ctx.scale(sx, sy);
     ctx.fillStyle = planet.colorHex;
     ctx.fillRect(0, 0, 256, 128);
 
     for (let i = 0; i < 16; i += 1) {
       const y = (i / 16) * 128;
-      const h = 4 + ((i * 7) % 10);
+      const bandH = 4 + ((i * 7) % 10);
       ctx.fillStyle =
         i % 2 === 0 ? 'rgba(255,255,255,0.12)' : 'rgba(6,12,24,0.18)';
-      ctx.fillRect(0, y, 256, h);
+      ctx.fillRect(0, y, 256, bandH);
     }
 
     if (planet.id === 'earth') {
@@ -111,7 +125,7 @@ function createPlanetTexture(planet: SolarPlanet, maxAnisotropy: number): THREE.
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = maxAnisotropy;
+  tex.anisotropy = lowMemory ? 1 : maxAnisotropy;
   return tex;
 }
 
@@ -136,8 +150,12 @@ function createSaturnRingTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-function buildOrbitRing(radius: number, color: number, opacity: number): THREE.LineLoop {
-  const segments = 128;
+function buildOrbitRing(
+  radius: number,
+  color: number,
+  opacity: number,
+  segments = 128
+): THREE.LineLoop {
   const pts: THREE.Vector3[] = [];
   for (let i = 0; i < segments; i += 1) {
     const theta = (i / segments) * Math.PI * 2;
@@ -557,15 +575,14 @@ export const FleetSolarMapViewport: React.FC<FleetSolarMapViewportProps> = ({
     if (!container) return;
 
     const isSoftwareGl = detectSoftwareGl();
-    const isMobileGpu =
-      window.innerWidth < 768 ||
-      (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches);
+    const isMobileGpu = isMobileDeviceViewport();
+    const gpuProfile = getViewportRendererProfile(isSoftwareGl, isMobileGpu);
     const initSize = computeSafeViewportCanvasSize(
       container.clientWidth,
       container.clientHeight,
       window.devicePixelRatio || 1,
       isSoftwareGl,
-      2,
+      gpuProfile.maxPixelRatio,
       isMobileGpu
     );
     const width = initSize.width;
@@ -574,9 +591,11 @@ export const FleetSolarMapViewport: React.FC<FleetSolarMapViewportProps> = ({
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: !isSoftwareGl && !isMobileGpu,
-        powerPreference: isMobileGpu ? 'default' : 'high-performance',
-        preserveDrawingBuffer: isMobileGpu,
+        antialias: gpuProfile.antialias,
+        alpha: gpuProfile.alpha,
+        stencil: gpuProfile.stencil,
+        powerPreference: gpuProfile.powerPreference,
+        preserveDrawingBuffer: gpuProfile.preserveDrawingBuffer,
       });
     } catch {
       setWebglLost(true);
@@ -584,7 +603,9 @@ export const FleetSolarMapViewport: React.FC<FleetSolarMapViewportProps> = ({
     }
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMapping = gpuProfile.useFilmicToneMapping
+      ? THREE.ACESFilmicToneMapping
+      : THREE.NoToneMapping;
     renderer.toneMappingExposure = 1.15;
     renderer.setPixelRatio(initSize.pixelRatio);
     renderer.setSize(width, height, false);
@@ -609,20 +630,25 @@ export const FleetSolarMapViewport: React.FC<FleetSolarMapViewportProps> = ({
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x030711);
-    scene.fog = new THREE.FogExp2(0x030711, 0.0042);
+    if (!isMobileGpu) {
+      scene.fog = new THREE.FogExp2(0x030711, 0.0042);
+    }
     sceneRef.current = scene;
 
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environment = envTex;
-    pmrem.dispose();
+    let envTex: THREE.Texture | null = null;
+    if (gpuProfile.useRoomEnvironment) {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      scene.environment = envTex;
+      pmrem.dispose();
+    }
 
     const camera = new THREE.PerspectiveCamera(44, width / height, 0.2, 420);
     camera.position.set(0, 42, 68);
     cameraRef.current = camera;
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = !isSoftwareGl;
+    controls.enableDamping = !isSoftwareGl && !isMobileGpu;
     controls.dampingFactor = 0.06;
     controls.minDistance = 6;
     controls.maxDistance = 165;
@@ -634,23 +660,31 @@ export const FleetSolarMapViewport: React.FC<FleetSolarMapViewportProps> = ({
     controlsRef.current = controls;
     canvasDomRef.current = renderer.domElement;
 
-    const hemi = new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 0.85);
+    const hemi = new THREE.HemisphereLight(
+      0x93c5fd,
+      0x0f172a,
+      gpuProfile.useRoomEnvironment ? 0.85 : 1.35
+    );
     scene.add(hemi);
 
     const sunLight = new THREE.PointLight(0xffedd5, 4.2, 260, 0.65);
     sunLight.position.set(0, 0, 0);
     scene.add(sunLight);
 
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.9);
+    const rimLight = new THREE.DirectionalLight(
+      0x38bdf8,
+      gpuProfile.useRoomEnvironment ? 0.9 : 1.2
+    );
     rimLight.position.set(-45, 55, -35);
     scene.add(rimLight);
 
-    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+    const maxAniso = isMobileGpu ? 1 : renderer.capabilities.getMaxAnisotropy();
 
-    // Starfield
-    const starPositions = new Float32Array(1200 * 3);
-    const starColors = new Float32Array(1200 * 3);
-    for (let i = 0; i < 1200; i += 1) {
+    // Starfield (lighter density on low-VRAM Mali-G51 mobile GPUs)
+    const starCount = isMobileGpu ? 320 : 1200;
+    const starPositions = new Float32Array(starCount * 3);
+    const starColors = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i += 1) {
       const r = 115 + ((i * 53) % 130);
       const theta = ((i * 137.508) % 360) * (Math.PI / 180);
       const phi = Math.acos(1 - 2 * (((i * 29) % 997) / 997));
@@ -679,11 +713,11 @@ export const FleetSolarMapViewport: React.FC<FleetSolarMapViewportProps> = ({
     });
     scene.add(new THREE.Points(starGeom, starMat));
 
-    // Tactical Ecliptic Polar Grid
+    const ringSegs = isMobileGpu ? 64 : 128;
     const holoGridGroup = new THREE.Group();
     const gridRadii = [10, 20, 30, 40, 50, 60, 70];
     for (const r of gridRadii) {
-      holoGridGroup.add(buildOrbitRing(r, 0x0ea5e9, r % 20 === 0 ? 0.24 : 0.11));
+      holoGridGroup.add(buildOrbitRing(r, 0x0ea5e9, r % 20 === 0 ? 0.24 : 0.11, ringSegs));
     }
     const spokePositions: number[] = [];
     for (let i = 0; i < 12; i += 1) {
@@ -831,11 +865,11 @@ export const FleetSolarMapViewport: React.FC<FleetSolarMapViewportProps> = ({
       const orbitColor =
         planet.id === 'earth' ? 0x22d3ee : planet.id === 'mars' ? 0xf59e0b : 0x334155;
       scene.add(
-        buildOrbitRing(planet.sceneRadius, orbitColor, planet.id === 'earth' ? 0.55 : 0.32)
+        buildOrbitRing(planet.sceneRadius, orbitColor, planet.id === 'earth' ? 0.55 : 0.32, ringSegs)
       );
 
       const pGroup = new THREE.Group();
-      const pTex = createPlanetTexture(planet, maxAniso);
+      const pTex = createPlanetTexture(planet, maxAniso, isMobileGpu);
       const pMat = new THREE.MeshStandardMaterial({
         color: 0xffffff,
         map: pTex,
@@ -844,7 +878,7 @@ export const FleetSolarMapViewport: React.FC<FleetSolarMapViewportProps> = ({
       });
       wireframeMaterials.push(pMat);
       const pMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(planet.radiusVisual, 24, 20),
+        new THREE.SphereGeometry(planet.radiusVisual, isMobileGpu ? 14 : 24, isMobileGpu ? 12 : 20),
         pMat
       );
       pGroup.add(pMesh);
@@ -856,14 +890,22 @@ export const FleetSolarMapViewport: React.FC<FleetSolarMapViewportProps> = ({
         depthWrite: false,
       });
       const atmo = new THREE.Mesh(
-        new THREE.SphereGeometry(planet.radiusVisual * 1.14, 18, 16),
+        new THREE.SphereGeometry(
+          planet.radiusVisual * 1.14,
+          isMobileGpu ? 12 : 18,
+          isMobileGpu ? 10 : 16
+        ),
         atmoMat
       );
       pGroup.add(atmo);
 
       if (planet.hasRings) {
         const ringMesh = new THREE.Mesh(
-          new THREE.RingGeometry(planet.radiusVisual * 1.35, planet.radiusVisual * 2.4, 48),
+          new THREE.RingGeometry(
+            planet.radiusVisual * 1.35,
+            planet.radiusVisual * 2.4,
+            isMobileGpu ? 24 : 48
+          ),
           new THREE.MeshBasicMaterial({
             map: saturnRingTex,
             side: THREE.DoubleSide,
@@ -877,8 +919,8 @@ export const FleetSolarMapViewport: React.FC<FleetSolarMapViewportProps> = ({
       }
 
       if (planet.id === 'earth') {
-        const earthShieldInner = buildOrbitRing(planet.radiusVisual * 1.95, 0xf59e0b, 0.36);
-        const earthShieldOuter = buildOrbitRing(planet.radiusVisual * 2.38, 0x22d3ee, 0.3);
+        const earthShieldInner = buildOrbitRing(planet.radiusVisual * 1.95, 0xf59e0b, 0.36, ringSegs);
+        const earthShieldOuter = buildOrbitRing(planet.radiusVisual * 2.38, 0x22d3ee, 0.3, ringSegs);
         pGroup.add(earthShieldInner);
         pGroup.add(earthShieldOuter);
       }
@@ -893,7 +935,7 @@ export const FleetSolarMapViewport: React.FC<FleetSolarMapViewportProps> = ({
     }
 
     // Instanced Asteroid Belt between Mars & Jupiter
-    const asteroidCount = 180;
+    const asteroidCount = isMobileGpu ? 60 : 180;
     const asteroidGeom = new THREE.DodecahedronGeometry(0.18, 0);
     const asteroidMat = new THREE.MeshStandardMaterial({
       color: 0x94a3b8,
@@ -1254,10 +1296,16 @@ export const FleetSolarMapViewport: React.FC<FleetSolarMapViewportProps> = ({
     };
     triggerCamTransitionRef.current = setCameraTargetForPreset;
 
+    let lastGpuRenderMs = 0;
     const onControlStart = () => {
       camTransitioning = false;
+      lastGpuRenderMs = 0;
+    };
+    const onControlChange = () => {
+      lastGpuRenderMs = 0;
     };
     controls.addEventListener('start', onControlStart);
+    controls.addEventListener('change', onControlChange);
 
     // Raycasting click selection for Friendly Ships, Hostile Warships & Unidentified UAPs
     const raycaster = new THREE.Raycaster();
@@ -1302,14 +1350,10 @@ export const FleetSolarMapViewport: React.FC<FleetSolarMapViewportProps> = ({
         container.clientHeight,
         window.devicePixelRatio || 1,
         isSoftwareGl,
-        2,
+        gpuProfile.maxPixelRatio,
         isMobileGpu
       );
-      if (
-        Math.abs(next.width - lastWidth) < 2 &&
-        Math.abs(next.height - lastHeight) < 2 &&
-        Math.abs(next.pixelRatio - lastPixelRatio) < 0.05
-      ) {
+      if (shouldSkipViewportResize(next, lastWidth, lastHeight, lastPixelRatio, isMobileGpu)) {
         return;
       }
       lastWidth = next.width;
@@ -1319,8 +1363,14 @@ export const FleetSolarMapViewport: React.FC<FleetSolarMapViewportProps> = ({
       camera.updateProjectionMatrix();
       renderer.setPixelRatio(next.pixelRatio);
       renderer.setSize(next.width, next.height, false);
+      if (!isSoftwareGl && !disposed && !contextLost) {
+        renderer.render(scene, camera);
+      }
     });
     resizeObserver.observe(container);
+
+    // Pre-allocated asset position cache to avoid per-frame GC in render loop
+    const assetWorldPos = new Map<string, { x: number; y: number; z: number; stamp: number }>();
 
     // Render loop (Software-WebGL safe via afterDraw, paused when hidden/offscreen/contextLost)
     let disposed = false;
@@ -1329,7 +1379,7 @@ export const FleetSolarMapViewport: React.FC<FleetSolarMapViewportProps> = ({
     let rafId = 0;
     let pollTimerId = 0;
     let lastTime = performance.now();
-    let lastGpuRenderMs = 0;
+    let frameStamp = 0;
 
     const isRenderActive = () =>
       !disposed &&
@@ -1372,7 +1422,13 @@ export const FleetSolarMapViewport: React.FC<FleetSolarMapViewportProps> = ({
     const tick = (now = performance.now()) => {
       rafId = 0;
       if (!isRenderActive()) return;
-      const minIntervalMs = isSoftwareGl ? 0 : isMobileGpu ? 40 : 33;
+      const minIntervalMs = camTransitioning
+        ? isSoftwareGl
+          ? 0
+          : isMobileGpu
+            ? 45
+            : 33
+        : gpuProfile.activeFrameIntervalMs;
       if (!isSoftwareGl && now - lastGpuRenderMs < minIntervalMs) {
         rafId = window.requestAnimationFrame(tick);
         return;
@@ -1418,7 +1474,7 @@ export const FleetSolarMapViewport: React.FC<FleetSolarMapViewportProps> = ({
       let reticleColorHex = 0x22d3ee;
 
       const showFriendly = filterMode === 'all' || filterMode === 'friendly';
-      const assetWorldPos = new Map<string, { x: number; y: number; z: number }>();
+      frameStamp += 1;
 
       for (const asset of currentFleet.assets) {
         const entry = ensureAssetMeshEntry(asset);
@@ -1429,12 +1485,23 @@ export const FleetSolarMapViewport: React.FC<FleetSolarMapViewportProps> = ({
         entry.group.position.set(ax, asset.elevation, az);
         entry.group.rotation.y = -asset.angleRad + Math.PI / 2;
         entry.hitProxy.position.set(ax, asset.elevation, az);
-        assetWorldPos.set(asset.id, { x: ax, y: asset.elevation, z: az });
+        let cached = assetWorldPos.get(asset.id);
+        if (!cached) {
+          cached = { x: ax, y: asset.elevation, z: az, stamp: frameStamp };
+          assetWorldPos.set(asset.id, cached);
+        } else {
+          cached.x = ax;
+          cached.y = asset.elevation;
+          cached.z = az;
+          cached.stamp = frameStamp;
+        }
 
         const posAttr = entry.tether.geometry.getAttribute('position') as THREE.BufferAttribute;
-        posAttr.setXYZ(0, ax, 0, az);
-        posAttr.setXYZ(1, ax, asset.elevation, az);
-        posAttr.needsUpdate = true;
+        if (posAttr.getX(0) !== ax || posAttr.getY(1) !== asset.elevation || posAttr.getZ(0) !== az) {
+          posAttr.setXYZ(0, ax, 0, az);
+          posAttr.setXYZ(1, ax, asset.elevation, az);
+          posAttr.needsUpdate = true;
+        }
 
         if (!selectedContactIdRef.current && asset.id === currentFleet.selectedAssetId) {
           selectedPosX = ax;
@@ -1471,9 +1538,11 @@ export const FleetSolarMapViewport: React.FC<FleetSolarMapViewportProps> = ({
         entry.hitProxy.position.set(cx, contact.elevation, cz);
 
         const posAttr = entry.tether.geometry.getAttribute('position') as THREE.BufferAttribute;
-        posAttr.setXYZ(0, cx, 0, cz);
-        posAttr.setXYZ(1, cx, contact.elevation, cz);
-        posAttr.needsUpdate = true;
+        if (posAttr.getX(0) !== cx || posAttr.getY(1) !== contact.elevation || posAttr.getZ(0) !== cz) {
+          posAttr.setXYZ(0, cx, 0, cz);
+          posAttr.setXYZ(1, cx, contact.elevation, cz);
+          posAttr.needsUpdate = true;
+        }
 
         if (selectedContactIdRef.current === contact.id) {
           selectedPosX = cx;
@@ -1486,7 +1555,7 @@ export const FleetSolarMapViewport: React.FC<FleetSolarMapViewportProps> = ({
         const sourceAssetId = contact.lockedByAssetId || contact.detectedByAssetId;
         const sourcePos =
           assetWorldPos.get(sourceAssetId) ?? assetWorldPos.get('ship-mitek-1');
-        if (vectorsVisible && visible && sourcePos) {
+        if (vectorsVisible && visible && sourcePos && sourcePos.stamp === frameStamp) {
           if (isHostile && hostileSegIdx < 15) {
             hostileAttr.setXYZ(hostileSegIdx * 2, sourcePos.x, sourcePos.y, sourcePos.z);
             hostileAttr.setXYZ(hostileSegIdx * 2 + 1, cx, contact.elevation, cz);
@@ -1512,9 +1581,9 @@ export const FleetSolarMapViewport: React.FC<FleetSolarMapViewportProps> = ({
       let meshSegIdx = 0;
       const mitekPos =
         assetWorldPos.get('ship-mitek-1') ?? assetWorldPos.get('vessel-lucy-01');
-      if (vectorsVisible && showFriendly && mitekPos) {
+      if (vectorsVisible && showFriendly && mitekPos && mitekPos.stamp === frameStamp) {
         for (const [assetId, pos] of assetWorldPos.entries()) {
-          if (assetId === 'ship-mitek-1' || meshSegIdx >= 30) continue;
+          if (pos.stamp !== frameStamp || assetId === 'ship-mitek-1' || meshSegIdx >= 30) continue;
           meshAttr.setXYZ(meshSegIdx * 2, mitekPos.x, mitekPos.y, mitekPos.z);
           meshAttr.setXYZ(meshSegIdx * 2 + 1, pos.x, pos.y, pos.z);
           meshSegIdx += 1;
@@ -1619,12 +1688,13 @@ export const FleetSolarMapViewport: React.FC<FleetSolarMapViewportProps> = ({
       intersectionObserver?.disconnect();
       resizeObserver.disconnect();
       controls.removeEventListener('start', onControlStart);
+      controls.removeEventListener('change', onControlChange);
       controls.dispose();
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
       renderer.domElement.removeEventListener('webglcontextlost', onLostPause);
       renderer.domElement.removeEventListener('webglcontextrestored', onRestoredResume);
-      envTex.dispose();
+      envTex?.dispose();
       saturnRingTex.dispose();
       scene.traverse((obj) => {
         if ((obj as THREE.Mesh).isMesh) {
