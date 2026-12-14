@@ -40,7 +40,7 @@
       "label": "Konsola Linux_Shadow_SI_VM",
       "endpoint": "POST /api/vm/command",
       "connected": true,
-      "executionsCount": 7
+      "executionsCount": 8
     },
     {
       "id": "kernel_exec",
@@ -50,8 +50,8 @@
       "executionsCount": 0
     }
   ],
-  "totalExecutions": 11,
-  "lastExecutedAt": "2026-12-14T23:33:46.281Z",
+  "totalExecutions": 12,
+  "lastExecutedAt": "2026-12-14T23:35:03.224Z",
   "endpoints": {
     "status": "/api/subagent/linux-vm/status",
     "launch": "/api/subagent/linux-vm/launch",
@@ -65,5 +65,5 @@
     "@mitek_1",
     "/subagent"
   ],
-  "syncedAt": "2026-12-14T23:33:50.292Z"
+  "syncedAt": "2026-12-14T23:36:06.543Z"
 }
