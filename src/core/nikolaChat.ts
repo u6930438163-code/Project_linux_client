@@ -561,7 +561,7 @@ export function purgeChatAndSystemBuffers(
   const removedConsoleLines = clearBuffer ? state.consoleLines.length : 0;
   const clearedInputBufferLength = clearBuffer ? (state.activeInputBuffer ?? '').length : 0;
 
-  let nextSmartParking = state.smartParking;
+  let nextSmartParking = state.resources.smartParking;
   let vacatedRamSlots = 0;
   if (clearBuffer && nextSmartParking) {
     for (let i = 48; i < 72; i += 1) {
@@ -580,9 +580,9 @@ export function purgeChatAndSystemBuffers(
   }
 
   const nextEightBit =
-    clearBuffer && state.eightBitArch
-      ? executeEightBitStep(state.eightBitArch, 0x97)
-      : state.eightBitArch;
+    clearBuffer && state.resources.eightBitArch
+      ? executeEightBitStep(state.resources.eightBitArch, 0x97)
+      : state.resources.eightBitArch;
 
   const freedMemGb = vacatedRamSlots * 0.25;
   const nextMemUsedGb =
@@ -605,8 +605,7 @@ export function purgeChatAndSystemBuffers(
     chatMessages: nextChatMessages,
     consoleLines: clearBuffer ? [] : state.consoleLines,
     activeInputBuffer: clearBuffer ? '' : state.activeInputBuffer,
-    smartParking: nextSmartParking,
-    eightBitArch: nextEightBit,
+    resources: { ...state.resources, smartParking: nextSmartParking, eightBitArch: nextEightBit },
     metrics: {
       ...state.metrics,
       memUsedGb: nextMemUsedGb,
