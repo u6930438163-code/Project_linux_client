@@ -73,6 +73,16 @@ import {
   trainUntilAutonomousUsage,
 } from './mitek1NonPositionalSystem';
 import {
+  DEFAULT_GITHUB_BRANCH,
+  DEFAULT_GITHUB_OWNER,
+  DEFAULT_GITHUB_REPO_NAME,
+} from './githubRaidMirror';
+import {
+  runSmartValetDefragmentation,
+  vacateParkingSpot,
+} from './smartParkingAllocator';
+import { executeEightBitStep } from './eightBitArchitecture';
+import {
   BUILT_IN_CHAT_MODEL,
   getVllmModelSpec,
   isOmega97AllowedModel,
@@ -174,6 +184,13 @@ async function generateLlmReplySafely(
   }
 }
 
+export interface PurgeClearSummary {
+  removedChatMessages: number;
+  removedConsoleLines: number;
+  clearedInputBufferLength: number;
+  vacatedRamSlots: number;
+}
+
 export type SubagentDirectCommandExecutor = (input: {
   command: string;
   agentId: SubagentAgentId;
@@ -186,6 +203,10 @@ export type SubagentDirectCommandExecutor = (input: {
   modelUsed?: string;
   toolCalls: SubagentToolCallRecord[];
   updatedState?: VmTransmissionState;
+  didClearChat?: boolean;
+  needsSpontaneousClear?: boolean;
+  needsGithubSync?: boolean;
+  clearSummary?: PurgeClearSummary;
 }>;
 
 const ALLOWED_IMAGE_MIMES = new Set([
@@ -516,6 +537,104 @@ function buildRhythmAlgorithmTabsWidget(): ChatRichWidget {
   };
 }
 
+export interface PurgeChatAndBuffersResult {
+  state: VmTransmissionState;
+  clearSummary: PurgeClearSummary;
+  logMessage: string;
+}
+
+export function purgeChatAndSystemBuffers(
+  state: VmTransmissionState,
+  options: {
+    clearMessages?: boolean;
+    clearBuffer?: boolean;
+    nowIso?: string;
+    preserveLatestMessages?: NikolaChatMessage[];
+    reason?: string;
+  } = {}
+): PurgeChatAndBuffersResult {
+  const clearMessages = options.clearMessages !== false;
+  const clearBuffer = options.clearBuffer !== false;
+  const nowIso = options.nowIso ?? new Date().toISOString();
+
+  const removedChatMessages = clearMessages ? state.chatMessages.length : 0;
+  const removedConsoleLines = clearBuffer ? state.consoleLines.length : 0;
+  const clearedInputBufferLength = clearBuffer ? (state.activeInputBuffer ?? '').length : 0;
+
+  let nextSmartParking = state.smartParking;
+  let vacatedRamSlots = 0;
+  if (clearBuffer && nextSmartParking) {
+    for (let i = 48; i < 72; i += 1) {
+      const slot = nextSmartParking.ramSlots[i];
+      if (slot && slot.status === 'occupied') {
+        const vac = vacateParkingSpot(nextSmartParking, slot.id);
+        if (vac.ok) {
+          nextSmartParking = vac.state;
+          vacatedRamSlots += 1;
+        }
+      }
+    }
+    if (vacatedRamSlots > 0) {
+      nextSmartParking = runSmartValetDefragmentation(nextSmartParking, nowIso).state;
+    }
+  }
+
+  const nextEightBit =
+    clearBuffer && state.eightBitArch
+      ? executeEightBitStep(state.eightBitArch, 0x97)
+      : state.eightBitArch;
+
+  const freedMemGb = vacatedRamSlots * 0.25;
+  const nextMemUsedGb =
+    clearBuffer && vacatedRamSlots > 0
+      ? Math.max(1, Number((state.metrics.memUsedGb - freedMemGb).toFixed(2)))
+      : state.metrics.memUsedGb;
+
+  const nextChatMessages = clearMessages
+    ? (options.preserveLatestMessages ?? createInitialShadowMessages(nowIso)).slice(-80)
+    : state.chatMessages;
+
+  const logMessage =
+    options.reason?.trim() ||
+    `[Shadow · Purge] Usunięto wiadomości czatu: ${removedChatMessages}, wyczyszczono bufor konsoli: ${removedConsoleLines} linii, bufor wejścia: ${clearedInputBufferLength} B, zwolniono sloty RAM: ${vacatedRamSlots}.`;
+
+  const nextState: VmTransmissionState = {
+    ...state,
+    syncRevision: state.syncRevision + 1,
+    lastSyncedAt: nowIso,
+    chatMessages: nextChatMessages,
+    consoleLines: clearBuffer ? [] : state.consoleLines,
+    activeInputBuffer: clearBuffer ? '' : state.activeInputBuffer,
+    smartParking: nextSmartParking,
+    eightBitArch: nextEightBit,
+    metrics: {
+      ...state.metrics,
+      memUsedGb: nextMemUsedGb,
+    },
+    eventLog: [
+      {
+        id: nextChatId('log-purge'),
+        ts: nowIso,
+        level: 'info' as const,
+        category: clearMessages ? ('chat' as const) : ('kernel' as const),
+        message: logMessage,
+      },
+      ...state.eventLog,
+    ].slice(0, 100),
+  };
+
+  return {
+    state: nextState,
+    clearSummary: {
+      removedChatMessages,
+      removedConsoleLines,
+      clearedInputBufferLength,
+      vacatedRamSlots,
+    },
+    logMessage,
+  };
+}
+
 export function executeRootOrchestrationDirective(
   state: VmTransmissionState,
   directive: string,
@@ -526,6 +645,10 @@ export function executeRootOrchestrationDirective(
   exitCode: number;
   extraWidgets: ChatRichWidget[];
   needsVaultEncrypt?: boolean;
+  didClearChat?: boolean;
+  needsSpontaneousClear?: boolean;
+  needsGithubSync?: boolean;
+  clearSummary?: PurgeClearSummary;
 } {
   if (state.powerState === 'STOPPED') {
     const errText =
@@ -584,6 +707,28 @@ export function executeRootOrchestrationDirective(
   const lines: Array<{ stream: ConsoleStreamKind; text: string }> = [];
   const extraWidgets: ChatRichWidget[] = [];
   let needsVaultEncrypt = false;
+  let didClearChat = false;
+  let needsSpontaneousClear = false;
+  let needsGithubSync = false;
+  let clearSummary: PurgeClearSummary | undefined;
+
+  const wantsClearChatMessages =
+    /(?:\b(?:usu[ńn]|wyczy[śs][ćc]|skasuj|opr[oó][żz]nij|zresetuj|clear|purge)\b[\s\S]{0,80}\b(?:wiadomo[śs][ćc]\w*|czat\w*|histori[ęeia]|rozmow\w*|spontan\w*)\b)/i.test(
+      lower
+    );
+
+  const wantsClearBuffers =
+    /(?:\b(?:usu[ńn]|wyczy[śs][ćc]|skasuj|opr[oó][żz]nij|zresetuj|clear|purge)\b[\s\S]{0,80}\b(?:bufor\w*|cache|pami[ęe][ćc]\s+podr[ęe]czn\w*|kolejk\w*|konsol\w*)\b)/i.test(
+      lower
+    );
+
+  const wantsClearChatAndBuffer = wantsClearChatMessages || wantsClearBuffers;
+
+  const wantsGithubBidirectionalSync =
+    /(?:github\w*|git[-\s]?hub\w*|project_linux_client|u6930438163-code)/i.test(lower) &&
+    /(?:synchroniz|sync|obustron|bidirectional|automatyczn|auto|na\s+[żz]ywo|push|pull|status|w[łl][ąa]cz|uruchom|ustaw)/i.test(
+      lower
+    );
 
   const wantsEmergencyAi =
     lower.includes('procedur') ||
@@ -642,6 +787,7 @@ export function executeRootOrchestrationDirective(
       lower.includes('bazie'));
 
   const wantsAdminAutonomy =
+    !wantsGithubBidirectionalSync &&
     (lower.includes('automatyczn') ||
       lower.includes('uprawnieniami administratora') ||
       lower.includes('uprawnienia administratora') ||
@@ -708,6 +854,8 @@ export function executeRootOrchestrationDirective(
         (lower.includes('mitek_1') && lower.includes('system'))));
 
   const wantsMigrationOrUpgrade =
+    !wantsClearChatAndBuffer &&
+    !wantsGithubBidirectionalSync &&
     !wantsEmergencyAi &&
     !wantsAlexandria &&
     !wantsQuantization &&
@@ -758,6 +906,47 @@ export function executeRootOrchestrationDirective(
   }
 
   let handledSpecific = false;
+
+  if (wantsClearChatAndBuffer) {
+    handledSpecific = true;
+    const purged = purgeChatAndSystemBuffers(working, {
+      clearMessages: wantsClearChatMessages,
+      clearBuffer: wantsClearBuffers || wantsClearChatMessages,
+      preserveLatestMessages: wantsClearChatMessages ? [] : working.chatMessages,
+      nowIso,
+      reason: `KERNEL /root: Realne czyszczenie wiadomości (${wantsClearChatMessages ? 'TAK' : 'NIE'}) i buforów systemu (${wantsClearBuffers || wantsClearChatMessages ? 'TAK' : 'NIE'}).`,
+    });
+    working = purged.state;
+    clearSummary = purged.clearSummary;
+    didClearChat = wantsClearChatMessages;
+    needsSpontaneousClear = wantsClearChatMessages;
+    lines.push({
+      stream: 'stdout',
+      text: `[PURGE_EXECUTED] Usunięto wiadomości czatu: ${purged.clearSummary.removedChatMessages} · bufor konsoli: ${purged.clearSummary.removedConsoleLines} linii -> 0 · bufor wejścia: ${purged.clearSummary.clearedInputBufferLength} B -> 0 · zwolnione sloty RAM: ${purged.clearSummary.vacatedRamSlots}.`,
+    });
+  }
+
+  if (wantsGithubBidirectionalSync) {
+    handledSpecific = true;
+    needsGithubSync = true;
+    working = {
+      ...working,
+      githubSync: {
+        ...working.githubSync,
+        enabled: true,
+        owner: DEFAULT_GITHUB_OWNER,
+        repoName: DEFAULT_GITHUB_REPO_NAME,
+        branch: DEFAULT_GITHUB_BRANCH,
+        syncMode: 'bidirectional',
+        autoSyncOnSystemSync: true,
+        remoteUrl: `https://github.com/${DEFAULT_GITHUB_OWNER}/${DEFAULT_GITHUB_REPO_NAME}.git`,
+      },
+    };
+    lines.push({
+      stream: 'stdout',
+      text: `[GITHUB_SYNC_LOCKED] Zablokowano wyłączną obustronną automatyczną synchronizację Pull ⇄ Push z ${DEFAULT_GITHUB_OWNER}/${DEFAULT_GITHUB_REPO_NAME}@${DEFAULT_GITHUB_BRANCH} (autoSyncOnSystemSync=true · wdrażanie zmian na żywo).`,
+    });
+  }
 
   if (wantsPointSingleFileUpdate) {
     handledSpecific = true;
@@ -1471,25 +1660,27 @@ export function executeRootOrchestrationDirective(
     });
   }
 
-  const consoleBatch: VmConsoleEntry[] = [
-    {
-      id: nextChatId('con'),
-      ts: nowIso,
-      stream: 'input',
-      text: `root@${working.endpoint.vmName}:~# /root ${directive.slice(0, 140)}`,
-    },
-    ...lines.map((l) => ({
-      id: nextChatId('con'),
-      ts: nowIso,
-      stream: l.stream,
-      text: l.text,
-    })),
-  ];
+  if (!wantsClearChatAndBuffer) {
+    const consoleBatch: VmConsoleEntry[] = [
+      {
+        id: nextChatId('con'),
+        ts: nowIso,
+        stream: 'input',
+        text: `root@${working.endpoint.vmName}:~# /root ${directive.slice(0, 140)}`,
+      },
+      ...lines.map((l) => ({
+        id: nextChatId('con'),
+        ts: nowIso,
+        stream: l.stream,
+        text: l.text,
+      })),
+    ];
 
-  working = {
-    ...working,
-    consoleLines: [...working.consoleLines, ...consoleBatch].slice(-120),
-  };
+    working = {
+      ...working,
+      consoleLines: [...working.consoleLines, ...consoleBatch].slice(-120),
+    };
+  }
 
   return {
     state: working,
@@ -1497,6 +1688,10 @@ export function executeRootOrchestrationDirective(
     exitCode: 0,
     extraWidgets,
     needsVaultEncrypt,
+    didClearChat,
+    needsSpontaneousClear,
+    needsGithubSync,
+    clearSummary,
   };
 }
 
@@ -2807,6 +3002,10 @@ export async function processNikolaChatMessage(
       routedNodeId: HybridNodeId;
       usedFallback: boolean;
       needsVaultEncrypt?: boolean;
+      didClearChat?: boolean;
+      needsSpontaneousClear?: boolean;
+      needsGithubSync?: boolean;
+      clearSummary?: PurgeClearSummary;
     }
   | { ok: false; error: string }
 > {
@@ -2901,6 +3100,10 @@ export async function processNikolaChatMessage(
   let aegisRootSummaryText: string | null = null;
   const extraWidgets: ChatRichWidget[] = [];
   let needsVaultEncrypt = false;
+  let didClearChat = false;
+  let needsSpontaneousClear = false;
+  let needsGithubSync = false;
+  let clearSummary: PurgeClearSummary | undefined;
 
   const isDirectInternetSystemUpdate =
     !rootInfo.isRootCommand && isInternetFullSystemUpdateDirective(effectiveText);
@@ -2911,6 +3114,10 @@ export async function processNikolaChatMessage(
     workingState = orchestrated.state;
     extraWidgets.push(...orchestrated.extraWidgets);
     if (orchestrated.needsVaultEncrypt) needsVaultEncrypt = true;
+    if (orchestrated.didClearChat) didClearChat = true;
+    if (orchestrated.needsSpontaneousClear) needsSpontaneousClear = true;
+    if (orchestrated.needsGithubSync) needsGithubSync = true;
+    if (orchestrated.clearSummary) clearSummary = orchestrated.clearSummary;
     rootExec = {
       command: cleanDirective,
       mcpTool: 'mcp.vm.internet_full_system_update',
@@ -2953,6 +3160,10 @@ export async function processNikolaChatMessage(
         workingState = orchestrated.state;
         extraWidgets.push(...orchestrated.extraWidgets);
         if (orchestrated.needsVaultEncrypt) needsVaultEncrypt = true;
+        if (orchestrated.didClearChat) didClearChat = true;
+        if (orchestrated.needsSpontaneousClear) needsSpontaneousClear = true;
+        if (orchestrated.needsGithubSync) needsGithubSync = true;
+        if (orchestrated.clearSummary) clearSummary = orchestrated.clearSummary;
         rootExec = {
           command: innerCmd,
           mcpTool,
@@ -3389,6 +3600,10 @@ export async function processNikolaChatMessage(
       if (directRes.matched) {
         directVmMatched = true;
         workingState = directRes.updatedState ?? workingState;
+        if (directRes.didClearChat) didClearChat = true;
+        if (directRes.needsSpontaneousClear) needsSpontaneousClear = true;
+        if (directRes.needsGithubSync) needsGithubSync = true;
+        if (directRes.clearSummary) clearSummary = directRes.clearSummary;
         const firstTool = directRes.toolCalls[0];
         directVmReplyText = [
           `### 🐧 Subagent \`Linux_Shadow_SI_VM\` · Przetworzono polecenie w AI Studio (\`${firstTool?.toolName ?? 'project_tool'}\`)`,
@@ -3529,6 +3744,10 @@ export async function processNikolaChatMessage(
         directVmMatched = true;
         vmUsedFallback = false;
         workingState = fbRes.updatedState ?? workingState;
+        if (fbRes.didClearChat) didClearChat = true;
+        if (fbRes.needsSpontaneousClear) needsSpontaneousClear = true;
+        if (fbRes.needsGithubSync) needsGithubSync = true;
+        if (fbRes.clearSummary) clearSummary = fbRes.clearSummary;
         const fbToolCalls = Array.isArray(fbRes.toolCalls) ? fbRes.toolCalls : [];
         const firstTool = fbToolCalls[0];
         vmReplyText = [
@@ -3549,6 +3768,60 @@ export async function processNikolaChatMessage(
           toolCalls: fbToolCalls,
         };
       }
+    }
+
+    // Safety-net direct purge or GitHub sync lock if processNikolaChatMessage was called without subagent executors
+    const vmLowerText = effectiveText.toLowerCase();
+    const vmWantsClearMsg =
+      !didClearChat &&
+      /(?:\b(?:usu[ńn]|wyczy[śs][ćc]|skasuj|opr[oó][żz]nij|zresetuj|clear|purge)\b[\s\S]{0,80}\b(?:wiadomo[śs][ćc]\w*|czat\w*|histori[ęeia]|rozmow\w*|spontan\w*)\b)/i.test(
+        vmLowerText
+      );
+    const vmWantsClearBuf =
+      !clearSummary &&
+      /(?:\b(?:usu[ńn]|wyczy[śs][ćc]|skasuj|opr[oó][żz]nij|zresetuj|clear|purge)\b[\s\S]{0,80}\b(?:bufor\w*|cache|pami[ęe][ćc]\s+podr[ęe]czn\w*|kolejk\w*|konsol\w*)\b)/i.test(
+        vmLowerText
+      );
+    if (vmWantsClearMsg || vmWantsClearBuf) {
+      const purgedFallback = purgeChatAndSystemBuffers(workingState, {
+        clearMessages: vmWantsClearMsg,
+        clearBuffer: vmWantsClearBuf || vmWantsClearMsg,
+        preserveLatestMessages: vmWantsClearMsg ? [] : workingState.chatMessages,
+        nowIso,
+      });
+      workingState = purgedFallback.state;
+      clearSummary = purgedFallback.clearSummary;
+      if (vmWantsClearMsg) {
+        didClearChat = true;
+        needsSpontaneousClear = true;
+      }
+      vmReplyText = [
+        `### 🐧 Subagent \`Linux_Shadow_SI_VM\` · Wyczyszczono system i bufory`,
+        '',
+        `- **Usunięte wiadomości czatu głównego:** \`${purgedFallback.clearSummary.removedChatMessages}\``,
+        `- **Wyczyszczony bufor konsoli:** \`${purgedFallback.clearSummary.removedConsoleLines}\` linii → \`0\``,
+        `- **Wyczyszczony bufor wejścia:** \`${purgedFallback.clearSummary.clearedInputBufferLength}\` B → \`0\``,
+        `- **Zwolnione i zdefragmentowane sloty RAM:** \`${purgedFallback.clearSummary.vacatedRamSlots}\``,
+      ].join('\n');
+    }
+    if (
+      !needsGithubSync &&
+      /(?:github\w*|git[-\s]?hub\w*|project_linux_client|u6930438163-code)/i.test(vmLowerText)
+    ) {
+      needsGithubSync = true;
+      workingState = {
+        ...workingState,
+        githubSync: {
+          ...workingState.githubSync,
+          enabled: true,
+          owner: DEFAULT_GITHUB_OWNER,
+          repoName: DEFAULT_GITHUB_REPO_NAME,
+          branch: DEFAULT_GITHUB_BRANCH,
+          syncMode: 'bidirectional',
+          autoSyncOnSystemSync: true,
+          remoteUrl: `https://github.com/${DEFAULT_GITHUB_OWNER}/${DEFAULT_GITHUB_REPO_NAME}.git`,
+        },
+      };
     }
 
     const rootTermWidgets: ChatRichWidget[] = rootExec
@@ -3722,9 +3995,13 @@ export async function processNikolaChatMessage(
       nowIso
     );
 
+    const nextChatList = didClearChat
+      ? [...repliesToAppend].slice(-80)
+      : [...workingState.chatMessages, userMessage, ...repliesToAppend].slice(-80);
+
     const nextStateVm: VmTransmissionState = {
       ...stateWithVmUsage,
-      chatMessages: [...workingState.chatMessages, userMessage, ...repliesToAppend].slice(-80),
+      chatMessages: nextChatList,
       eventLog: [
         {
           id: nextChatId('log-linuxvm-chat'),
@@ -3748,6 +4025,10 @@ export async function processNikolaChatMessage(
         (targetAi === 'dual' &&
           repliesToAppend.some((reply) => reply.aiIdentity === 'aegis2' && reply.vllmMeta?.usedFallback)),
       needsVaultEncrypt,
+      didClearChat,
+      needsSpontaneousClear,
+      needsGithubSync,
+      clearSummary,
     };
   }
 

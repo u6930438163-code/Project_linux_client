@@ -164,6 +164,15 @@ import {
   runCreativeCrossDatabaseSynthesis,
   searchFederatedDatabases,
 } from './sovereignUnifiedNexus';
+import {
+  DEFAULT_GITHUB_BRANCH,
+  DEFAULT_GITHUB_OWNER,
+  DEFAULT_GITHUB_REPO_NAME,
+} from './githubRaidMirror';
+import {
+  purgeChatAndSystemBuffers,
+  type PurgeClearSummary,
+} from './nikolaChat';
 import { shouldEnableSubagentTools } from './subagentToolGating';
 
 const execFileAsync = promisify(execFile);
@@ -382,14 +391,14 @@ export const NIKOLA_SUBAGENT_TOOL_DECLARATIONS: FunctionDeclaration[] = [
   {
     name: 'project_system_action',
     description:
-      'Wykonuje realną akcję na żywym stanie aplikacji w AI Studio: "launch_linux_vm_subagent", "connect_linux_vm_subagent", "get_live_state", "mitek_asa_db_status", "mitek_asa_dpa", "mitek_asa_fourier_fs", "mitek_asa_evolve", "mitek_asa_gate", "mitek_asa_not_infinity", "mitek_asa_fusion", "mitek_asa_resonance_test", "mitek_asa_saturation_quantization", "mitek_asa_scale_space", "mitek_asa_piip", "mitek_asa_logosemantics", "mitek_asa_full_ai_upgrade", "mitek_asa_ouroboros_format", "mitek_asa_ouroboros_hysteresis", "structural_8d_status", "structural_8d_test_zero", "structural_8d_sprawdz_pion", "structural_8d_impulse", "structural_8d_anti_equation", "structural_8d_catalog", "state_matrix_status", "state_matrix_wing", "state_matrix_space", "state_matrix_chem", "sigma_probe", "sigma_seal_fault", "sigma_dark_silicon", "autonomy_status", "enable_autonomous_mitek1_admin", "run_mitek1_autonomous_cycle", "manage_mitek1_subsystem", "hamachi_mesh_status", "hamachi_mesh_pulse", "neural_weights_status", "omnipoint_sync", "spherical_rhythm_status", "dual_rhythm_status", "audit_aegis", "full_security_audit", "verify_vault", "encrypt_vault", "poll_reports", "sync_system", "emergency_broadcast", "repair_world", "alexandria_download", "emergency_ai_prepare", "toggle_local_lockdown", "scan_hyperspace", "poll_lucy", "scan_fleet".',
+      'Wykonuje realną akcję na żywym stanie aplikacji w AI Studio: "launch_linux_vm_subagent", "connect_linux_vm_subagent", "get_live_state", "clear_chat_and_buffer", "clear_chat", "clear_buffer", "github_sync", "github_status", "mitek_asa_db_status", "mitek_asa_dpa", "mitek_asa_fourier_fs", "mitek_asa_evolve", "mitek_asa_gate", "mitek_asa_not_infinity", "mitek_asa_fusion", "mitek_asa_resonance_test", "mitek_asa_saturation_quantization", "mitek_asa_scale_space", "mitek_asa_piip", "mitek_asa_logosemantics", "mitek_asa_full_ai_upgrade", "mitek_asa_ouroboros_format", "mitek_asa_ouroboros_hysteresis", "structural_8d_status", "structural_8d_test_zero", "structural_8d_sprawdz_pion", "structural_8d_impulse", "structural_8d_anti_equation", "structural_8d_catalog", "state_matrix_status", "state_matrix_wing", "state_matrix_space", "state_matrix_chem", "sigma_probe", "sigma_seal_fault", "sigma_dark_silicon", "autonomy_status", "enable_autonomous_mitek1_admin", "run_mitek1_autonomous_cycle", "manage_mitek1_subsystem", "hamachi_mesh_status", "hamachi_mesh_pulse", "neural_weights_status", "omnipoint_sync", "spherical_rhythm_status", "dual_rhythm_status", "audit_aegis", "full_security_audit", "verify_vault", "encrypt_vault", "poll_reports", "sync_system", "emergency_broadcast", "repair_world", "alexandria_download", "emergency_ai_prepare", "toggle_local_lockdown", "scan_hyperspace", "poll_lucy", "scan_fleet".',
     parameters: {
       type: Type.OBJECT,
       properties: {
         action: {
           type: Type.STRING,
           description:
-            'Akcja: "launch_linux_vm_subagent", "connect_linux_vm_subagent", "get_live_state", "mitek_asa_db_status", "mitek_asa_dpa", "mitek_asa_fourier_fs", "mitek_asa_evolve", "mitek_asa_gate", "mitek_asa_not_infinity", "mitek_asa_fusion", "mitek_asa_resonance_test", "mitek_asa_saturation_quantization", "mitek_asa_scale_space", "mitek_asa_piip", "mitek_asa_logosemantics", "mitek_asa_full_ai_upgrade", "mitek_asa_ouroboros_format", "mitek_asa_ouroboros_hysteresis", "structural_8d_status", "structural_8d_test_zero", "structural_8d_sprawdz_pion", "structural_8d_impulse", "structural_8d_anti_equation", "structural_8d_catalog", "state_matrix_status", "state_matrix_wing", "state_matrix_space", "state_matrix_chem", "sigma_probe", "sigma_seal_fault", "sigma_dark_silicon", "autonomy_status", "enable_autonomous_mitek1_admin", "run_mitek1_autonomous_cycle", "manage_mitek1_subsystem", "hamachi_mesh_status", "hamachi_mesh_pulse", "neural_weights_status", "omnipoint_sync", "spherical_rhythm_status", "dual_rhythm_status", "audit_aegis", "full_security_audit", "verify_vault", "encrypt_vault", "poll_reports", "sync_system", "emergency_broadcast", "repair_world", "alexandria_download", "emergency_ai_prepare", "toggle_local_lockdown", "scan_hyperspace", "poll_lucy", "scan_fleet".',
+            'Akcja: "launch_linux_vm_subagent", "connect_linux_vm_subagent", "get_live_state", "clear_chat_and_buffer", "clear_chat", "clear_buffer", "github_sync", "github_status", "mitek_asa_db_status", "mitek_asa_dpa", "mitek_asa_fourier_fs", "mitek_asa_evolve", "mitek_asa_gate", "mitek_asa_not_infinity", "mitek_asa_fusion", "mitek_asa_resonance_test", "mitek_asa_saturation_quantization", "mitek_asa_scale_space", "mitek_asa_piip", "mitek_asa_logosemantics", "mitek_asa_full_ai_upgrade", "mitek_asa_ouroboros_format", "mitek_asa_ouroboros_hysteresis", "structural_8d_status", "structural_8d_test_zero", "structural_8d_sprawdz_pion", "structural_8d_impulse", "structural_8d_anti_equation", "structural_8d_catalog", "state_matrix_status", "state_matrix_wing", "state_matrix_space", "state_matrix_chem", "sigma_probe", "sigma_seal_fault", "sigma_dark_silicon", "autonomy_status", "enable_autonomous_mitek1_admin", "run_mitek1_autonomous_cycle", "manage_mitek1_subsystem", "hamachi_mesh_status", "hamachi_mesh_pulse", "neural_weights_status", "omnipoint_sync", "spherical_rhythm_status", "dual_rhythm_status", "audit_aegis", "full_security_audit", "verify_vault", "encrypt_vault", "poll_reports", "sync_system", "emergency_broadcast", "repair_world", "alexandria_download", "emergency_ai_prepare", "toggle_local_lockdown", "scan_hyperspace", "poll_lucy", "scan_fleet".',
         },
         message: {
           type: Type.STRING,
@@ -531,6 +540,10 @@ export interface SubagentToolExecutionResult {
   output: Record<string, unknown>;
   outputPreview: string;
   updatedState?: VmTransmissionState;
+  didClearChat?: boolean;
+  needsSpontaneousClear?: boolean;
+  needsGithubSync?: boolean;
+  clearSummary?: PurgeClearSummary;
 }
 
 function summarizeArgs(args: Record<string, unknown>): string {
@@ -1581,6 +1594,79 @@ export async function executeSubagentToolCall(
           },
           outputPreview: `Polling Lucy_01 MCP: ${res.error}`,
           updatedState: res.state,
+        };
+      }
+
+      if (action === 'clear_chat_and_buffer' || action === 'clear_chat' || action === 'clear_buffer') {
+        const nowIso = new Date().toISOString();
+        const clearMessages = action !== 'clear_buffer';
+        const clearBuffer = action !== 'clear_chat';
+        const purged = purgeChatAndSystemBuffers(ctx.state, {
+          clearMessages,
+          clearBuffer,
+          preserveLatestMessages: clearMessages ? [] : ctx.state.chatMessages,
+          nowIso,
+          reason:
+            typeof args.message === 'string' && args.message.trim()
+              ? args.message.trim().slice(0, 140)
+              : undefined,
+        });
+        return {
+          ok: true,
+          output: {
+            ok: true,
+            action,
+            clearSummary: purged.clearSummary,
+            syncRevision: purged.state.syncRevision,
+            remainingConsoleLines: purged.state.consoleLines.length,
+            remainingInputBufferLength: (purged.state.activeInputBuffer ?? '').length,
+          },
+          outputPreview: purged.logMessage,
+          updatedState: purged.state,
+          didClearChat: clearMessages,
+          needsSpontaneousClear: clearMessages,
+          clearSummary: purged.clearSummary,
+        };
+      }
+
+      if (action === 'github_sync' || action === 'github_status') {
+        const nowIso = new Date().toISOString();
+        const nextGhState: VmTransmissionState = {
+          ...ctx.state,
+          lastSyncedAt: nowIso,
+          githubSync: {
+            ...ctx.state.githubSync,
+            enabled: true,
+            owner: DEFAULT_GITHUB_OWNER,
+            repoName: DEFAULT_GITHUB_REPO_NAME,
+            branch: DEFAULT_GITHUB_BRANCH,
+            syncMode: 'bidirectional',
+            autoSyncOnSystemSync: true,
+            remoteUrl: `https://github.com/${DEFAULT_GITHUB_OWNER}/${DEFAULT_GITHUB_REPO_NAME}.git`,
+          },
+        };
+        return {
+          ok: true,
+          output: {
+            ok: true,
+            action,
+            owner: DEFAULT_GITHUB_OWNER,
+            repoName: DEFAULT_GITHUB_REPO_NAME,
+            branch: DEFAULT_GITHUB_BRANCH,
+            syncMode: 'bidirectional',
+            autoSyncOnSystemSync: true,
+            localHeadSha: nextGhState.githubSync.localHeadSha,
+            remoteHeadSha: nextGhState.githubSync.remoteHeadSha,
+            syncPhase: nextGhState.githubSync.syncPhase,
+            lastSyncStatus: nextGhState.githubSync.lastSyncStatus,
+            lastRemoteConfirmedAt: nextGhState.githubSync.lastRemoteConfirmedAt,
+          },
+          outputPreview:
+            action === 'github_sync'
+              ? `Uruchomiono obustronną automatyczną synchronizację Pull ⇄ Push z ${DEFAULT_GITHUB_OWNER}/${DEFAULT_GITHUB_REPO_NAME}@${DEFAULT_GITHUB_BRANCH}`
+              : `Status GitHub (${DEFAULT_GITHUB_OWNER}/${DEFAULT_GITHUB_REPO_NAME}@${DEFAULT_GITHUB_BRANCH}): tryb bidirectional, autoSync=true, remoteSha=${nextGhState.githubSync.remoteHeadSha ?? 'oczekuje'}`,
+          updatedState: nextGhState,
+          needsGithubSync: action === 'github_sync',
         };
       }
 
@@ -3308,6 +3394,10 @@ export type RunNikolaSubagentResult =
       latencyMs: number;
       subagentMeta: SubagentExecutionMeta;
       updatedState: VmTransmissionState;
+      didClearChat?: boolean;
+      needsSpontaneousClear?: boolean;
+      needsGithubSync?: boolean;
+      clearSummary?: PurgeClearSummary;
     }
   | {
       ok: false;
@@ -3321,6 +3411,10 @@ export interface DirectSubagentCommandResult {
   latencyMs: number;
   toolCalls: SubagentToolCallRecord[];
   updatedState: VmTransmissionState;
+  didClearChat?: boolean;
+  needsSpontaneousClear?: boolean;
+  needsGithubSync?: boolean;
+  clearSummary?: PurgeClearSummary;
 }
 
 let directToolCallSeq = 0;
@@ -3350,7 +3444,7 @@ export function isUnprefixedLinuxVmSubagentConsoleCommand(rawCommand: string): b
     /(?:przetwarzani\w*\s+polece[ńne]*[\s\S]{0,80}linux[-_\s]?shadow[-_\s]?si[-_\s]?vm|linux[-_\s]?shadow[-_\s]?si[-_\s]?vm[\s\S]{0,120}przetwarzani\w*\s+polece[ńne]*)/i.test(
       trimmed
     ) ||
-    /^(?:connect_linux_vm_subagent|launch_linux_vm_subagent|podlacz_subagenta_linux_vm|podlacz_linux_vm|podlacz_subagenta|nexus_status|nexus_bridge|mitek1_abarkus_status|mitek1_abarkus_expand|mitek1_abarkus_evolve|mitek1_abarkus_deploy|abstatus|abexpand|abevolve|abdeploy|abswitch|mitek1_np10_status|mitek1_np10_teach|mitek1_np10_expand|mitek1_np10_deploy|npstatus|npteach|npexpand|npdeploy|mateusz1_status|mateusz1_heal|mateusz1_expand|mateusz1_evolve|host_info|typecheck|lint|test|build|git_status|git_log|list_endpoints|spherical_rhythm_status|dual_rhythm_status|omnipoint_sync|hamachi_mesh_status|hamachi_mesh_pulse|neural_weights_status|matrix_status|matrix_transpose|rhythmics_status|rhythmics_apply|autonomia|autonomia_on|mitek1_cycle|state_matrix_status|sigma_probe|sigma_seal_fault|structural_8d_status|structural_8d_test_zero|structural_8d_sprawdz_pion|mitek_asa_db_status|mitek_asa_dpa|dpa_punkt_a|dpa_collapse|mitek_asa_fourier_fs|fourier_tensor_s|fourier_fs|mitek_asa_pythagorean_omnix|trojkat_pitagorasa|pythagorean_os|omnixfinder|mitek_asa_evolve|mitek_asa_gate|mitek_asa_not_infinity|mitek_asa_fusion|mitek_asa_resonance_test|mitek_asa_saturation_quantization|mitek_asa_scale_space|mitek_asa_piip|mitek_asa_logosemantics|mitek_asa_full_ai_upgrade|mitek_asa_ouroboros_format|mitek_asa_ouroboros_hysteresis|ouroboros_format|ouroboros_hysteresis|verify_vault|encrypt_vault|zaszyfruj)$/i.test(
+    /^(?:connect_linux_vm_subagent|launch_linux_vm_subagent|podlacz_subagenta_linux_vm|podlacz_linux_vm|podlacz_subagenta|clear_chat_and_buffer|clear_chat|clear_buffer|github_sync|github_status|nexus_status|nexus_bridge|mitek1_abarkus_status|mitek1_abarkus_expand|mitek1_abarkus_evolve|mitek1_abarkus_deploy|abstatus|abexpand|abevolve|abdeploy|abswitch|mitek1_np10_status|mitek1_np10_teach|mitek1_np10_expand|mitek1_np10_deploy|npstatus|npteach|npexpand|npdeploy|mateusz1_status|mateusz1_heal|mateusz1_expand|mateusz1_evolve|host_info|typecheck|lint|test|build|git_status|git_log|list_endpoints|spherical_rhythm_status|dual_rhythm_status|omnipoint_sync|hamachi_mesh_status|hamachi_mesh_pulse|neural_weights_status|matrix_status|matrix_transpose|rhythmics_status|rhythmics_apply|autonomia|autonomia_on|mitek1_cycle|state_matrix_status|sigma_probe|sigma_seal_fault|structural_8d_status|structural_8d_test_zero|structural_8d_sprawdz_pion|mitek_asa_db_status|mitek_asa_dpa|dpa_punkt_a|dpa_collapse|mitek_asa_fourier_fs|fourier_tensor_s|fourier_fs|mitek_asa_pythagorean_omnix|trojkat_pitagorasa|pythagorean_os|omnixfinder|mitek_asa_evolve|mitek_asa_gate|mitek_asa_not_infinity|mitek_asa_fusion|mitek_asa_resonance_test|mitek_asa_saturation_quantization|mitek_asa_scale_space|mitek_asa_piip|mitek_asa_logosemantics|mitek_asa_full_ai_upgrade|mitek_asa_ouroboros_format|mitek_asa_ouroboros_hysteresis|ouroboros_format|ouroboros_hysteresis|verify_vault|encrypt_vault|zaszyfruj)$/i.test(
       trimmed
     ) ||
     /^(?:nexus_search|nexus_bridge|abarkus|abacsc|abdka|abmeta|mitek1_abarkus_eval|mitek1_abarkus_acsc|mitek1_abarkus_dka|mitek1_abarkus_meta|np10|npcalc|mitek1_np10_eval|bezpozycyjny)\s+\S+/i.test(trimmed) ||
@@ -3640,6 +3734,18 @@ export async function runNikolaSubagentDirectCommand(
   } else if (/^(?:odblokuj_system|odblokuj\s+system|odblokuj\s+kernel|unlock_system)$/i.test(trimmed)) {
     toolName = 'project_system_action';
     toolArgs = { action: 'unlock_system' };
+  } else if (/^(?:clear_chat_and_buffer|clear_chat|clear_buffer|wyczysc_bufor|usun_wiadomosci)$/i.test(trimmed)) {
+    toolName = 'project_system_action';
+    toolArgs = {
+      action: /^clear_chat$/i.test(trimmed)
+        ? 'clear_chat'
+        : /^clear_buffer|wyczysc_bufor$/i.test(trimmed)
+          ? 'clear_buffer'
+          : 'clear_chat_and_buffer',
+    };
+  } else if (/^(?:github_sync|github_status)$/i.test(trimmed)) {
+    toolName = 'project_system_action';
+    toolArgs = { action: trimmed.toLowerCase() };
   } else if (/^(sync|sync_system|synchronizuj|synchronizuj system)(\s+(.+))?$/i.test(trimmed)) {
     const match = trimmed.match(/^(?:sync|sync_system|synchronizuj|synchronizuj system)(?:\s+(.+))?$/i);
     toolName = 'project_system_action';
@@ -3912,6 +4018,10 @@ export async function runNikolaSubagentDirectCommand(
     latencyMs: Math.max(1, Date.now() - startedAt),
     toolCalls: [toolRecord],
     updatedState: res.updatedState ?? ctx.state,
+    didClearChat: res.didClearChat,
+    needsSpontaneousClear: res.needsSpontaneousClear,
+    needsGithubSync: res.needsGithubSync,
+    clearSummary: res.clearSummary,
   };
 }
 
@@ -3945,7 +4055,7 @@ export async function resolveSubagentIntentFallback(
     );
   const isFreeChatOrA97RepairPrompt =
     !mentionsExplicitProjectFile &&
-    !/(?:\bnpm\b|\btsc\b|\bgit\b|\btypecheck\b|\blint\b|\bbuild\b|testy\s+(?:jednostkow|projektu|kodu|aplikacji))/i.test(
+    !/(?:\bnpm\b|\btsc\b|\bgit\b|\btypecheck\b|\blint\b|\bbuild\b|testy\s+(?:jednostkow|projektu|kodu|aplikacji)|usu[ńn]|wyczy[śs][ćc]|skasuj|opr[oó][żz]nij|zresetuj|clear|purge|bufor|cache|pami[ęe][ćc]\s+podr[ęe]czn|github|project_linux_client|u6930438163-code)/i.test(
       lower
     ) &&
     ((/(?:napraw|przetestuj|sprawd[źz]|popraw|w[łl][ąa]cz|uruchom)/i.test(lower) &&
@@ -4207,6 +4317,36 @@ export async function resolveSubagentIntentFallback(
       toolName: 'project_system_action',
       toolArgs: { action: 'launch_linux_vm_subagent' },
     });
+  } else if (
+    /(?:\b(?:usu[ńn]|wyczy[śs][ćc]|skasuj|opr[oó][żz]nij|zresetuj|clear|purge)\b[\s\S]{0,80}\b(?:wiadomo[śs][ćc]\w*|czat\w*|histori[ęeia]|bufor\w*|cache|pami[ęe][ćc]\s+podr[ęe]czn\w*|kolejk\w*|konsol\w*)\b)/i.test(
+      lower
+    )
+  ) {
+    const wantsMsgs = /\b(?:wiadomo[śs][ćc]\w*|czat\w*|histori[ęeia]|rozmow\w*|spontan\w*)\b/i.test(lower);
+    const wantsBuf = /\b(?:bufor\w*|cache|pami[ęe][ćc]\s+podr[ęe]czn\w*|kolejk\w*|konsol\w*)\b/i.test(lower);
+    const clearAction =
+      wantsMsgs && !wantsBuf
+        ? 'clear_chat'
+        : wantsBuf && !wantsMsgs
+          ? 'clear_buffer'
+          : 'clear_chat_and_buffer';
+    actionsToRun.push({
+      toolName: 'project_system_action',
+      toolArgs: { action: clearAction, message: trimmed.slice(0, 120) },
+    });
+  } else if (/(?:github\w*|git[-\s]?hub\w*|project_linux_client|u6930438163-code)/i.test(lower)) {
+    const wantsStatusOnly =
+      /\b(?:status|poka[żz]|sprawd[źz])\b/i.test(lower) &&
+      !/(?:synchroniz|sync|obustron|automatyczn|w[łl][ąa]cz|uruchom|ustaw|push|pull|na\s+[żz]ywo)/i.test(
+        lower
+      );
+    actionsToRun.push({
+      toolName: 'project_system_action',
+      toolArgs: {
+        action: wantsStatusOnly ? 'github_status' : 'github_sync',
+        message: trimmed.slice(0, 120),
+      },
+    });
   } else if (/(?:synchroniz|aktualiz|wdroż|wdroz)/i.test(lower)) {
     actionsToRun.push({
       toolName: 'project_system_action',
@@ -4229,6 +4369,10 @@ export async function resolveSubagentIntentFallback(
   const toolCalls: SubagentToolCallRecord[] = [];
   const sections: string[] = [];
   let allOk = true;
+  let didClearChat = false;
+  let needsSpontaneousClear = false;
+  let needsGithubSync = false;
+  let clearSummary: PurgeClearSummary | undefined;
 
   for (const act of actionsToRun) {
     const t0 = Date.now();
@@ -4239,6 +4383,10 @@ export async function resolveSubagentIntentFallback(
     if (res.updatedState) {
       workingState = res.updatedState;
     }
+    if (res.didClearChat) didClearChat = true;
+    if (res.needsSpontaneousClear) needsSpontaneousClear = true;
+    if (res.needsGithubSync) needsGithubSync = true;
+    if (res.clearSummary) clearSummary = res.clearSummary;
     if (!res.ok) {
       allOk = false;
     }
@@ -4288,6 +4436,10 @@ export async function resolveSubagentIntentFallback(
     latencyMs: Math.max(1, Date.now() - startedAt),
     toolCalls,
     updatedState: workingState,
+    didClearChat,
+    needsSpontaneousClear,
+    needsGithubSync,
+    clearSummary,
   };
 }
 
@@ -4599,6 +4751,10 @@ export async function runNikolaProjectSubagent(
     const toolCalls: SubagentToolCallRecord[] = [];
     let rounds = 0;
     const maxRoundsForTurn = enableTools ? MAX_TOOL_ROUNDS : 1;
+    let didClearChat = false;
+    let needsSpontaneousClear = false;
+    let needsGithubSync = false;
+    let clearSummary: PurgeClearSummary | undefined;
 
     try {
       for (let round = 1; round <= maxRoundsForTurn; round += 1) {
@@ -4661,6 +4817,10 @@ export async function runNikolaProjectSubagent(
                 toolCalls,
               },
               updatedState: workingState,
+              didClearChat,
+              needsSpontaneousClear,
+              needsGithubSync,
+              clearSummary,
             };
           }
           if (attempt.model === NIKOLA_SUBAGENT_MODEL_PRIMARY) {
@@ -4695,6 +4855,10 @@ export async function runNikolaProjectSubagent(
           if (execResult.updatedState) {
             workingState = execResult.updatedState;
           }
+          if (execResult.didClearChat) didClearChat = true;
+          if (execResult.needsSpontaneousClear) needsSpontaneousClear = true;
+          if (execResult.needsGithubSync) needsGithubSync = true;
+          if (execResult.clearSummary) clearSummary = execResult.clearSummary;
 
           toolCalls.push({
             id: call.id || `tool-${round}-${toolCalls.length + 1}`,
@@ -4751,6 +4915,10 @@ export async function runNikolaProjectSubagent(
               toolCalls,
             },
             updatedState: workingState,
+            didClearChat,
+            needsSpontaneousClear,
+            needsGithubSync,
+            clearSummary,
           };
         }
       }
