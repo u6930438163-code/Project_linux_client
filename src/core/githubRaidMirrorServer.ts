@@ -800,6 +800,14 @@ function buildConflictCopyRelativePath(relativePath: string, shortRemoteSha: str
   return parsed.dir ? `${parsed.dir}/${fileName}` : fileName;
 }
 
+function isCanonicalRuntimeManifestPath(relativePath: string): boolean {
+  const lower = relativePath.toLowerCase();
+  return (
+    (lower.startsWith('linux_shadow_si_vm/') || lower.startsWith('data/')) &&
+    (lower.endsWith('.json') || lower.endsWith('.conf') || lower.endsWith('.cpp'))
+  );
+}
+
 async function pullRemoteTreeWithConflictMerge(params: {
   workspaceRoot: string;
   repoUrl: string;
@@ -807,22 +815,27 @@ async function pullRemoteTreeWithConflictMerge(params: {
   headers: Record<string, string>;
   fetchFn: typeof fetch;
   prevBlobs: Record<string, string> | null;
+  prevCanonicalBlobs?: Record<string, string> | null;
 }): Promise<{
   pulledFiles: number;
+  pulledPaths: string[];
   conflictFiles: number;
+  conflictPaths: string[];
   remoteBlobShaByPath: Map<string, string>;
 }> {
-  const { workspaceRoot, repoUrl, remoteHeadSha, headers, fetchFn, prevBlobs } = params;
+  const { workspaceRoot, repoUrl, remoteHeadSha, headers, fetchFn, prevBlobs, prevCanonicalBlobs } = params;
   const remoteBlobShaByPath = new Map<string, string>();
   let pulledFiles = 0;
+  const pulledPaths: string[] = [];
   let conflictFiles = 0;
+  const conflictPaths: string[] = [];
 
   const treeRes = await fetchFn(
     `${repoUrl}/git/trees/${encodeURIComponent(remoteHeadSha)}?recursive=1`,
     { method: 'GET', headers }
   );
   if (!treeRes.ok) {
-    return { pulledFiles, conflictFiles, remoteBlobShaByPath };
+    return { pulledFiles, pulledPaths, conflictFiles, conflictPaths, remoteBlobShaByPath };
   }
   const treeData = (await treeRes.json()) as {
     tree?: Array<{ path?: string; type?: string; sha?: string; size?: number }>;
@@ -854,21 +867,32 @@ async function pullRemoteTreeWithConflictMerge(params: {
       continue;
     }
 
+    const isCanonicalManifest = isCanonicalRuntimeManifestPath(safe.relativePath);
+    const prevCanonicalSha = prevCanonicalBlobs?.[safe.relativePath];
+    const localChangedOnlyTimestamps = Boolean(
+      isCanonicalManifest &&
+        existingLocal &&
+        prevCanonicalSha &&
+        existingLocal.canonicalSha256 === prevCanonicalSha
+    );
+
     let writeAsConflictBackup = false;
     if (existingLocal && prevBlobs) {
       const prevLocalGitSha = prevBlobs[safe.relativePath];
       if (!prevLocalGitSha) {
         // File exists both locally and remotely with no common baseline
-        writeAsConflictBackup = true;
+        writeAsConflictBackup = !isCanonicalManifest;
       } else if (localGitSha !== prevLocalGitSha && item.sha !== prevLocalGitSha) {
-        // Both local and remote changed since last sync -> preserve both versions safely
-        writeAsConflictBackup = true;
+        // For runtime manifests, if local only drifted on volatile timestamps, fetch blob & check canonical hash before claiming conflict
+        writeAsConflictBackup = !localChangedOnlyTimestamps;
       } else if (localGitSha !== prevLocalGitSha) {
-        // Only local changed -> push local in Phase B
-        continue;
+        // Only local changed -> push local in Phase B (unless local change was timestamp-only)
+        if (!localChangedOnlyTimestamps) {
+          continue;
+        }
       }
     } else if (existingLocal && !prevBlobs) {
-      // Initial bind: keep local primary file intact, preserve differing remote copy only if non-empty
+      // Initial bind: keep local primary file intact
       continue;
     }
 
@@ -887,6 +911,26 @@ async function pullRemoteTreeWithConflictMerge(params: {
 
     const remoteSha256 = crypto.createHash('sha256').update(decoded, 'utf8').digest('hex');
 
+    if (isCanonicalManifest && existingLocal) {
+      const remoteCanonicalSha = computeCanonicalFileSha256(safe.relativePath, decoded);
+      if (remoteCanonicalSha === existingLocal.canonicalSha256) {
+        // Both versions are canonically identical (only volatile timestamps/metrics differ) -> skip cleanly
+        continue;
+      }
+      if (
+        prevCanonicalSha &&
+        existingLocal.canonicalSha256 !== prevCanonicalSha &&
+        remoteCanonicalSha !== prevCanonicalSha
+      ) {
+        writeAsConflictBackup = true;
+      } else if (localChangedOnlyTimestamps && prevCanonicalSha && remoteCanonicalSha !== prevCanonicalSha) {
+        writeAsConflictBackup = false;
+      } else if (existingLocal.canonicalSha256 !== prevCanonicalSha && remoteCanonicalSha === prevCanonicalSha) {
+        // Only local changed canonically -> keep local and push in Phase B
+        continue;
+      }
+    }
+
     if (writeAsConflictBackup) {
       const backupRel = buildConflictCopyRelativePath(safe.relativePath, remoteHeadSha);
       const backupSafe = resolveSafeProjectPath(workspaceRoot, backupRel);
@@ -894,6 +938,7 @@ async function pullRemoteTreeWithConflictMerge(params: {
         fs.mkdirSync(path.dirname(backupSafe.fullPath), { recursive: true });
         fs.writeFileSync(backupSafe.fullPath, decoded, 'utf8');
         conflictFiles += 1;
+        conflictPaths.push(backupRel);
       }
       continue;
     }
@@ -902,10 +947,11 @@ async function pullRemoteTreeWithConflictMerge(params: {
       fs.mkdirSync(path.dirname(safe.fullPath), { recursive: true });
       fs.writeFileSync(safe.fullPath, decoded, 'utf8');
       pulledFiles += 1;
+      pulledPaths.push(safe.relativePath);
     }
   }
 
-  return { pulledFiles, conflictFiles, remoteBlobShaByPath };
+  return { pulledFiles, pulledPaths, conflictFiles, conflictPaths, remoteBlobShaByPath };
 }
 
 async function createGithubTreeAndCommit(params: {
