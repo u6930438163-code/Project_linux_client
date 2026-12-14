@@ -3746,8 +3746,14 @@ export async function runNikolaSubagentDirectCommand(
   } else if (/^(?:github_sync|github_status)$/i.test(trimmed)) {
     toolName = 'project_system_action';
     toolArgs = { action: trimmed.toLowerCase() };
-  } else if (/^(sync|sync_system|synchronizuj|synchronizuj system)(\s+(.+))?$/i.test(trimmed)) {
-    const match = trimmed.match(/^(?:sync|sync_system|synchronizuj|synchronizuj system)(?:\s+(.+))?$/i);
+  } else if (
+    /^(?:sync|sync_system|synchronizuj|synchronizuj\s+system)(?:\s+(.+))?$/iu.test(trimmed) &&
+    !/(?:github|git[-\s]?hub|project_linux_client|u6930438163-code)/iu.test(trimmed) &&
+    !/(?:(?<![\p{L}\p{N}_])(?:usu[ńn]|usun[ęe][łl][\p{L}\p{N}_]*|wyczy[śs][ćc][\p{L}\p{N}_]*|czy[śs]ci[łl][\p{L}\p{N}_]*|skasuj[\p{L}\p{N}_]*|kasow[\p{L}\p{N}_]*|opr[oó][żz]ni[\p{L}\p{N}_]*|zresetuj[\p{L}\p{N}_]*|resetow[\p{L}\p{N}_]*|clear|purge)(?![\p{L}\p{N}_])[\s\S]{0,120}(?<![\p{L}\p{N}_])(?:wiadomo[śs][ćc][\p{L}\p{N}_]*|czat[\p{L}\p{N}_]*|histori[ęeia][\p{L}\p{N}_]*|bufor[\p{L}\p{N}_]*|cache|pami[ęe][ćc]\s+podr[ęe]czn[\p{L}\p{N}_]*|kolejk[\p{L}\p{N}_]*|konsol[\p{L}\p{N}_]*)(?![\p{L}\p{N}_]))/iu.test(
+      trimmed
+    )
+  ) {
+    const match = trimmed.match(/^(?:sync|sync_system|synchronizuj|synchronizuj\s+system)(?:\s+(.+))?$/iu);
     toolName = 'project_system_action';
     toolArgs = { action: 'sync_system', message: (match?.[1] || '').trim() };
   } else if (/^(alarm|sos|emergency_broadcast)(\s+(.+))?$/i.test(trimmed)) {
