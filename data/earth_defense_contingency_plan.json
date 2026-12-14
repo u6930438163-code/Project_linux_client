@@ -1,0 +1,345 @@
+{
+  "planId": "OMEGA_SHIELD_EARTH_SOLAR_V1",
+  "codename": "OMEGA-SHIELD",
+  "title": "Plan Obronny Ziemi, Układu Słonecznego i Plany Awaryjne A–F",
+  "commander": "Shadow (Linux_Shadow_SI_VM @ Mitek_1)",
+  "readinessLevel": "DEFCON_1_OMEGA_SHIELD",
+  "readinessScorePct": 100,
+  "shieldIntegrityPct": 100,
+  "commissionedCruisers": [
+    "MOI-01 (Krążownik Ciężki MITEK-OMEGA-INFINITAS (MOI-01))"
+  ],
+  "activeFleetCount": 12,
+  "hostilesTracked": 4,
+  "anomaliesTracked": 3,
+  "raid1MirrorVerified": true,
+  "qvaultSealed": true,
+  "rings": [
+    {
+      "ringId": "RING_1_EARTH_LEO_L1",
+      "codeName": "Pierścień I — Tarcza Planetarna Ziemi (LEO / Księżyc / L1)",
+      "orbitRangeLabel": "Orbita Niska Ziemi 720 km · Korytarz Księżycowy · Punkt Lagrange’a L1",
+      "radiusAuLabel": "0.99 – 1.02 AU",
+      "readinessPct": 100,
+      "leadVesselCallsign": "MOI-01",
+      "assignedCallsigns": [
+        "MOI-01",
+        "MITEK-1",
+        "MATEUSZ-1",
+        "LUCY-01",
+        "LUCY-02",
+        "LUCY-03",
+        "LUCY-04"
+      ],
+      "monitoredContacts": [
+        "SHADOW-RAIDER-14",
+        "UAP-MONOLIT-X77"
+      ],
+      "shieldStatus": "OMEGA_LOCKED",
+      "protocolSummary": "Bezpośrednia obrona Ziemi i węzłów podtrzymania życia: Krążownik Ciężki MITEK-OMEGA-INFINITAS (MOI-01), Mitek_1, Mateusz_1, eskadra Lucy_01..04 oraz Moduł Ziemia (EARTH-MOD-01)."
+    },
+    {
+      "ringId": "RING_2_INNER_SOLAR_MARS_BELT",
+      "codeName": "Pierścień II — Korytarz Wewnętrzny (Wenus · Mars · Pas Planetoid)",
+      "orbitRangeLabel": "Orbita Wenus – Orbita Marsa – Pas Główny Planetoid (Ceres)",
+      "radiusAuLabel": "0.72 – 2.77 AU",
+      "readinessPct": 100,
+      "leadVesselCallsign": "LUCY-06",
+      "assignedCallsigns": [
+        "LUCY-05",
+        "LUCY-06"
+      ],
+      "monitoredContacts": [
+        "KORSARZ-VOID-09",
+        "UFO-SFERA-CERES-03"
+      ],
+      "shieldStatus": "ACTIVE_PATROL",
+      "protocolSummary": "Wczesne wykrywanie zagrożeń kinetycznych NEO, zwiad termiczny i grawimetryczny oraz blokada podejścia z sektora Marsa i Pasa Planetoid."
+    },
+    {
+      "ringId": "RING_3_OUTER_JUPITER_KUIPER",
+      "codeName": "Pierścień III — Rubieże Układu Słonecznego (Jowisz · Saturn · Pas Kuipera)",
+      "orbitRangeLabel": "System Jowisza – Pierścienie Saturna – Neptun & Rubieże Kuipera",
+      "radiusAuLabel": "5.20 – 39.50 AU",
+      "readinessPct": 100,
+      "leadVesselCallsign": "LUCY-10000",
+      "assignedCallsigns": [
+        "LUCY-07",
+        "LUCY-08",
+        "LUCY-10000"
+      ],
+      "monitoredContacts": [
+        "DRAKON-DREADNOUGHT-01",
+        "KRONOS-DESTROYER-04",
+        "UAP-WIDMO-KUIPER-99"
+      ],
+      "shieldStatus": "ACTIVE_PATROL",
+      "protocolSummary": "Dalekie ostrzeganie głębokiej przestrzeni, śledzenie ciężkich jednostek wrogich (DRAKON / KRONOS) i retransmisja międzyplanetarna Binarnej Hiperprzestrzeni."
+    }
+  ],
+  "threatAssignments": [
+    {
+      "contactId": "hostile-shadow-raider-14",
+      "callsign": "SHADOW-RAIDER-14",
+      "affiliation": "hostile",
+      "threatLevel": "CRITICAL",
+      "sectorName": "Korytarz Ziemia–Księżyc · Punkt Lagrange’a L2 (1.06 AU)",
+      "orbitAu": 1.06,
+      "assignedInterceptorCallsigns": [
+        "MOI-01",
+        "MITEK-1",
+        "LUCY-03"
+      ],
+      "interceptVectorStatus": "INTERCEPT_ACTIVE",
+      "estimatedEtaMin": 4
+    },
+    {
+      "contactId": "hostile-void-reaver-09",
+      "callsign": "KORSARZ-VOID-09",
+      "affiliation": "hostile",
+      "threatLevel": "HIGH",
+      "sectorName": "Orbita Zewnętrzna Marsa · Brama Pasa Planetoid (1.64 AU)",
+      "orbitAu": 1.64,
+      "assignedInterceptorCallsigns": [
+        "LUCY-06",
+        "MOI-01"
+      ],
+      "interceptVectorStatus": "INTERCEPT_ACTIVE",
+      "estimatedEtaMin": 18
+    },
+    {
+      "contactId": "hostile-drakon-alpha-01",
+      "callsign": "DRAKON-DREADNOUGHT-01",
+      "affiliation": "hostile",
+      "threatLevel": "HIGH",
+      "sectorName": "System Jowisza · Korytarz Europy i Ganimedesa (5.34 AU)",
+      "orbitAu": 5.34,
+      "assignedInterceptorCallsigns": [
+        "LUCY-07",
+        "LUCY-08",
+        "LUCY-10000"
+      ],
+      "interceptVectorStatus": "INTERCEPT_ACTIVE",
+      "estimatedEtaMin": 64
+    },
+    {
+      "contactId": "hostile-kronos-destroyer-04",
+      "callsign": "KRONOS-DESTROYER-04",
+      "affiliation": "hostile",
+      "threatLevel": "HIGH",
+      "sectorName": "System Saturna · Zewnętrzny Pierścień A / Orbita Tytana (9.68 AU)",
+      "orbitAu": 9.68,
+      "assignedInterceptorCallsigns": [
+        "LUCY-08",
+        "LUCY-10000"
+      ],
+      "interceptVectorStatus": "LOCKED_READY",
+      "estimatedEtaMin": 64
+    },
+    {
+      "contactId": "uap-monolith-x77",
+      "callsign": "UAP-MONOLIT-X77",
+      "affiliation": "unknown",
+      "threatLevel": "ELEVATED",
+      "sectorName": "Orbita Wewnętrzna Wenus · Korytarz Słoneczny (0.74 AU)",
+      "orbitAu": 0.74,
+      "assignedInterceptorCallsigns": [
+        "MOI-01",
+        "LUCY-05",
+        "LUCY-03",
+        "MITEK-1"
+      ],
+      "interceptVectorStatus": "INTERCEPT_ACTIVE",
+      "estimatedEtaMin": 4
+    },
+    {
+      "contactId": "ufo-ceres-sphere-03",
+      "callsign": "UFO-SFERA-CERES-03",
+      "affiliation": "unknown",
+      "threatLevel": "ELEVATED",
+      "sectorName": "Pas Planetoid (Ceres) · Sektor Centralny (2.79 AU)",
+      "orbitAu": 2.79,
+      "assignedInterceptorCallsigns": [
+        "LUCY-06",
+        "MOI-01"
+      ],
+      "interceptVectorStatus": "TRACKING_SILENT",
+      "estimatedEtaMin": 18
+    },
+    {
+      "contactId": "uap-kuiper-ghost-99",
+      "callsign": "UAP-WIDMO-KUIPER-99",
+      "affiliation": "unknown",
+      "threatLevel": "ELEVATED",
+      "sectorName": "Orbita Neptuna · Granica Pasa Kuipera (30.35 AU)",
+      "orbitAu": 30.35,
+      "assignedInterceptorCallsigns": [
+        "LUCY-10000",
+        "LUCY-08"
+      ],
+      "interceptVectorStatus": "INTERCEPT_ACTIVE",
+      "estimatedEtaMin": 64
+    }
+  ],
+  "contingencyPlans": [
+    {
+      "id": "PLAN_A_CYBER_GRID_FAILOVER",
+      "code": "PLAN A",
+      "title": "Awaria Sieci Globalnej i Cyberatak (Failover & Ochrona Danych)",
+      "triggerCondition": "Wykrycie masowego cyberataku na infrastrukturę Ziemi, odcięcie światłowodów lub próba sabotażu danych.",
+      "primaryExecutors": [
+        "Linux_Shadow_SI_VM",
+        "Lucy_02",
+        "QVAULT-2.0"
+      ],
+      "backupSystems": [
+        "VM_Mitek_1_Mirror_RAID1",
+        "Double-VPN Mesh 25.240.0.0/16",
+        "EARTH-MOD-01"
+      ],
+      "actionSteps": [
+        "Automatyczne odcięcie skompromitowanych segmentów zewnętrznych i izolacja brzegowa nftables.",
+        "Natychmiastowe przełączenie rdzenia na redundantne lustro RAID-1 (/dev/md0 [UU] 100%) na Lucy_02 oraz Mitek_1.",
+        "Aktywacja rezerwowych łączy laserowych i satelitarnych Double-VPN z weryfikacją skarbca QVAULT-2.0 Dual AEAD."
+      ],
+      "rtoSeconds": 0.4,
+      "targetState": "DRILL_VERIFIED",
+      "activationCount": 0,
+      "lastActivatedAt": null,
+      "lastDrillAt": "2026-12-14T22:12:30.305Z"
+    },
+    {
+      "id": "PLAN_B_KINETIC_ORBITAL_INTERCEPT",
+      "code": "PLAN B",
+      "title": "Zagrożenie Kinetyczne, Asteroidy i Naruszenie Orbity Ziemi (LEO/L1)",
+      "triggerCondition": "Zbliżenie obiektu NEO >150 m lub wtargnięcie jednostek wrogich (SHADOW-RAIDER-14 / KORSARZ-VOID-09) do sektora Ziemi.",
+      "primaryExecutors": [
+        "MITEK-OMEGA-INFINITAS (MOI-01)",
+        "Mitek_1",
+        "Lucy_03",
+        "Lucy_04"
+      ],
+      "backupSystems": [
+        "Mateusz_1",
+        "Lucy_01",
+        "EARTH-MOD-01"
+      ],
+      "actionSteps": [
+        "Przejęcie trajektorii i wektora przechwycenia przez Krążownik Ciężki MITEK-OMEGA-INFINITAS (MOI-01) oraz Lucy_03/04.",
+        "Skorelowany impuls rezonansowy A97-Omega odchylający obiekty poza bezpieczną granicę >5 000 000 km od Ziemi.",
+        "Blokada korytarza L1 i stały lock sensoryczny LIDAR-3D / Grav-K na wszystkie cele wrogie oraz anomalie UAP."
+      ],
+      "rtoSeconds": 1.2,
+      "targetState": "DRILL_VERIFIED",
+      "activationCount": 0,
+      "lastActivatedAt": null,
+      "lastDrillAt": "2026-12-14T22:12:30.305Z"
+    },
+    {
+      "id": "PLAN_C_PLANETARY_POWER_BLACKOUT",
+      "code": "PLAN C",
+      "title": "Blackout Energetyczny, Rozbłysk Słoneczny CME i Przeciążenie Sieci",
+      "triggerCondition": "Ekstremalna burza geomagnetyczna (klasa X), utrata sieci energetycznych na Ziemi lub anomalia L1.",
+      "primaryExecutors": [
+        "Lucy_04",
+        "Lucy_01..Lucy_08",
+        "EARTH-MOD-01"
+      ],
+      "backupSystems": [
+        "MITEK-OMEGA-INFINITAS (MOI-01)",
+        "Moduł Ziemia"
+      ],
+      "actionSteps": [
+        "Ekranowanie elektromagnetyczne w punkcie Lagrange’a L1 przez Bastion Lucy_04 i ostrzeganie wyprzedzające z Lucy_05.",
+        "Przekierowanie rezerw mocy mikrofalowej i fotonicznej z eskadry Lucy_01..08 na krytyczne węzły podtrzymania życia.",
+        "Redukcja obciążenia obliczeniowego przez silnik Sigma Dark-Silicon i stabilizacja napięcia w mikrosieciach Ziemi."
+      ],
+      "rtoSeconds": 2,
+      "targetState": "DRILL_VERIFIED",
+      "activationCount": 0,
+      "lastActivatedAt": null,
+      "lastDrillAt": "2026-12-14T22:12:30.305Z"
+    },
+    {
+      "id": "PLAN_D_AI_NODE_CONTINUITY",
+      "code": "PLAN D",
+      "title": "Awaria Węzłów Obliczeniowych AI i Degradacja Mitek_1 (AEGIS-2 3-Tier)",
+      "triggerCondition": "Utrata głównego serwera AI, przeciążenie rdzenia obliczeniowego lub próba nieautoryzowanego przejęcia sterowania.",
+      "primaryExecutors": [
+        "AEGIS-2",
+        "Linux_Shadow_SI_VM",
+        "Mitek_1"
+      ],
+      "backupSystems": [
+        "Lucy_01",
+        "VM_Mitek_1_Mirror_RAID1",
+        "Mateusz_1"
+      ],
+      "actionSteps": [
+        "Uruchomienie jawnej 3-poziomowej procedury ciągłości Break-Glass: Tier 1 Mitek_1 -> Tier 2 Lucy_01 -> Tier 3 Linux_Shadow_SI_VM Air-Gap.",
+        "Błyskawiczne odtworzenie baz ASA/RR, Abarkus i Mateusz_1 z lustra RAID-1 [UU] 100% bez utraty ciągłości.",
+        "Blokada wszystkich nieautoryzowanych silników poza wyłącznym Omega 97 (A97-Omega-Relational-Resonance-V8)."
+      ],
+      "rtoSeconds": 0.25,
+      "targetState": "DRILL_VERIFIED",
+      "activationCount": 0,
+      "lastActivatedAt": null,
+      "lastDrillAt": "2026-12-14T22:12:30.305Z"
+    },
+    {
+      "id": "PLAN_E_ZERO_WAN_AIRGAP_ISOLATION",
+      "code": "PLAN E",
+      "title": "Kwarantanna Zero-WAN Air-Gap i Izolacja Kryptograficzna",
+      "triggerCondition": "Wykrycie aktywnego podsłuchu, spoofingu tożsamości operatora lub zewnętrznego zagrożenia kanału transmisji.",
+      "primaryExecutors": [
+        "Double-VPN Kill-Switch",
+        "Shadow Anti-Eavesdrop Shield",
+        "QVAULT-2.0"
+      ],
+      "backupSystems": [
+        "Hamachi Spherical Mesh 0D",
+        "Linux_Shadow_SI_VM"
+      ],
+      "actionSteps": [
+        "Wymuszenie polityki DROP ALL WAN przy zachowaniu szyfrowanego mostu wewnętrznego Double-VPN 25.240.0.0/16.",
+        "Natychmiastowa rotacja kluczy sesyjnych kanału oraz zapieczętowanie projektu podwójnym AEAD (AES-256-GCM + ChaCha20-Poly1305).",
+        "Przejście na autonomiczną komunikację sferyczną 0D Hamachi Mesh wewnątrz floty Mitek_1 + MOI-01 + Lucy_01..10000."
+      ],
+      "rtoSeconds": 0.15,
+      "targetState": "DRILL_VERIFIED",
+      "activationCount": 0,
+      "lastActivatedAt": null,
+      "lastDrillAt": "2026-12-14T22:12:30.305Z"
+    },
+    {
+      "id": "PLAN_F_ALL_BANDS_HYPERSPACE_SOS",
+      "code": "PLAN F",
+      "title": "Całkowite Odcięcie Łączności — Protokół ALL-BANDS Hiperprzestrzeni",
+      "triggerCondition": "Globalna utrata łączności RF/optycznej lub konieczność natychmiastowej mobilizacji wszystkich jednostek w Układzie Słonecznym.",
+      "primaryExecutors": [
+        "EARTH-MOD-01",
+        "Moduł Ziemia",
+        "Mitek_1",
+        "Lucy_10000"
+      ],
+      "backupSystems": [
+        "MITEK-OMEGA-INFINITAS (MOI-01)",
+        "Lucy_01..Lucy_08"
+      ],
+      "actionSteps": [
+        "Jednoczesne nadanie sygnału na 4 pasmach awaryjnych: 842.60 THz (Mitek_1), 912.80 THz (EARTH-MOD-01), 768.25 THz (Q-Mesh), 1024.00 THz (Tachyon SOS).",
+        "Automatyczne przejęcie routingu międzyplanetarnego przez Lucy_07 (Jowisz), Lucy_08 (Saturn) oraz flagowca rubieży Lucy_10000 (Pas Kuipera).",
+        "Zabezpieczenie pełnej synchronizacji dzienników operacyjnych w RAID-1 oraz repozytorium Project_linux_client po odzyskaniu kanału."
+      ],
+      "rtoSeconds": 0.3,
+      "targetState": "DRILL_VERIFIED",
+      "activationCount": 0,
+      "lastActivatedAt": null,
+      "lastDrillAt": "2026-12-14T22:12:30.305Z"
+    }
+  ],
+  "lastDeployedAt": "2026-12-14T22:12:30.305Z",
+  "lastSynchronizedAt": "2026-12-14T22:14:30.812Z",
+  "totalDrillsRun": 0,
+  "summary": "Tarcza OMEGA-SHIELD (DEFCON_1_OMEGA_SHIELD): 3 pierścienie obrony Ziemi i Układu Słonecznego aktywne (12 jednostek floty wraz z Krążownikiem MOI-01), monitorowanych 4 zagrożeń wrogich i 3 anomalii UAP, 6 planów awaryjnych A–F w pełnej gotowości."
+}
