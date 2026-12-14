@@ -1027,7 +1027,7 @@ export const FleetModulePanel: React.FC<FleetModulePanelProps> = ({
             </h2>
             <p className="text-xs font-mono text-slate-400">
               {defensePlan
-                ? `Gotowość: ${defensePlan.readinessLevel} · Pokrycie: ${defensePlan.readinessScorePct}% · Krążownik: ${defensePlan.commissionedCruisers.join(', ') || 'MOI-01'} · Węzły: ${defensePlan.activeFleetAssetsCount}`
+                ? `Gotowość: ${defensePlan.readinessLevel} · Pokrycie: ${defensePlan.readinessScorePct}% · Krążownik: ${defensePlan.commissionedCruisers.join(', ') || 'MOI-01'} · Węzły: ${defensePlan.activeFleetCount} · RAID-1: ${defensePlan.raid1MirrorVerified ? '100%' : 'SYNC'}`
                 : 'Zsynchronizuj plan obronny OMEGA-SHIELD oraz krążownik MITEK-OMEGA-INFINITAS (MOI-01) z subagentem Linux_Shadow_SI_VM.'}
             </p>
           </div>
@@ -1083,9 +1083,11 @@ export const FleetModulePanel: React.FC<FleetModulePanelProps> = ({
                 >
                   <div className="flex items-center justify-between gap-2 text-xs font-mono">
                     <span className="font-semibold text-amber-300">{ring.codeName}</span>
-                    <span className="text-emerald-300 tabular-nums">{ring.shieldIntegrityPct}%</span>
+                    <span className="text-emerald-300 tabular-nums">
+                      {ring.readinessPct}% · {ring.shieldStatus}
+                    </span>
                   </div>
-                  <div className="text-sm font-medium text-slate-100">{ring.name}</div>
+                  <div className="text-sm font-medium text-slate-100">{ring.orbitRangeLabel}</div>
                   <div className="text-[11px] font-mono text-slate-400 space-y-1">
                     <div>
                       Zakres: <span className="text-slate-200">{ring.radiusAuLabel}</span> · Dowódca:{' '}
@@ -1101,8 +1103,8 @@ export const FleetModulePanel: React.FC<FleetModulePanelProps> = ({
                       </span>
                     </div>
                     <div>
-                      Monitorowane cele: <span className="text-rose-300">{ring.monitoredContactIds.length}</span> ·{' '}
-                      <span className="text-slate-300">{ring.primaryMandate}</span>
+                      Monitorowane cele: <span className="text-rose-300">{ring.monitoredContacts.length}</span> ·{' '}
+                      <span className="text-slate-300">{ring.protocolSummary}</span>
                     </div>
                   </div>
                 </div>
@@ -1115,15 +1117,19 @@ export const FleetModulePanel: React.FC<FleetModulePanelProps> = ({
                   Plany Awaryjne Infrastruktury i Floty (Plan A–F)
                 </span>
                 <span className="text-slate-400 tabular-nums">
-                  Aktywny plan: {defensePlan.activeEmergencyPlanId ?? 'STANDBY'} · Ostatnia weryfikacja:{' '}
-                  {formatShortTime(defensePlan.lastDeployedAt)}
+                  Aktywne:{' '}
+                  {defensePlan.contingencyPlans
+                    .filter((p) => p.targetState === 'ACTIVE_ENGAGED')
+                    .map((p) => p.code)
+                    .join(', ') || 'STANDBY'}{' '}
+                  · Ostatnia synchronizacja: {formatShortTime(defensePlan.lastSynchronizedAt)}
                 </span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-                {defensePlan.emergencyPlans.map((plan) => {
-                  const isActive = plan.status === 'ACTIVE_ENGAGED';
-                  const isDrilled = plan.status === 'DRILL_VERIFIED';
+                {defensePlan.contingencyPlans.map((plan) => {
+                  const isActive = plan.targetState === 'ACTIVE_ENGAGED';
+                  const isDrilled = plan.targetState === 'DRILL_VERIFIED';
                   return (
                     <div
                       key={plan.id}
@@ -1138,7 +1144,7 @@ export const FleetModulePanel: React.FC<FleetModulePanelProps> = ({
                     >
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
-                          <span className="font-bold text-amber-300">PLAN {plan.code}</span>
+                          <span className="font-bold text-amber-300">{plan.code}</span>
                           <span
                             className={
                               isActive
@@ -1148,7 +1154,7 @@ export const FleetModulePanel: React.FC<FleetModulePanelProps> = ({
                                   : 'text-cyan-300'
                             }
                           >
-                            {plan.status} · RTO {plan.rtoSeconds}s
+                            {plan.targetState} · RTO {plan.rtoSeconds}s
                           </span>
                         </div>
                         <div className="text-xs font-semibold text-slate-100">{plan.title}</div>
@@ -1156,7 +1162,8 @@ export const FleetModulePanel: React.FC<FleetModulePanelProps> = ({
                           Wyzwalacz: <span className="text-slate-300">{plan.triggerCondition}</span>
                         </p>
                         <p className="text-[11px] font-mono text-slate-400">
-                          Wykonawcy: <span className="text-cyan-300">{plan.executors.join(', ')}</span>
+                          Wykonawcy:{' '}
+                          <span className="text-cyan-300">{plan.primaryExecutors.join(', ')}</span>
                         </p>
                       </div>
 
@@ -1171,7 +1178,7 @@ export const FleetModulePanel: React.FC<FleetModulePanelProps> = ({
                               setFeedback({
                                 kind: res.ok ? 'ok' : 'err',
                                 text: res.ok
-                                  ? `Przetestowano PLAN ${plan.code} (${plan.title}).`
+                                  ? `Przetestowano ${plan.code} (${plan.title}).`
                                   : res.error || 'Błąd testu planu awaryjnego.',
                               });
                             }}
@@ -1188,7 +1195,7 @@ export const FleetModulePanel: React.FC<FleetModulePanelProps> = ({
                               setFeedback({
                                 kind: res.ok ? 'ok' : 'err',
                                 text: res.ok
-                                  ? `Aktywowano PLAN ${plan.code} (${plan.title}).`
+                                  ? `Aktywowano ${plan.code} (${plan.title}).`
                                   : res.error || 'Błąd aktywacji planu awaryjnego.',
                               });
                             }}
@@ -1206,7 +1213,7 @@ export const FleetModulePanel: React.FC<FleetModulePanelProps> = ({
                                 setFeedback({
                                   kind: res.ok ? 'ok' : 'err',
                                   text: res.ok
-                                    ? `Przywrócono gotowość PLAN ${plan.code}.`
+                                    ? `Przywrócono gotowość ${plan.code}.`
                                     : res.error || 'Błąd zmiany statusu planu.',
                                 });
                               }}
