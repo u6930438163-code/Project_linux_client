@@ -3662,6 +3662,82 @@ export interface Mitek1AbarkusSystemState {
   serverHmacSeal?: string;
 }
 
+export type DefenseReadinessLevel =
+  | 'DEFCON_3_WATCH'
+  | 'DEFCON_2_ELEVATED'
+  | 'DEFCON_1_OMEGA_SHIELD';
+
+export type EmergencyPlanId =
+  | 'PLAN_A_CYBER_GRID_FAILOVER'
+  | 'PLAN_B_KINETIC_ORBITAL_INTERCEPT'
+  | 'PLAN_C_PLANETARY_POWER_BLACKOUT'
+  | 'PLAN_D_AI_NODE_CONTINUITY'
+  | 'PLAN_E_ZERO_WAN_AIRGAP_ISOLATION'
+  | 'PLAN_F_ALL_BANDS_HYPERSPACE_SOS';
+
+export interface DefenseSectorRing {
+  ringId: 'RING_1_EARTH_LEO_L1' | 'RING_2_INNER_SOLAR_MARS_BELT' | 'RING_3_OUTER_JUPITER_KUIPER';
+  codeName: string;
+  orbitRangeLabel: string;
+  radiusAuLabel: string;
+  readinessPct: number;
+  leadVesselCallsign: string;
+  assignedCallsigns: string[];
+  monitoredContacts: string[];
+  shieldStatus: 'OMEGA_LOCKED' | 'ACTIVE_PATROL' | 'STANDBY';
+  protocolSummary: string;
+}
+
+export interface DefenseThreatAssignment {
+  contactId: string;
+  callsign: string;
+  affiliation: 'hostile' | 'unknown';
+  threatLevel: 'CRITICAL' | 'HIGH' | 'ELEVATED';
+  sectorName: string;
+  orbitAu: number;
+  assignedInterceptorCallsigns: string[];
+  interceptVectorStatus: 'LOCKED_READY' | 'INTERCEPT_ACTIVE' | 'TRACKING_SILENT';
+  estimatedEtaMin: number;
+}
+
+export interface EmergencyContingencyPlan {
+  id: EmergencyPlanId;
+  code: 'PLAN A' | 'PLAN B' | 'PLAN C' | 'PLAN D' | 'PLAN E' | 'PLAN F';
+  title: string;
+  triggerCondition: string;
+  primaryExecutors: string[];
+  backupSystems: string[];
+  actionSteps: string[];
+  targetState: 'READY_STANDBY' | 'DRILL_VERIFIED' | 'ACTIVE_ENGAGED';
+  activationCount: number;
+  lastActivatedAt: string | null;
+  lastDrillAt: string | null;
+  rtoSeconds: number;
+}
+
+export interface EarthSolarDefensePlanState {
+  planId: 'OMEGA_SHIELD_EARTH_SOLAR_V1';
+  codename: 'OMEGA-SHIELD';
+  title: string;
+  commander: string;
+  readinessLevel: DefenseReadinessLevel;
+  readinessScorePct: number;
+  shieldIntegrityPct: number;
+  commissionedCruisers: string[];
+  activeFleetCount: number;
+  hostilesTracked: number;
+  anomaliesTracked: number;
+  raid1MirrorVerified: boolean;
+  qvaultSealed: boolean;
+  rings: DefenseSectorRing[];
+  threatAssignments: DefenseThreatAssignment[];
+  contingencyPlans: EmergencyContingencyPlan[];
+  lastDeployedAt: string;
+  lastSynchronizedAt: string;
+  totalDrillsRun: number;
+  summary: string;
+}
+
 export interface SystemMigrationRecord {
   fromSchemaVersion: number;
   toSchemaVersion: number;
@@ -3700,6 +3776,7 @@ export interface VmTransmissionState {
   doubleVpn: DoubleVpnPolicyState;
   localLockdown: LocalFleetLockdownState;
   fleet: FleetState;
+  defensePlan?: EarthSolarDefensePlanState;
   lucyNotifications: LucyInfraNotificationsState;
   hyperspace: HyperspaceChannelState;
   raidMirror: RaidMirrorState;
