@@ -38,6 +38,8 @@ const TRACKED_ROOT_FILES = [
   'index.html',
   'metadata.json',
   'package.json',
+  'package-lock.json',
+  'bun.lock',
   'server.ts',
   'tsconfig.json',
   'vite.config.ts',
@@ -265,7 +267,8 @@ export function collectTrackedWorkspaceFiles(workspaceRoot: string): {
     if (/\.remote-conflict-[a-f0-9]+/i.test(cleanRel)) return;
     const full = path.join(baseDir, cleanRel);
     try {
-      if (!fs.existsSync(full) || !fs.statSync(full).isFile()) return;
+      const safe = resolveSafeProjectPath(workspaceRoot, cleanRel);
+      if (!safe.ok || !fs.existsSync(full) || !fs.lstatSync(full).isFile()) return;
       const stat = fs.statSync(full);
       if (stat.size > 1200 * 1024) return;
       const content = fs.readFileSync(full, 'utf8');
@@ -799,25 +802,31 @@ async function pullRemoteTreeWithConflictMerge(params: {
     { method: 'GET', headers }
   );
   if (!treeRes.ok) {
-    return { pulledFiles, conflictFiles, remoteBlobShaByPath };
+    throw new Error(`Nie można odczytać zdalnego drzewa Git (HTTP ${treeRes.status}).`);
   }
   const treeData = (await treeRes.json()) as {
-    tree?: Array<{ path?: string; type?: string; sha?: string; size?: number }>;
+    truncated?: boolean;
+    tree?: Array<{ path?: string; type?: string; sha?: string; size?: number; mode?: string }>;
   };
   const snapshot = collectTrackedWorkspaceFiles(workspaceRoot);
   const localByPath = new Map(snapshot.files.map((f) => [f.relativePath, f]));
-  const treeItems = Array.isArray(treeData.tree) ? treeData.tree : [];
+  if (treeData.truncated || !Array.isArray(treeData.tree)) {
+    throw new Error('Zdalne drzewo Git jest niekompletne. Synchronizacja przerwana.');
+  }
+  const treeItems = treeData.tree;
 
   for (const item of treeItems) {
     if (item.type !== 'blob' || !item.path || !item.sha) continue;
     remoteBlobShaByPath.set(item.path, item.sha);
-    if ((item.size ?? 0) > 900 * 1024) continue;
+    if ((item.size ?? 0) > 1200 * 1024 || item.mode === '120000') continue;
+    const itemPath = item.path;
+    const isTrackedText = TRACKED_ROOT_FILES.includes(itemPath) || TRACKED_DATA_FILES.includes(itemPath) ||
+      (TRACKED_DIRECTORIES.some((dir) => itemPath.startsWith(`${dir}/`)) &&
+        TEXT_EXTENSIONS.has(path.posix.extname(itemPath).toLowerCase() || path.posix.basename(itemPath)));
+    if (!isTrackedText) continue;
     const safe = resolveSafeProjectPath(workspaceRoot, item.path);
     if (!safe.ok) continue;
     if (
-      safe.relativePath === 'package.json' ||
-      safe.relativePath === 'package-lock.json' ||
-      safe.relativePath === 'bun.lock' ||
       isForbiddenSensitivePath(safe.relativePath) ||
       safe.relativePath.startsWith(`${DEFAULT_MIRROR_DIRECTORY}/`) ||
       /\.remote-conflict-[a-f0-9]+/i.test(safe.relativePath)
@@ -845,17 +854,17 @@ async function pullRemoteTreeWithConflictMerge(params: {
         continue;
       }
     } else if (existingLocal && !prevBlobs) {
-      // Initial bind: keep local primary file intact, preserve differing remote copy only if non-empty
-      continue;
+      // Without a common baseline, never silently overwrite either version.
+      writeAsConflictBackup = true;
     }
 
     const blobRes = await fetchFn(
       `${repoUrl}/git/blobs/${encodeURIComponent(item.sha)}`,
       { method: 'GET', headers }
     );
-    if (!blobRes.ok) continue;
+    if (!blobRes.ok) throw new Error(`Nie można pobrać bloba ${safe.relativePath} (HTTP ${blobRes.status}).`);
     const blobData = (await blobRes.json()) as { content?: string; encoding?: string };
-    if (typeof blobData.content !== 'string') continue;
+    if (typeof blobData.content !== 'string') throw new Error(`Brak treści bloba ${safe.relativePath}.`);
 
     const decoded =
       blobData.encoding === 'base64'
@@ -871,6 +880,8 @@ async function pullRemoteTreeWithConflictMerge(params: {
         fs.mkdirSync(path.dirname(backupSafe.fullPath), { recursive: true });
         fs.writeFileSync(backupSafe.fullPath, decoded, 'utf8');
         conflictFiles += 1;
+      } else {
+        throw new Error(`Nie można zachować kopii konfliktu ${safe.relativePath}.`);
       }
       continue;
     }
@@ -895,6 +906,14 @@ async function createGithubTreeAndCommit(params: {
 }): Promise<string> {
   const { repoUrl, headers, fetchFn, remoteHeadSha, changedFiles, commitMsg } = params;
   let createdTreeSha: string | null = null;
+  let baseTreeSha: string | null = null;
+  if (remoteHeadSha) {
+    const headRes = await fetchFn(`${repoUrl}/git/commits/${encodeURIComponent(remoteHeadSha)}`, { method: 'GET', headers });
+    if (!headRes.ok) throw new Error(`Nie można odczytać commita bazowego (HTTP ${headRes.status}).`);
+    const headData = (await headRes.json()) as { tree?: { sha?: string } };
+    baseTreeSha = headData.tree?.sha ?? null;
+    if (!baseTreeSha) throw new Error('Brak SHA drzewa commita bazowego.');
+  }
 
   if (
     changedFiles.length <= 35 &&
@@ -904,7 +923,7 @@ async function createGithubTreeAndCommit(params: {
       method: 'POST',
       headers,
       body: JSON.stringify({
-        ...(remoteHeadSha ? { base_tree: remoteHeadSha } : {}),
+        ...(baseTreeSha ? { base_tree: baseTreeSha } : {}),
         tree: changedFiles.map((file) => ({
           path: file.relativePath,
           mode: '100644' as const,
@@ -966,7 +985,7 @@ async function createGithubTreeAndCommit(params: {
       method: 'POST',
       headers,
       body: JSON.stringify({
-        ...(remoteHeadSha ? { base_tree: remoteHeadSha } : {}),
+        ...(baseTreeSha ? { base_tree: baseTreeSha } : {}),
         tree: blobEntries,
       }),
     });
@@ -1251,6 +1270,9 @@ export async function syncGithubProjectLinuxClientBidirectional(
         remoteBlobShaByPath = pullRes.remoteBlobShaByPath;
       }
 
+      if (conflictFiles > 0) {
+        throw new Error(`Wykryto ${conflictFiles} konfliktów. Zachowano kopie zdalne; push przerwany do czasu scalenia.`);
+      }
       let snapshotAfterPull = collectTrackedWorkspaceFiles(workspaceRoot);
       const buildChangedFilesList = (
         snap: ReturnType<typeof collectTrackedWorkspaceFiles>,
@@ -1330,7 +1352,8 @@ export async function syncGithubProjectLinuxClientBidirectional(
           if (updateRefRes.ok) {
             // Confirm remote branch HEAD SHA after push
             const verifiedSha = await fetchRemoteHeadSha(targetBranch);
-            const resolvedSha = verifiedSha || newCommitSha;
+            if (!verifiedSha) throw new Error('Push wysłany, ale nie można potwierdzić zdalnego HEAD.');
+            const resolvedSha = verifiedSha;
             if (verifiedSha && verifiedSha !== newCommitSha) {
               throw new Error(
                 `Weryfikacja zdalnego SHA po push nie powiodła się (oczekiwano ${newCommitSha.slice(0, 7)}, wykryto ${verifiedSha.slice(0, 7)}).`
@@ -1362,6 +1385,7 @@ export async function syncGithubProjectLinuxClientBidirectional(
             });
             pulledFiles += mergePull.pulledFiles;
             conflictFiles += mergePull.conflictFiles;
+            if (conflictFiles > 0) throw new Error(`Wykryto ${conflictFiles} konfliktów. Zachowano kopie zdalne; push przerwany do czasu scalenia.`);
             currentRemoteHead = latestSha;
             currentRemoteMap = mergePull.remoteBlobShaByPath;
             snapshotAfterPull = collectTrackedWorkspaceFiles(workspaceRoot);
@@ -1388,7 +1412,8 @@ export async function syncGithubProjectLinuxClientBidirectional(
           throw new Error('Nie udało się sfinalizować bezkolizyjnego push na gałąź main.');
         }
       } else if (remoteHeadSha) {
-        confirmedRemoteSha = (await fetchRemoteHeadSha(targetBranch)) || remoteHeadSha;
+        confirmedRemoteSha = await fetchRemoteHeadSha(targetBranch);
+        if (confirmedRemoteSha !== remoteHeadSha) throw new Error('Zdalny HEAD zmienił się lub nie można go potwierdzić. Ponów synchronizację.');
       }
 
       writeLastSyncedBlobsManifest(workspaceRoot, {

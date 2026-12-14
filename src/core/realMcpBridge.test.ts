@@ -7,6 +7,7 @@ import {
   getActiveMcpSessionSnapshot,
   listRealMcpTools,
   MCP_PROTOCOL_VERSION,
+  parseMcpResponsePayload,
 } from './realMcpBridge.ts';
 
 test('realMcpBridge executes full MCP lifecycle (initialize, notifications/initialized, tools/list, SSE tools/call) and closes cleanly', async () => {
@@ -202,4 +203,9 @@ test('realMcpBridge propagates result.isError=true and fails honestly when endpo
   assert.equal(timedOut.ok, false);
   assert.equal(timedOut.configured, true);
   assert.ok(timedOut.error?.includes('Przekroczono limit czasu'));
+});
+
+test('MCP rejects responses with unrelated request IDs', async () => {
+  await assert.rejects(parseMcpResponsePayload(new Response(JSON.stringify({ jsonrpc: '2.0', id: 'other', result: {} })), 'expected'), /identyfikator/);
+  await assert.rejects(parseMcpResponsePayload(new Response('data: {"jsonrpc":"2.0","id":"other","result":{}}\n\n', { headers: { 'Content-Type': 'text/event-stream' } }), 'expected'), /oczekiwanym ID/);
 });

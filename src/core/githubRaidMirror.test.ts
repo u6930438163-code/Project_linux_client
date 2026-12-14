@@ -142,6 +142,9 @@ test('syncGithubProjectLinuxClientBidirectional pulls, pushes with force:false, 
       if (url === 'https://api.github.com/repos/u6930438163-code/Project_linux_client/git/ref/heads/main') {
         return new Response(JSON.stringify({ object: { sha: currentRemoteSha } }), { status: 200 });
       }
+      if (url.endsWith('/git/commits/remotehash001') && (!init?.method || init.method === 'GET')) {
+        return new Response(JSON.stringify({ tree: { sha: 'base-tree-001' } }), { status: 200 });
+      }
       if (url.includes('/git/trees/remotehash001?recursive=1')) {
         return new Response(
           JSON.stringify({
@@ -188,7 +191,7 @@ test('syncGithubProjectLinuxClientBidirectional pulls, pushes with force:false, 
     assert.equal(res.pulledFiles, 1);
     assert.ok(res.pushedFiles >= 2);
     assert.equal(res.confirmedRemoteSha, 'newcommitsha003');
-    assert.equal(patchBodySent?.force, false);
+    assert.equal((patchBodySent as { force?: boolean } | null)?.force, false);
     assert.equal(res.state.githubSync.owner, 'u6930438163-code');
     assert.equal(res.state.githubSync.repoName, 'Project_linux_client');
     assert.equal(res.state.githubSync.syncMode, 'bidirectional');
@@ -235,6 +238,9 @@ test('checkAutomaticGithubSyncNeeded ignores timestamp-only changes and conflict
       }
       if (url === 'https://api.github.com/repos/u6930438163-code/Project_linux_client/git/ref/heads/main') {
         return new Response(JSON.stringify({ object: { sha: remoteHead } }), { status: 200 });
+      }
+      if (url.endsWith('/git/commits/head-v1') && (!init?.method || init.method === 'GET')) {
+        return new Response(JSON.stringify({ tree: { sha: 'base-tree-v1' } }), { status: 200 });
       }
       if (url.includes(`/git/trees/head-v1?recursive=1`)) {
         return new Response(
@@ -329,10 +335,10 @@ test('checkAutomaticGithubSyncNeeded ignores timestamp-only changes and conflict
         fetchImpl: mockFetch,
         nowIso: '2026-12-14T18:53:00.000Z',
       });
-      assert.equal(merged.ok, true);
-      assert.equal(patchAttempts, 2);
-      assert.ok(merged.conflictFiles >= 1);
-      assert.equal(merged.confirmedRemoteSha, 'commit-merged-v3');
+      assert.equal(merged.ok, false);
+      assert.equal(patchAttempts, 1);
+      assert.match(merged.error ?? '', /konflikt/);
+      assert.equal(merged.confirmedRemoteSha, null);
       assert.ok(fs.existsSync(path.join(tmpRoot, 'src', 'shared.remote-conflict-head-v2.ts')));
       assert.equal(
         fs.readFileSync(path.join(tmpRoot, 'src', 'shared.ts'), 'utf8'),

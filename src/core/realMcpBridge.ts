@@ -168,6 +168,7 @@ export async function parseMcpResponsePayload(
     if (expectedRequestId) {
       const matched = parsedFrames.find((f) => String(f.id ?? '') === expectedRequestId);
       if (matched) return matched;
+      throw new Error('Brak odpowiedzi MCP o oczekiwanym ID żądania.');
     }
     const withResultOrError = [...parsedFrames]
       .reverse()
@@ -179,6 +180,9 @@ export async function parseMcpResponsePayload(
     const parsed = JSON.parse(rawBody) as JsonRpcResponseEnvelope;
     if (!parsed || typeof parsed !== 'object') {
       throw new Error('Odpowiedź MCP nie jest obiektem JSON-RPC.');
+    }
+    if (expectedRequestId && String(parsed.id ?? '') !== expectedRequestId) {
+      throw new Error('Niezgodny identyfikator odpowiedzi MCP.');
     }
     return parsed;
   } catch (err) {
@@ -214,6 +218,7 @@ async function fetchWithTimeout(
     return await fetchFn(url, {
       ...init,
       signal: controller.signal,
+      redirect: 'error',
     });
   } finally {
     clearTimeout(timer);
@@ -499,6 +504,9 @@ async function executeMcpRpcWithSessionRecovery<TRes>(params: {
     session.lastUsedAtMs = Date.now();
 
     const payload = await parseMcpResponsePayload(res, rpcId);
+    if (!payload.error && (payload.result === undefined || payload.result === null)) {
+      throw new Error('Nieprawidłowa odpowiedź MCP: brak result.');
+    }
     if (payload.error) {
       const isSessionRpcError =
         attempt === 1 &&
