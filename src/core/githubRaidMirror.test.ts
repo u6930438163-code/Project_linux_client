@@ -401,3 +401,103 @@ test('syncRaid1MirrorToMitek1OnDisk and verifyRaid1MirrorIntegrityOnDisk write a
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
 });
+
+test('syncGithubProjectLinuxClientBidirectional skips false .remote-conflict backups for timestamp-only runtime manifests', async () => {
+  const {
+    computeGitBlobSha1,
+    syncGithubProjectLinuxClientBidirectional,
+  } = await import('./githubRaidMirrorServer.ts');
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'gh-canonical-pull-'));
+  try {
+    fs.mkdirSync(path.join(tmpRoot, 'linux_shadow_si_vm'), { recursive: true });
+    const localManifest = JSON.stringify(
+      {
+        vmName: 'Linux_Shadow_SI_VM',
+        updatedAt: '2026-12-14T19:00:00.000Z',
+        syncRevision: 100,
+        status: 'ACTIVE',
+      },
+      null,
+      2
+    );
+    const remoteManifest = JSON.stringify(
+      {
+        vmName: 'Linux_Shadow_SI_VM',
+        updatedAt: '2026-12-14T19:45:00.000Z',
+        syncRevision: 105,
+        status: 'ACTIVE',
+      },
+      null,
+      2
+    );
+    fs.writeFileSync(path.join(tmpRoot, 'linux_shadow_si_vm', 'vm-manifest.json'), localManifest, 'utf8');
+    const remoteManifestSha = computeGitBlobSha1(remoteManifest);
+
+    let pushedTree = false;
+    const mockFetch: typeof fetch = async (input, init) => {
+      const url = String(input);
+      if (url === 'https://api.github.com/user') {
+        return new Response(JSON.stringify({ login: 'u6930438163-code' }), { status: 200 });
+      }
+      if (url === 'https://api.github.com/repos/u6930438163-code/Project_linux_client') {
+        return new Response(JSON.stringify({ default_branch: 'main' }), { status: 200 });
+      }
+      if (url === 'https://api.github.com/repos/u6930438163-code/Project_linux_client/git/ref/heads/main') {
+        return new Response(JSON.stringify({ object: { sha: 'head-canon-1' } }), { status: 200 });
+      }
+      if (url.includes('/git/trees/head-canon-1?recursive=1')) {
+        return new Response(
+          JSON.stringify({
+            tree: [
+              {
+                path: 'linux_shadow_si_vm/vm-manifest.json',
+                type: 'blob',
+                sha: remoteManifestSha,
+                size: remoteManifest.length,
+              },
+            ],
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.endsWith(`/git/blobs/${remoteManifestSha}`)) {
+        return new Response(
+          JSON.stringify({
+            content: Buffer.from(remoteManifest, 'utf8').toString('base64'),
+            encoding: 'base64',
+          }),
+          { status: 200 }
+        );
+      }
+      if (url.endsWith('/git/trees') && init?.method === 'POST') {
+        pushedTree = true;
+        return new Response(JSON.stringify({ sha: 'tree-canon-2' }), { status: 201 });
+      }
+      if (url.endsWith('/git/commits') && init?.method === 'POST') {
+        return new Response(JSON.stringify({ sha: 'commit-canon-2' }), { status: 201 });
+      }
+      if (url.endsWith('/git/refs/heads/main') && init?.method === 'PATCH') {
+        return new Response(JSON.stringify({ object: { sha: 'commit-canon-2' } }), { status: 200 });
+      }
+      return new Response('Not found', { status: 404 });
+    };
+
+    const base = createInitialVmState('2026-12-14T19:00:00.000Z');
+    const res = await syncGithubProjectLinuxClientBidirectional(base, {
+      workspaceRoot: tmpRoot,
+      tokenOverride: 'ghp_test_mock_token',
+      fetchImpl: mockFetch,
+      nowIso: '2026-12-14T19:50:00.000Z',
+    });
+    assert.equal(res.ok, true);
+    assert.equal(res.conflictFiles, 0);
+    const filesInVmDir = fs.readdirSync(path.join(tmpRoot, 'linux_shadow_si_vm'));
+    assert.equal(
+      filesInVmDir.some((f) => f.includes('.remote-conflict-')),
+      false
+    );
+    assert.equal(pushedTree, false);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});

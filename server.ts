@@ -60,6 +60,7 @@ import {
   applyGithubConfigPatch,
   createInitialGithubSyncState,
   createInitialRaidMirrorState,
+  DEFAULT_GITHUB_BRANCH,
   DEFAULT_GITHUB_OWNER,
   DEFAULT_GITHUB_REPO_NAME,
   normalizeGithubOwner,
@@ -327,6 +328,7 @@ import {
   executeRootOrchestrationDirective,
   isNaturalLanguageRootDirective,
   processNikolaChatMessage,
+  purgeChatAndSystemBuffers,
   reprocessPendingRootMessages,
   type SubagentDirectCommandExecutor,
 } from './src/core/nikolaChat.ts';
@@ -1148,6 +1150,10 @@ async function executeServerSubagentDirectCommand({
     modelUsed,
     toolCalls: direct.toolCalls,
     updatedState: direct.updatedState,
+    didClearChat: direct.didClearChat,
+    needsSpontaneousClear: direct.needsSpontaneousClear,
+    needsGithubSync: direct.needsGithubSync,
+    clearSummary: direct.clearSummary,
   };
 }
 
@@ -1237,6 +1243,10 @@ const serverSubagentFallbackExecutor: SubagentDirectCommandExecutor = async ({
     modelUsed,
     toolCalls: fb.toolCalls,
     updatedState: fb.updatedState,
+    didClearChat: fb.didClearChat,
+    needsSpontaneousClear: fb.needsSpontaneousClear,
+    needsGithubSync: fb.needsGithubSync,
+    clearSummary: fb.clearSummary,
   };
 };
 
@@ -3842,6 +3852,32 @@ async function startServer(): Promise<void> {
     .update(Buffer.concat([VAULT_MASTER_SECRET, Buffer.from(':mitek1-hw-bridge-v1', 'utf8')]))
     .digest('hex');
 
+  let scheduleLiveGithubAutoSync: (reason: string, delayMs?: number) => void = () => {};
+  let runAutonomousGithubProjectLinuxClientSyncRef: (
+    triggerLabel: string,
+    forceImmediate?: boolean
+  ) => Promise<{
+    ok: boolean;
+    executed: boolean;
+    pulledFiles: number;
+    pushedFiles: number;
+    conflictFiles: number;
+    confirmedRemoteSha?: string;
+    headSha?: string;
+    error?: string;
+    logMessage?: string;
+  }> = async () => ({
+    ok: false,
+    executed: false,
+    pulledFiles: 0,
+    pushedFiles: 0,
+    conflictFiles: 0,
+    error: 'Synchronizacja GitHub jest w trakcie inicjalizacji.',
+  });
+  let clearSpontaneousChatOnServerRef: (nowIso?: string) => { removedCount: number } = () => ({
+    removedCount: 0,
+  });
+
   const syncSecurityTelemetryMetrics = () => {
     const snap = securityTracker.antiEavesdropShield.getStatusSnapshot();
     securityTracker.metrics.activeOperatorSessions = snap.activeSessionsCount;
@@ -4200,18 +4236,32 @@ async function startServer(): Promise<void> {
     const autoRootSync = await synchronizeSystemWithAutoRoot(vmState, reason, nowIso);
     const ghSynced = await syncGithubProjectLinuxClientBidirectional(autoRootSync.state, {
       workspaceRoot: process.cwd(),
-      direction: autoRootSync.state.githubSync.syncMode,
+      direction: 'bidirectional',
       commitMessage: `[System Sync #${autoRootSync.state.syncRevision}] ${reason}`,
     });
+    let nextSyncedState = ghSynced.state;
+    if (ghSynced.pulledFiles > 0) {
+      const pullNow = new Date().toISOString();
+      writeLocalVmManifest(readRealHostTelemetry(), nextSyncedState.kernelRoot?.unlocked !== false);
+      nextSyncedState = syncDeployedManifestsFromDisk(
+        synchronizeSystemState(
+          nextSyncedState,
+          `Wdrożenie na żywo zmian pobranych z ${DEFAULT_GITHUB_OWNER}/${DEFAULT_GITHUB_REPO_NAME} (${ghSynced.pulledFiles} plików)`,
+          pullNow
+        ),
+        pullNow
+      );
+      persistAuxiliaryInfrastructureBundles(nextSyncedState);
+    }
     vmState = {
-      ...ghSynced.state,
+      ...nextSyncedState,
       eventLog: [
         makeLogEntry(
           ghSynced.ok ? 'info' : 'warn',
           'sync',
           `${ghSynced.logMessage} · Przetworzono polecenia /root: ${autoRootSync.processedRootCount}.`
         ),
-        ...ghSynced.state.eventLog,
+        ...nextSyncedState.eventLog,
       ].slice(0, 100),
     };
     schedulePersist();
@@ -4298,15 +4348,33 @@ async function startServer(): Promise<void> {
       direction,
       commitMessage,
     });
+    let syncedState = result.state;
+    if (result.pulledFiles > 0) {
+      const pullNow = new Date().toISOString();
+      writeLocalVmManifest(readRealHostTelemetry(), syncedState.kernelRoot?.unlocked !== false);
+      syncedState = syncDeployedManifestsFromDisk(
+        synchronizeSystemState(
+          syncedState,
+          `Wdrożenie na żywo zmian pobranych z GitHub (${result.pulledFiles} plików)`,
+          pullNow
+        ),
+        pullNow
+      );
+      persistAuxiliaryInfrastructureBundles(syncedState);
+    }
     vmState = {
-      ...result.state,
+      ...syncedState,
       eventLog: [
         makeLogEntry(result.ok ? 'info' : 'error', 'sync', result.logMessage),
-        ...result.state.eventLog,
+        ...syncedState.eventLog,
       ].slice(0, 100),
     };
     schedulePersist();
-    broadcastWs({ type: 'vm:state', state: vmState });
+    broadcastWs({
+      type: result.pulledFiles > 0 ? 'system:sync' : 'vm:state',
+      state: vmState,
+      ...(result.pulledFiles > 0 ? { reason: result.logMessage } : {}),
+    });
     if (!result.ok) {
       res.status(502).json({
         ok: false,
@@ -4354,9 +4422,27 @@ async function startServer(): Promise<void> {
       direction: 'bidirectional',
       commitMessage: `[GitHub Webhook] Synchronizacja obustronna po zdarzeniu push z repozytorium ${DEFAULT_GITHUB_REPO_NAME}`,
     });
-    vmState = result.state;
+    let nextWebhookState = result.state;
+    if (result.pulledFiles > 0) {
+      const pullNow = new Date().toISOString();
+      writeLocalVmManifest(readRealHostTelemetry(), nextWebhookState.kernelRoot?.unlocked !== false);
+      nextWebhookState = syncDeployedManifestsFromDisk(
+        synchronizeSystemState(
+          nextWebhookState,
+          `Webhook GitHub: wdrożono na żywo ${result.pulledFiles} pobranych plików`,
+          pullNow
+        ),
+        pullNow
+      );
+      persistAuxiliaryInfrastructureBundles(nextWebhookState);
+    }
+    vmState = nextWebhookState;
     schedulePersist();
-    broadcastWs({ type: 'vm:state', state: vmState });
+    broadcastWs({
+      type: result.pulledFiles > 0 ? 'system:sync' : 'vm:state',
+      state: vmState,
+      ...(result.pulledFiles > 0 ? { reason: result.logMessage } : {}),
+    });
     res.json({ ok: result.ok, message: result.logMessage, state: vmState });
   });
 
@@ -5567,14 +5653,34 @@ async function startServer(): Promise<void> {
     let liveSynced = false;
     let liveSyncSummary: string | null = null;
     let finalReplyMessage = result.replyMessage;
+    let clearHappened = Boolean(result.didClearChat);
+
+    if (result.needsSpontaneousClear || result.didClearChat) {
+      const spontCleared = clearSpontaneousChatOnServerRef(new Date().toISOString());
+      if (spontCleared.removedCount > 0 && !finalReplyMessage.content.includes('czatu spontanicznego')) {
+        const spontLine = `\n- **Czat spontaniczny (${SPONTANEOUS_CHAT_STORAGE_PATH}):** usunięto **${spontCleared.removedCount}** wiadomości i zresetowano bufor podpowiedzi.`;
+        finalReplyMessage = {
+          ...finalReplyMessage,
+          content: `${finalReplyMessage.content}${spontLine}`,
+        };
+        vmState = {
+          ...vmState,
+          chatMessages: vmState.chatMessages.map((m) =>
+            m.id === finalReplyMessage.id ? finalReplyMessage : m
+          ),
+        };
+      }
+      clearHappened = true;
+    }
 
     const liveDeployment = applyChatLiveSystemDeployment(vmState, {
       userText: typeof payload.text === 'string' ? payload.text : '',
-      replyText: result.replyMessage.content,
+      replyText: finalReplyMessage.content,
       hadDirectSubagentOrRootChange: Boolean(
         result.needsVaultEncrypt ||
           result.replyMessage.subagentMeta ||
-          payload.runAsRoot
+          payload.runAsRoot ||
+          clearHappened
       ),
       nowIso: new Date().toISOString(),
     });
@@ -5630,10 +5736,38 @@ async function startServer(): Promise<void> {
       };
     }
 
-    if (liveSynced || result.needsVaultEncrypt) {
+    let executedImmediateGithubSync = false;
+    if (liveDeployment.githubSyncRequested || result.needsGithubSync) {
+      const ghRes = await runAutonomousGithubProjectLinuxClientSyncRef(
+        'Polecenie z czatu na żywo',
+        true
+      );
+      executedImmediateGithubSync = true;
+      liveSynced = true;
+      const ghLine = ghRes.ok
+        ? `✓ **GitHub Pull⇄Push (${DEFAULT_GITHUB_OWNER}/${DEFAULT_GITHUB_REPO_NAME}@${DEFAULT_GITHUB_BRANCH}):** pobrano **${ghRes.pulledFiles}**, wypchnięto **${ghRes.pushedFiles}**, konflikty **${ghRes.conflictFiles}**, potwierdzone zdalne HEAD SHA: \`${ghRes.confirmedRemoteSha ?? ghRes.headSha ?? 'brak'}\` (auto-sync co 60s + na żywo AKTYWNY).`
+        : `⚠️ **GitHub Sync (${DEFAULT_GITHUB_OWNER}/${DEFAULT_GITHUB_REPO_NAME}@${DEFAULT_GITHUB_BRANCH}):** ${ghRes.error ?? ghRes.logMessage ?? 'Synchronizacja zdalna oczekująca/nieudana'} (auto-sync lokalny i ponowienie w tle aktywne).`;
+      if (!finalReplyMessage.content.includes('potwierdzone zdalne HEAD SHA')) {
+        finalReplyMessage = {
+          ...finalReplyMessage,
+          content: `${finalReplyMessage.content}\n\n${ghLine}`,
+        };
+        vmState = {
+          ...vmState,
+          chatMessages: vmState.chatMessages.map((m) =>
+            m.id === finalReplyMessage.id ? finalReplyMessage : m
+          ),
+        };
+      }
+    }
+
+    if (liveSynced || clearHappened || result.needsVaultEncrypt) {
       persistAuxiliaryInfrastructureBundles(vmState);
     }
     schedulePersist();
+    if (!executedImmediateGithubSync && (liveSynced || clearHappened || result.needsVaultEncrypt)) {
+      scheduleLiveGithubAutoSync('Zmiana wdrożona przez czat', 2500);
+    }
     // User is actively chatting in the main chat: mark autonomous unread as read and avoid immediate overlap
     if (spontaneousChat.unreadCount > 0) {
       spontaneousChat = markAllSpontaneousRead(spontaneousChat);
@@ -5647,11 +5781,13 @@ async function startServer(): Promise<void> {
       };
     }
     persistSpontaneousChat();
-    if (liveSynced) {
+    if (liveSynced || clearHappened) {
       broadcastWs({
         type: 'system:sync',
         state: vmState,
-        reason: liveSyncSummary ?? 'Automatyczna synchronizacja zmian z czatu',
+        reason:
+          liveSyncSummary ??
+          (clearHappened ? 'Wyczyszczono historię czatu i bufor systemu' : 'Automatyczna synchronizacja zmian z czatu'),
       });
     } else {
       broadcastWs({
@@ -5668,7 +5804,7 @@ async function startServer(): Promise<void> {
     broadcastSpontaneousState();
     res.json({
       ok: true,
-      ...(liveSynced ? { state: vmState } : { chatMessages: vmState.chatMessages }),
+      ...(liveSynced || clearHappened ? { state: vmState } : { chatMessages: vmState.chatMessages }),
       reply: finalReplyMessage,
       liveSynced,
       liveSyncSummary,
@@ -6200,8 +6336,11 @@ async function startServer(): Promise<void> {
     const nowIso = new Date().toISOString();
     let execution: SubagentCommandExecutionRecord | null = null;
     let nextState = vmState;
+    let subagentClearedChat = false;
+    let subagentNeedsSpontaneousClear = false;
+    let subagentNeedsGithubSync = false;
 
-    const finalizeAndRespond = () => {
+    const finalizeAndRespond = async () => {
       if (!execution) {
         res.status(500).json({ ok: false, error: `Brak wyniku wykonania ${agentDisplayName}.` });
         return;
@@ -6209,6 +6348,31 @@ async function startServer(): Promise<void> {
       if (nextState !== vmState) {
         vmState = nextState;
         persistEarthModuleManifestOnDisk(vmState, nowIso);
+      }
+      if (subagentClearedChat || subagentNeedsSpontaneousClear) {
+        const spontCleared = clearSpontaneousChatOnServerRef(nowIso);
+        if (spontCleared.removedCount > 0 && execution.output) {
+          execution = {
+            ...execution,
+            output: `${execution.output}\n- **Czat spontaniczny (${SPONTANEOUS_CHAT_STORAGE_PATH}):** usunięto **${spontCleared.removedCount}** wiadomości i zresetowano bufor.`,
+          };
+        }
+      }
+      let ranImmediateGithub = false;
+      if (subagentNeedsGithubSync) {
+        const ghRes = await runAutonomousGithubProjectLinuxClientSyncRef(
+          `Subagent ${agentDisplayName}`,
+          true
+        );
+        ranImmediateGithub = true;
+        const ghSummary = ghRes.ok
+          ? `\n\n✓ **GitHub Pull⇄Push (${DEFAULT_GITHUB_OWNER}/${DEFAULT_GITHUB_REPO_NAME}@${DEFAULT_GITHUB_BRANCH}):** pobrano **${ghRes.pulledFiles}**, wypchnięto **${ghRes.pushedFiles}**, konflikty **${ghRes.conflictFiles}**, potwierdzone zdalne SHA: \`${ghRes.confirmedRemoteSha ?? ghRes.headSha ?? 'brak'}\`.`
+          : `\n\n⚠️ **GitHub Sync:** ${ghRes.error ?? ghRes.logMessage ?? 'Synchronizacja oczekująca/nieudana'}.`;
+        execution = {
+          ...execution,
+          status: ghRes.ok ? execution.status : 'error',
+          output: `${execution.output}${ghSummary}`,
+        };
       }
       if (postToChat) {
         if (isLinuxVm) {
@@ -6315,7 +6479,16 @@ async function startServer(): Promise<void> {
         }
       }
       schedulePersist();
-      broadcastWs({ type: 'vm:state', state: vmState });
+      if (!ranImmediateGithub) {
+        scheduleLiveGithubAutoSync(`Wykonanie polecenia subagenta ${agentDisplayName}`, 2500);
+      }
+      broadcastWs({
+        type: subagentClearedChat || subagentNeedsGithubSync ? 'system:sync' : 'vm:state',
+        state: vmState,
+        ...(subagentClearedChat || subagentNeedsGithubSync
+          ? { reason: `Subagent ${agentDisplayName}: ${effectiveCommand.slice(0, 72)}` }
+          : {}),
+      });
       res.json({
         ok: execution.status === 'ok',
         ...(execution.status === 'error' ? { error: execution.output } : {}),
@@ -6473,6 +6646,9 @@ async function startServer(): Promise<void> {
       const direct = await runNikolaSubagentDirectCommand(effectiveCommand, toolCtx);
       if (direct.matched) {
         nextState = direct.updatedState;
+        subagentClearedChat = Boolean(direct.didClearChat);
+        subagentNeedsSpontaneousClear = Boolean(direct.needsSpontaneousClear);
+        subagentNeedsGithubSync = Boolean(direct.needsGithubSync);
         const directReport = buildDetailedCommandExecutionReport({
           command: effectiveCommand,
           processed: direct.ok,
@@ -6510,7 +6686,7 @@ async function startServer(): Promise<void> {
           toolCalls: direct.toolCalls,
           executionReport: directReport,
         };
-        finalizeAndRespond();
+        await finalizeAndRespond();
         return;
       }
 
@@ -6581,6 +6757,9 @@ async function startServer(): Promise<void> {
     const fb = await resolveSubagentIntentFallback(effectiveCommand, toolCtx);
     if (fb.matched) {
       nextState = fb.updatedState;
+      subagentClearedChat = Boolean(fb.didClearChat);
+      subagentNeedsSpontaneousClear = Boolean(fb.needsSpontaneousClear);
+      subagentNeedsGithubSync = Boolean(fb.needsGithubSync);
       const fbReport = buildDetailedCommandExecutionReport({
         command: effectiveCommand,
         processed: fb.ok,
@@ -6614,7 +6793,7 @@ async function startServer(): Promise<void> {
         toolCalls: fb.toolCalls,
         executionReport: fbReport,
       };
-      finalizeAndRespond();
+      await finalizeAndRespond();
       return;
     }
 
@@ -6714,20 +6893,24 @@ async function startServer(): Promise<void> {
 
   app.post('/api/chat/clear', (_req, res) => {
     const now = new Date().toISOString();
-    vmState = syncDeployedManifestsFromDisk(
-      {
-        ...vmState,
-        chatMessages: createInitialShadowMessages(now),
-        eventLog: [
-          makeLogEntry('info', 'chat', 'Wyczyszczono historię czatu 1:1 z Shadow (Linux_Shadow_SI_VM).', now),
-          ...vmState.eventLog,
-        ].slice(0, 100),
-      },
-      now
-    );
+    const spontCleared = clearSpontaneousChatOnServerRef(now);
+    const purged = purgeChatAndSystemBuffers(vmState, {
+      keepMessages: 0,
+      appendConfirmation: true,
+      includeSpontaneousNote: true,
+      removedSpontaneousCount: spontCleared.removedCount,
+      nowIso: now,
+    });
+    vmState = syncDeployedManifestsFromDisk(purged.state, now);
+    persistAuxiliaryInfrastructureBundles(vmState);
     schedulePersist();
-    broadcastWs({ type: 'vm:state', state: vmState });
-    res.json({ ok: true, state: vmState });
+    scheduleLiveGithubAutoSync('Wyczyszczenie historii czatu i bufora systemu', 2500);
+    broadcastWs({
+      type: 'system:sync',
+      state: vmState,
+      reason: 'Wyczyszczono historię czatu, bufor wejścia, konsolę i czat spontaniczny',
+    });
+    res.json({ ok: true, summary: purged.summary, state: vmState });
   });
 
   app.get('/api/lucy/notifications', (_req, res) => {
@@ -11005,6 +11188,30 @@ async function startServer(): Promise<void> {
     broadcastWs({ type: 'spontaneous:state', spontaneousChat });
   };
 
+  const clearSpontaneousChatOnServer = (nowIso = new Date().toISOString()) => {
+    const removedCount = Array.isArray(spontaneousChat.messages)
+      ? spontaneousChat.messages.length
+      : 0;
+    const prevConfig = {
+      enabled: spontaneousChat.enabled,
+      rhythmMode: spontaneousChat.rhythmMode,
+      quietHoursEnabled: spontaneousChat.quietHoursEnabled,
+      quietStartHour: spontaneousChat.quietStartHour,
+      quietEndHour: spontaneousChat.quietEndHour,
+      soundEnabled: spontaneousChat.soundEnabled,
+      freedomNote: spontaneousChat.freedomNote,
+    };
+    spontaneousChat = applySpontaneousConfigPatch(
+      createInitialSpontaneousChatState(nowIso),
+      prevConfig,
+      nowIso
+    );
+    persistSpontaneousChat();
+    broadcastSpontaneousState();
+    return { removedCount };
+  };
+  clearSpontaneousChatOnServerRef = clearSpontaneousChatOnServer;
+
   const runAutonomousSpontaneousCheck = async (options?: {
     forceWrite?: boolean;
     markReadImmediately?: boolean;
@@ -11435,22 +11642,8 @@ async function startServer(): Promise<void> {
   });
 
   app.post('/api/spontaneous-chat/clear', (_req, res) => {
-    const prevConfig = {
-      enabled: spontaneousChat.enabled,
-      rhythmMode: spontaneousChat.rhythmMode,
-      quietHoursEnabled: spontaneousChat.quietHoursEnabled,
-      quietStartHour: spontaneousChat.quietStartHour,
-      quietEndHour: spontaneousChat.quietEndHour,
-      soundEnabled: spontaneousChat.soundEnabled,
-      freedomNote: spontaneousChat.freedomNote,
-    };
-    spontaneousChat = applySpontaneousConfigPatch(
-      createInitialSpontaneousChatState(new Date().toISOString()),
-      prevConfig,
-      new Date().toISOString()
-    );
-    persistSpontaneousChat();
-    broadcastSpontaneousState();
+    clearSpontaneousChatOnServer(new Date().toISOString());
+    scheduleLiveGithubAutoSync('Czyszczenie czatu spontanicznego', 2500);
     res.json({ ok: true, spontaneousChat });
   });
 
@@ -12542,7 +12735,7 @@ export function injectQuery(url) {
                 kernelExecutor: serverKernelExecutor,
                 nowIso: now,
               }
-            ).then((res) => {
+            ).then(async (res) => {
               if (res.ok) {
                 if (
                   !wsChatSubagentTracker.wasLinuxVmRecorded() &&
@@ -12574,13 +12767,85 @@ export function injectQuery(url) {
                 if (res.needsVaultEncrypt) {
                   next = encryptWorkspaceVaultOnDisk(process.cwd(), next, VAULT_MASTER_SECRET, now).state;
                 }
+                let wsReply = res.replyMessage;
+                let wsCleared = Boolean(res.didClearChat);
+                if (res.needsSpontaneousClear || res.didClearChat) {
+                  const spontCleared = clearSpontaneousChatOnServerRef(new Date().toISOString());
+                  if (spontCleared.removedCount > 0 && !wsReply.content.includes('czatu spontanicznego')) {
+                    wsReply = {
+                      ...wsReply,
+                      content: `${wsReply.content}\n- **Czat spontaniczny (${SPONTANEOUS_CHAT_STORAGE_PATH}):** usunięto **${spontCleared.removedCount}** wiadomości i zresetowano bufor podpowiedzi.`,
+                    };
+                  }
+                  wsCleared = true;
+                }
                 vmState = {
                   ...next,
-                  chatMessages: sanitizeServerChatHistory(next.chatMessages, 80),
+                  chatMessages: sanitizeServerChatHistory(
+                    next.chatMessages.map((m) => (m.id === wsReply.id ? wsReply : m)),
+                    80
+                  ),
                 };
+                const liveDeployment = applyChatLiveSystemDeployment(vmState, {
+                  userText: typeof msg.payload?.text === 'string' ? msg.payload.text : '',
+                  replyText: wsReply.content,
+                  hadDirectSubagentOrRootChange: Boolean(
+                    res.needsVaultEncrypt || wsReply.subagentMeta || msg.payload?.runAsRoot || wsCleared
+                  ),
+                  nowIso: new Date().toISOString(),
+                });
+                vmState = liveDeployment.state;
+                let wsLiveSynced = false;
+                if (liveDeployment.shouldSynchronize) {
+                  const autoSynced = await synchronizeSystemWithAutoRoot(
+                    vmState,
+                    liveDeployment.summary || 'Automatyczna synchronizacja zmian z czatu WS',
+                    new Date().toISOString()
+                  );
+                  vmState = autoSynced.state;
+                  wsLiveSynced = true;
+                }
+                let ranImmediateGithub = false;
+                if (liveDeployment.githubSyncRequested || res.needsGithubSync) {
+                  const ghRes = await runAutonomousGithubProjectLinuxClientSyncRef(
+                    'Polecenie z czatu WS na żywo',
+                    true
+                  );
+                  ranImmediateGithub = true;
+                  wsLiveSynced = true;
+                  const ghLine = ghRes.ok
+                    ? `✓ **GitHub Pull⇄Push (${DEFAULT_GITHUB_OWNER}/${DEFAULT_GITHUB_REPO_NAME}@${DEFAULT_GITHUB_BRANCH}):** pobrano **${ghRes.pulledFiles}**, wypchnięto **${ghRes.pushedFiles}**, konflikty **${ghRes.conflictFiles}**, potwierdzone zdalne SHA: \`${ghRes.confirmedRemoteSha ?? ghRes.headSha ?? 'brak'}\`.`
+                    : `⚠️ **GitHub Sync (${DEFAULT_GITHUB_OWNER}/${DEFAULT_GITHUB_REPO_NAME}@${DEFAULT_GITHUB_BRANCH}):** ${ghRes.error ?? ghRes.logMessage ?? 'Synchronizacja oczekująca/nieudana'}.`;
+                  if (!wsReply.content.includes('potwierdzone zdalne SHA')) {
+                    wsReply = {
+                      ...wsReply,
+                      content: `${wsReply.content}\n\n${ghLine}`,
+                    };
+                    vmState = {
+                      ...vmState,
+                      chatMessages: sanitizeServerChatHistory(
+                        vmState.chatMessages.map((m) => (m.id === wsReply.id ? wsReply : m)),
+                        80
+                      ),
+                    };
+                  }
+                }
                 persistAuxiliaryInfrastructureBundles(vmState);
                 schedulePersist();
-                broadcastWs({ type: 'vm:state', state: vmState });
+                if (!ranImmediateGithub && (wsLiveSynced || wsCleared || res.needsVaultEncrypt)) {
+                  scheduleLiveGithubAutoSync('Zmiana wdrożona przez czat WS', 2500);
+                }
+                broadcastWs({
+                  type: wsLiveSynced || wsCleared ? 'system:sync' : 'vm:state',
+                  state: vmState,
+                  ...(wsLiveSynced || wsCleared
+                    ? {
+                        reason: wsCleared
+                          ? 'Wyczyszczono historię czatu i bufor systemu (WS)'
+                          : 'Automatyczna synchronizacja zmian z czatu (WS)',
+                      }
+                    : {}),
+                });
                 broadcastWs({
                   type: 'subagent:status',
                   agentId: 'linux_shadow_si_vm',
@@ -12599,15 +12864,23 @@ export function injectQuery(url) {
           break;
         }
         case 'chat:clear': {
-          vmState = syncDeployedManifestsFromDisk(
-            {
-              ...vmState,
-              chatMessages: createInitialShadowMessages(now),
-            },
-            now
-          );
+          const spontCleared = clearSpontaneousChatOnServerRef(now);
+          const purged = purgeChatAndSystemBuffers(vmState, {
+            keepMessages: 0,
+            appendConfirmation: true,
+            includeSpontaneousNote: true,
+            removedSpontaneousCount: spontCleared.removedCount,
+            nowIso: now,
+          });
+          vmState = syncDeployedManifestsFromDisk(purged.state, now);
+          persistAuxiliaryInfrastructureBundles(vmState);
           schedulePersist();
-          broadcastWs({ type: 'vm:state', state: vmState });
+          scheduleLiveGithubAutoSync('Wyczyszczenie czatu i bufora przez WS', 2500);
+          broadcastWs({
+            type: 'system:sync',
+            state: vmState,
+            reason: 'Wyczyszczono historię czatu, bufor wejścia, konsolę i czat spontaniczny (WS)',
+          });
           break;
         }
         case 'lucy:poll': {
@@ -12693,7 +12966,9 @@ export function injectQuery(url) {
               : 'Synchronizacja systemu + automatyczne wykonanie /root przez WebSocket';
           void synchronizeSystemWithAutoRoot(vmState, reason, now).then((synced) => {
             vmState = synced.state;
+            persistAuxiliaryInfrastructureBundles(vmState);
             schedulePersist();
+            scheduleLiveGithubAutoSync('WebSocket system:sync', 2500);
             broadcastWs({ type: 'system:sync', state: vmState, reason });
           });
           break;
@@ -12820,52 +13095,198 @@ export function injectQuery(url) {
     }
   }, 25_000);
 
-  // Autonomous 24/7 bidirectional GitHub sync for Project_linux_client (every 60s when changes occur + on boot)
-  let githubAutoSyncInFlight = false;
-  const runAutonomousGithubProjectLinuxClientSync = async (triggerLabel: string) => {
-    if (githubAutoSyncInFlight) return;
-    if (vmState.localLockdown?.active) return;
-    if (!vmState.githubSync?.enabled || !vmState.githubSync?.autoSyncOnSystemSync) return;
-    const ghTokenInfo = readServerGithubToken(Boolean(vmState.localLockdown?.active));
-    if (!ghTokenInfo.configured) return;
+  // Autonomous 24/7 bidirectional GitHub sync for Project_linux_client (every 60s + live debounced triggers + boot)
+  let pendingGithubSyncPromise: Promise<{
+    ok: boolean;
+    executed: boolean;
+    pulledFiles: number;
+    pushedFiles: number;
+    conflictFiles: number;
+    confirmedRemoteSha?: string;
+    headSha?: string;
+    error?: string;
+    logMessage?: string;
+  }> | null = null;
+  let liveGithubSyncDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 
-    githubAutoSyncInFlight = true;
-    try {
-      const check = await checkAutomaticGithubSyncNeeded(vmState, {
-        workspaceRoot: process.cwd(),
-      });
-      if (!check.needed) return;
-
-      const result = await syncGithubProjectLinuxClientBidirectional(vmState, {
-        workspaceRoot: process.cwd(),
-        direction: 'bidirectional',
-        commitMessage: `[Auto-Sync · ${triggerLabel}] Obustronna synchronizacja z ${DEFAULT_GITHUB_REPO_NAME} (${check.reason}, rewizja #${vmState.syncRevision})`,
-      });
-      const changed = result.pushedFiles > 0 || result.pulledFiles > 0 || result.conflictFiles > 0 || !result.ok;
-      vmState = changed
-        ? {
-            ...result.state,
-            eventLog: [
-              makeLogEntry(result.ok ? 'info' : 'warn', 'sync', result.logMessage),
-              ...result.state.eventLog,
-            ].slice(0, 100),
-          }
-        : result.state;
-      if (changed) {
-        schedulePersist();
-        if (clients.size > 0) {
-          broadcastWs({ type: 'vm:state', state: vmState });
-        }
+  const runAutonomousGithubProjectLinuxClientSync = async (
+    triggerLabel: string,
+    forceImmediate = false
+  ): Promise<{
+    ok: boolean;
+    executed: boolean;
+    pulledFiles: number;
+    pushedFiles: number;
+    conflictFiles: number;
+    confirmedRemoteSha?: string;
+    headSha?: string;
+    error?: string;
+    logMessage?: string;
+  }> => {
+    if (pendingGithubSyncPromise) {
+      if (!forceImmediate) {
+        return {
+          ok: true,
+          executed: false,
+          pulledFiles: 0,
+          pushedFiles: 0,
+          conflictFiles: 0,
+        };
       }
-    } catch (err) {
-      console.warn('[orbital_station] Non-fatal auto GitHub sync warning:', err);
+      await pendingGithubSyncPromise.catch(() => undefined);
+    }
+
+    if (vmState.localLockdown?.active) {
+      return {
+        ok: false,
+        executed: false,
+        pulledFiles: 0,
+        pushedFiles: 0,
+        conflictFiles: 0,
+        error: 'Blokada lokalna (Air-Gap) jest aktywna.',
+      };
+    }
+
+    if (!forceImmediate && (!vmState.githubSync?.enabled || !vmState.githubSync?.autoSyncOnSystemSync)) {
+      return {
+        ok: false,
+        executed: false,
+        pulledFiles: 0,
+        pushedFiles: 0,
+        conflictFiles: 0,
+        error: 'Automatyczna synchronizacja GitHub jest wyłączona.',
+      };
+    }
+
+    const ghTokenInfo = readServerGithubToken(Boolean(vmState.localLockdown?.active));
+    if (!ghTokenInfo.configured) {
+      return {
+        ok: false,
+        executed: false,
+        pulledFiles: 0,
+        pushedFiles: 0,
+        conflictFiles: 0,
+        error: `Brak skonfigurowanego tokena ${vmState.githubSync?.secretEnvVarName || 'GITHUB_TOKEN'} w sekretach środowiska.`,
+      };
+    }
+
+    const task = (async () => {
+      try {
+        if (!forceImmediate) {
+          const check = await checkAutomaticGithubSyncNeeded(vmState, {
+            workspaceRoot: process.cwd(),
+          });
+          if (!check.needed) {
+            return {
+              ok: true,
+              executed: false,
+              pulledFiles: 0,
+              pushedFiles: 0,
+              conflictFiles: 0,
+              headSha: vmState.githubSync?.headSha,
+              confirmedRemoteSha: vmState.githubSync?.remoteHeadSha,
+              logMessage: 'Brak istotnych zmian lokalnych ani zdalnych do synchronizacji.',
+            };
+          }
+        }
+
+        const result = await syncGithubProjectLinuxClientBidirectional(vmState, {
+          workspaceRoot: process.cwd(),
+          direction: 'bidirectional',
+          commitMessage: `[Auto-Sync · ${triggerLabel}] Obustronna synchronizacja z ${DEFAULT_GITHUB_REPO_NAME} (rewizja #${vmState.syncRevision})`,
+        });
+
+        let nextGhState = result.state;
+        if (result.pulledFiles > 0) {
+          const pullNow = new Date().toISOString();
+          writeLocalVmManifest(
+            readRealHostTelemetry(),
+            nextGhState.kernelRoot?.unlocked !== false
+          );
+          nextGhState = syncDeployedManifestsFromDisk(
+            synchronizeSystemState(
+              nextGhState,
+              `Wdrożenie na żywo zmian pobranych z ${DEFAULT_GITHUB_OWNER}/${DEFAULT_GITHUB_REPO_NAME} (${result.pulledFiles} plików)`,
+              pullNow
+            ),
+            pullNow
+          );
+          persistAuxiliaryInfrastructureBundles(nextGhState);
+        }
+
+        const changed =
+          result.pushedFiles > 0 || result.pulledFiles > 0 || result.conflictFiles > 0 || !result.ok;
+        vmState = changed
+          ? {
+              ...nextGhState,
+              eventLog: [
+                makeLogEntry(result.ok ? 'info' : 'warn', 'sync', result.logMessage),
+                ...nextGhState.eventLog,
+              ].slice(0, 100),
+            }
+          : nextGhState;
+
+        if (changed) {
+          schedulePersist();
+          if (clients.size > 0) {
+            broadcastWs({
+              type: result.pulledFiles > 0 ? 'system:sync' : 'vm:state',
+              state: vmState,
+              ...(result.pulledFiles > 0 ? { reason: result.logMessage } : {}),
+            });
+          }
+        }
+
+        return {
+          ok: result.ok,
+          executed: true,
+          pulledFiles: result.pulledFiles,
+          pushedFiles: result.pushedFiles,
+          conflictFiles: result.conflictFiles,
+          confirmedRemoteSha: result.confirmedRemoteSha,
+          headSha: result.headSha,
+          error: result.error,
+          logMessage: result.logMessage,
+        };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.warn('[orbital_station] Non-fatal auto GitHub sync warning:', err);
+        return {
+          ok: false,
+          executed: false,
+          pulledFiles: 0,
+          pushedFiles: 0,
+          conflictFiles: 0,
+          error: msg,
+        };
+      }
+    })();
+
+    pendingGithubSyncPromise = task;
+    try {
+      return await task;
     } finally {
-      githubAutoSyncInFlight = false;
+      if (pendingGithubSyncPromise === task) {
+        pendingGithubSyncPromise = null;
+      }
     }
   };
 
+  runAutonomousGithubProjectLinuxClientSyncRef = runAutonomousGithubProjectLinuxClientSync;
+  scheduleLiveGithubAutoSync = (reason: string, delayMs = 2500) => {
+    if (vmState.localLockdown?.active) return;
+    if (!vmState.githubSync?.enabled || !vmState.githubSync?.autoSyncOnSystemSync) return;
+    if (liveGithubSyncDebounceTimer) {
+      clearTimeout(liveGithubSyncDebounceTimer);
+    }
+    liveGithubSyncDebounceTimer = setTimeout(() => {
+      liveGithubSyncDebounceTimer = null;
+      void runAutonomousGithubProjectLinuxClientSync(reason, false);
+    }, delayMs);
+  };
+
   setInterval(() => {
-    void runAutonomousGithubProjectLinuxClientSync('Linux_Shadow_SI_VM · 60s');
+    void runAutonomousGithubProjectLinuxClientSync('Linux_Shadow_SI_VM · 60s', false);
   }, 60_000);
 
   // Real filesystem watcher on data/: if an operator drops a new local DB/file (e.g. svl-364),

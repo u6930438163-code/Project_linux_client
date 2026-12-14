@@ -73,4 +73,32 @@ describe('chatLiveSyncEngine', () => {
     assert.equal(result.shouldSynchronize, true);
     assert.ok(Boolean(result.summary));
   });
+
+  it('recognizes chat/buffer purge intent without mutating Abarkus and locks GitHub bidirectional auto-sync on GitHub sync intent', () => {
+    const initial = createInitialVmState();
+    const prevAbarkusCount = initial.mitek1Abarkus?.records.length ?? 0;
+
+    const clearRes = applyChatLiveSystemDeployment(initial, {
+      userText: 'Usuń wiadomości i wyczyść bufor oraz zsynchronizuj system',
+      replyText: 'Wyczyszczono historię czatu i bufor.',
+      nowIso: '2026-12-14T19:30:00.000Z',
+    });
+    assert.equal(clearRes.clearRequested, true);
+    assert.equal(clearRes.shouldSynchronize, true);
+    assert.equal(clearRes.deployed, false);
+    assert.equal(clearRes.state.mitek1Abarkus?.records.length ?? 0, prevAbarkusCount);
+
+    const ghRes = applyChatLiveSystemDeployment(initial, {
+      userText: 'Synchronizuj obustronnie z githubem u6930438163-code/Project_linux_client automatycznie na żywo',
+      replyText: 'Uruchamiam synchronizację.',
+      nowIso: '2026-12-14T19:31:00.000Z',
+    });
+    assert.equal(ghRes.githubSyncRequested, true);
+    assert.equal(ghRes.shouldSynchronize, true);
+    assert.equal(ghRes.state.githubSync.owner, 'u6930438163-code');
+    assert.equal(ghRes.state.githubSync.repoName, 'Project_linux_client');
+    assert.equal(ghRes.state.githubSync.branch, 'main');
+    assert.equal(ghRes.state.githubSync.syncMode, 'bidirectional');
+    assert.equal(ghRes.state.githubSync.autoSyncOnSystemSync, true);
+  });
 });
