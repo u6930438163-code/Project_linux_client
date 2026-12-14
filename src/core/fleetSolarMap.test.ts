@@ -65,11 +65,14 @@ test('runFleetSensorScan refuses to fabricate scans when no real MCP endpoint is
   const unconfigured = await runFleetSensorScan(state, { scope: 'system' }, { env: {} });
   assert.equal(unconfigured.ok, false);
 
-  const mockFetch: typeof fetch = async () =>
-    new Response(
+  const mockFetch: typeof fetch = async (_url, init) => {
+    const request = JSON.parse(String(init?.body ?? '{}')) as { id?: string; method?: string };
+    if (request.method === 'initialize') return new Response(JSON.stringify({ jsonrpc: '2.0', id: request.id, result: { protocolVersion: '2025-03-26', capabilities: {}, serverInfo: { name: 'test-mcp', version: '1' } } }), { status: 200 });
+    if (request.method === 'notifications/initialized') return new Response(null, { status: 202 });
+    return new Response(
       JSON.stringify({
         jsonrpc: '2.0',
-        id: '1',
+        id: request.id,
         result: {
           structuredContent: {
             assets: [SAMPLE_REAL_ASSET],
@@ -79,6 +82,8 @@ test('runFleetSensorScan refuses to fabricate scans when no real MCP endpoint is
       }),
       { status: 200, headers: { 'Content-Type': 'application/json' } }
     );
+
+  };
 
   const live = await runFleetSensorScan(
     state,

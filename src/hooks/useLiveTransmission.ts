@@ -11,6 +11,7 @@ import { createInitialVmState } from '../core/vmEngine';
 import { BUILT_IN_CHAT_MODEL } from '../core/vllmHybrid';
 import {
   buildAuthenticatedWsUrl,
+  buildAuthenticatedWsProtocols,
   ensureOperatorShieldSession,
   setOperatorShieldSession,
   shieldFetch,
@@ -683,7 +684,7 @@ export function useLiveTransmission(
       }
       setWsStatus(reconnectAttemptRef.current === 0 ? 'connecting' : 'reconnecting');
 
-      const ws = new WebSocket(buildWsUrl());
+      const ws = new WebSocket(buildWsUrl(), buildAuthenticatedWsProtocols());
       wsRef.current = ws;
 
       ws.onopen = () => {

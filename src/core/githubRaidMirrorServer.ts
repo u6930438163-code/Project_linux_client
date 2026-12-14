@@ -251,7 +251,7 @@ export function readServerGithubToken(airGapActive = false): {
   };
 }
 
-export function collectTrackedWorkspaceFiles(workspaceRoot: string): {
+export function collectTrackedWorkspaceFiles(workspaceRoot: string, includePrivateRuntimeState = true): {
   files: TrackedWorkspaceFile[];
   totalBytes: number;
   systemChecksumSha256: string;
@@ -291,6 +291,7 @@ export function collectTrackedWorkspaceFiles(workspaceRoot: string): {
   }
 
   for (const dataFile of TRACKED_DATA_FILES) {
+    if (!includePrivateRuntimeState && dataFile === 'data/shadow-si-state.json') continue;
     tryAddFile(dataFile);
   }
 
@@ -808,7 +809,7 @@ async function pullRemoteTreeWithConflictMerge(params: {
     truncated?: boolean;
     tree?: Array<{ path?: string; type?: string; sha?: string; size?: number; mode?: string }>;
   };
-  const snapshot = collectTrackedWorkspaceFiles(workspaceRoot);
+  const snapshot = collectTrackedWorkspaceFiles(workspaceRoot, false);
   const localByPath = new Map(snapshot.files.map((f) => [f.relativePath, f]));
   if (treeData.truncated || !Array.isArray(treeData.tree)) {
     throw new Error('Zdalne drzewo Git jest niekompletne. Synchronizacja przerwana.');
@@ -820,6 +821,7 @@ async function pullRemoteTreeWithConflictMerge(params: {
     remoteBlobShaByPath.set(item.path, item.sha);
     if ((item.size ?? 0) > 1200 * 1024 || item.mode === '120000') continue;
     const itemPath = item.path;
+    if (itemPath === 'data/shadow-si-state.json') continue;
     const isTrackedText = TRACKED_ROOT_FILES.includes(itemPath) || TRACKED_DATA_FILES.includes(itemPath) ||
       (TRACKED_DIRECTORIES.some((dir) => itemPath.startsWith(`${dir}/`)) &&
         TEXT_EXTENSIONS.has(path.posix.extname(itemPath).toLowerCase() || path.posix.basename(itemPath)));
@@ -1061,7 +1063,7 @@ export async function syncGithubProjectLinuxClientBidirectional(
       options.commitMessage?.trim() ||
       `[Linux_Shadow_SI_VM · RAID-1 + UE 5.6] Synchronizacja obustronna z repozytorium ${repoName} (rewizja #${state.syncRevision})`;
 
-    const snapshotInitial = collectTrackedWorkspaceFiles(workspaceRoot);
+    const snapshotInitial = collectTrackedWorkspaceFiles(workspaceRoot, false);
     const lastSyncedManifestBefore = readLastSyncedBlobsManifest(workspaceRoot);
     const localChangedSinceSync =
       !lastSyncedManifestBefore ||
@@ -1273,7 +1275,7 @@ export async function syncGithubProjectLinuxClientBidirectional(
       if (conflictFiles > 0) {
         throw new Error(`Wykryto ${conflictFiles} konfliktów. Zachowano kopie zdalne; push przerwany do czasu scalenia.`);
       }
-      let snapshotAfterPull = collectTrackedWorkspaceFiles(workspaceRoot);
+      let snapshotAfterPull = collectTrackedWorkspaceFiles(workspaceRoot, false);
       const buildChangedFilesList = (
         snap: ReturnType<typeof collectTrackedWorkspaceFiles>,
         remoteMap: Map<string, string>
@@ -1388,7 +1390,7 @@ export async function syncGithubProjectLinuxClientBidirectional(
             if (conflictFiles > 0) throw new Error(`Wykryto ${conflictFiles} konfliktów. Zachowano kopie zdalne; push przerwany do czasu scalenia.`);
             currentRemoteHead = latestSha;
             currentRemoteMap = mergePull.remoteBlobShaByPath;
-            snapshotAfterPull = collectTrackedWorkspaceFiles(workspaceRoot);
+            snapshotAfterPull = collectTrackedWorkspaceFiles(workspaceRoot, false);
             const rebuilt = buildChangedFilesList(snapshotAfterPull, currentRemoteMap);
             localBlobShaMap = rebuilt.blobMap;
             localCanonicalShaMap = rebuilt.canonicalMap;
@@ -1600,7 +1602,7 @@ export async function checkAutomaticGithubSyncNeeded(
     return { needed: true, reason: 'initial_project_linux_client_bind' };
   }
 
-  const currentSnapshot = collectTrackedWorkspaceFiles(workspaceRoot);
+  const currentSnapshot = collectTrackedWorkspaceFiles(workspaceRoot, false);
   if (
     lastManifest.canonicalStateSha256 &&
     currentSnapshot.canonicalStateSha256 !== lastManifest.canonicalStateSha256

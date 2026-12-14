@@ -23,7 +23,8 @@ export function setOperatorShieldSession(next: ShieldSessionState | null): void 
 }
 
 export async function ensureOperatorShieldSession(
-  label = 'Mateusz Mitek'
+  label = 'Mateusz Mitek',
+  adminToken?: string
 ): Promise<ShieldSessionState | null> {
   const current = getOperatorShieldSession();
   if (current) return current;
@@ -31,11 +32,14 @@ export async function ensureOperatorShieldSession(
 
   inflightSessionPromise = fetch('/api/security/shield/session', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}) },
     body: JSON.stringify({ label }),
   })
     .then(async (res) => {
-      if (!res.ok) return null;
+      if (!res.ok) {
+        if (res.status === 401) window.dispatchEvent(new Event('shadow:authentication-required'));
+        return null;
+      }
       const data = await res.json();
       if (data?.ok && typeof data.token === 'string' && typeof data.sessionId === 'string') {
         const next: ShieldSessionState = {
@@ -69,15 +73,17 @@ export function buildShieldHeaders(extraHeaders?: HeadersInit): Headers {
 
 export function buildAuthenticatedWsUrl(): string {
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  const base = `${protocol}//${window.location.host}/ws/live-transmission`;
+  return `${protocol}//${window.location.host}/ws/live-transmission`;
+}
+
+export function buildAuthenticatedWsProtocols(): string[] {
   const current = getOperatorShieldSession();
-  if (current?.token) {
-    return `${base}?st=${encodeURIComponent(current.token)}`;
-  }
-  return base;
+  return current?.token ? ['shadow-session', `shadow-token.${current.token}`] : [];
 }
 
 export async function shieldFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const target = new URL(input instanceof Request ? input.url : String(input), window.location.href);
+  if (target.origin !== window.location.origin) throw new Error('Token operatora nie może być wysyłany poza bieżący origin.');
   if (!getOperatorShieldSession()) {
     await ensureOperatorShieldSession('Mateusz Mitek');
   }
@@ -89,7 +95,12 @@ export async function shieldFetch(input: RequestInfo | URL, init?: RequestInit):
   if (res.status === 403) {
     try {
       const cloned = res.clone();
-      const body = (await cloned.json()) as { lockedByOperator?: boolean; reasonCode?: string };
+      const body = (await cloned.json()) as { lockedByOperator?: boolean; reasonCode?: string; authRequired?: boolean };
+      if (body.authRequired) {
+        activeSession = null;
+        window.dispatchEvent(new Event('shadow:authentication-required'));
+        return res;
+      }
       if (body?.lockedByOperator && body.reasonCode !== 'IMPERSONATION') {
         activeSession = null;
         await ensureOperatorShieldSession('Mateusz Mitek');

@@ -68,14 +68,16 @@ describe('Global Hyperspace Transmissions Channel (Real Data Only · SSH+MCP @ o
 
     const mockMcpFetch: typeof fetch = async (_url, init) => {
       const body = JSON.parse(String(init?.body ?? '{}')) as {
-        params?: { name?: string };
+        id?: string; method?: string; params?: { name?: string };
       };
+      if (body.method === 'initialize') return new Response(JSON.stringify({ jsonrpc: '2.0', id: body.id, result: { protocolVersion: '2025-03-26', capabilities: {}, serverInfo: { name: 'test-mcp', version: '1' } } }), { status: 200 });
+      if (body.method === 'notifications/initialized') return new Response(null, { status: 202 });
       const tool = body.params?.name;
       if (tool === 'mcp.orbital.hyperspace.scan') {
         return new Response(
           JSON.stringify({
             jsonrpc: '2.0',
-            id: '1',
+            id: body.id,
             result: {
               structuredContent: {
                 transmissions: [
@@ -99,7 +101,7 @@ describe('Global Hyperspace Transmissions Channel (Real Data Only · SSH+MCP @ o
         return new Response(
           JSON.stringify({
             jsonrpc: '2.0',
-            id: '2',
+            id: body.id,
             result: {
               structuredContent: {
                 delivered: true,
@@ -116,7 +118,7 @@ describe('Global Hyperspace Transmissions Channel (Real Data Only · SSH+MCP @ o
       return new Response(
         JSON.stringify({
           jsonrpc: '2.0',
-          id: '3',
+          id: body.id,
           result: {
             structuredContent: {
               missionId: 'mcp-rescue-99',
