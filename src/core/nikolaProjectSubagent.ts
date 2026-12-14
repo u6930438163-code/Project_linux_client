@@ -173,6 +173,7 @@ import {
   purgeChatAndSystemBuffers,
   type PurgeClearSummary,
 } from './nikolaChat';
+import { hasExplicitClearChatOrBufferIntent } from './serverChatMerge';
 import { shouldEnableSubagentTools } from './subagentToolGating';
 
 const execFileAsync = promisify(execFile);
@@ -4323,13 +4324,9 @@ export async function resolveSubagentIntentFallback(
       toolName: 'project_system_action',
       toolArgs: { action: 'launch_linux_vm_subagent' },
     });
-  } else if (
-    /(?:(?<![\p{L}\p{N}_])(?:usu[ńn]|usun[ęe][łl][\p{L}\p{N}_]*|wyczy[śs][ćc][\p{L}\p{N}_]*|czy[śs]ci[łl][\p{L}\p{N}_]*|skasuj[\p{L}\p{N}_]*|kasow[\p{L}\p{N}_]*|opr[oó][żz]ni[\p{L}\p{N}_]*|zresetuj[\p{L}\p{N}_]*|resetow[\p{L}\p{N}_]*|clear|purge)(?![\p{L}\p{N}_])[\s\S]{0,80}(?<![\p{L}\p{N}_])(?:wiadomo[śs][ćc][\p{L}\p{N}_]*|czat[\p{L}\p{N}_]*|histori[ęeia][\p{L}\p{N}_]*|bufor[\p{L}\p{N}_]*|cache|pami[ęe][ćc]\s+podr[ęe]czn[\p{L}\p{N}_]*|kolejk[\p{L}\p{N}_]*|konsol[\p{L}\p{N}_]*)(?![\p{L}\p{N}_]))/iu.test(
-      lower
-    )
-  ) {
-    const wantsMsgs = /(?<![\p{L}\p{N}_])(?:wiadomo[śs][ćc][\p{L}\p{N}_]*|czat[\p{L}\p{N}_]*|histori[ęeia][\p{L}\p{N}_]*|rozmow[\p{L}\p{N}_]*|spontan[\p{L}\p{N}_]*)(?![\p{L}\p{N}_])/iu.test(lower);
-    const wantsBuf = /(?<![\p{L}\p{N}_])(?:bufor[\p{L}\p{N}_]*|cache|pami[ęe][ćc]\s+podr[ęe]czn[\p{L}\p{N}_]*|kolejk[\p{L}\p{N}_]*|konsol[\p{L}\p{N}_]*)(?![\p{L}\p{N}_])/iu.test(lower);
+  } else if (hasExplicitClearChatOrBufferIntent(lower, 'any')) {
+    const wantsMsgs = hasExplicitClearChatOrBufferIntent(lower, 'messages');
+    const wantsBuf = hasExplicitClearChatOrBufferIntent(lower, 'buffer');
     const clearAction =
       wantsMsgs && !wantsBuf
         ? 'clear_chat'

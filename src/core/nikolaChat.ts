@@ -59,6 +59,7 @@ import {
   updateEndpointConfig,
 } from './vmEngine';
 import { shouldEnableSubagentTools } from './subagentToolGating';
+import { hasExplicitClearChatOrBufferIntent } from './serverChatMerge';
 import {
   createInitialMitekAsaEvolutionState,
   runFullDatabaseAiUpgrade,
@@ -712,15 +713,8 @@ export function executeRootOrchestrationDirective(
   let needsGithubSync = false;
   let clearSummary: PurgeClearSummary | undefined;
 
-  const wantsClearChatMessages =
-    /(?:\b(?:usu[ńn]|wyczy[śs][ćc]|skasuj|opr[oó][żz]nij|zresetuj|clear|purge)\b[\s\S]{0,80}\b(?:wiadomo[śs][ćc]\w*|czat\w*|histori[ęeia]|rozmow\w*|spontan\w*)\b)/i.test(
-      lower
-    );
-
-  const wantsClearBuffers =
-    /(?:\b(?:usu[ńn]|wyczy[śs][ćc]|skasuj|opr[oó][żz]nij|zresetuj|clear|purge)\b[\s\S]{0,80}\b(?:bufor\w*|cache|pami[ęe][ćc]\s+podr[ęe]czn\w*|kolejk\w*|konsol\w*)\b)/i.test(
-      lower
-    );
+  const wantsClearChatMessages = hasExplicitClearChatOrBufferIntent(lower, 'messages');
+  const wantsClearBuffers = hasExplicitClearChatOrBufferIntent(lower, 'buffer');
 
   const wantsClearChatAndBuffer = wantsClearChatMessages || wantsClearBuffers;
 
@@ -3773,15 +3767,9 @@ export async function processNikolaChatMessage(
     // Safety-net direct purge or GitHub sync lock if processNikolaChatMessage was called without subagent executors
     const vmLowerText = effectiveText.toLowerCase();
     const vmWantsClearMsg =
-      !didClearChat &&
-      /(?:\b(?:usu[ńn]|wyczy[śs][ćc]|skasuj|opr[oó][żz]nij|zresetuj|clear|purge)\b[\s\S]{0,80}\b(?:wiadomo[śs][ćc]\w*|czat\w*|histori[ęeia]|rozmow\w*|spontan\w*)\b)/i.test(
-        vmLowerText
-      );
+      !didClearChat && hasExplicitClearChatOrBufferIntent(vmLowerText, 'messages');
     const vmWantsClearBuf =
-      !clearSummary &&
-      /(?:\b(?:usu[ńn]|wyczy[śs][ćc]|skasuj|opr[oó][żz]nij|zresetuj|clear|purge)\b[\s\S]{0,80}\b(?:bufor\w*|cache|pami[ęe][ćc]\s+podr[ęe]czn\w*|kolejk\w*|konsol\w*)\b)/i.test(
-        vmLowerText
-      );
+      !clearSummary && hasExplicitClearChatOrBufferIntent(vmLowerText, 'buffer');
     if (vmWantsClearMsg || vmWantsClearBuf) {
       const purgedFallback = purgeChatAndSystemBuffers(workingState, {
         clearMessages: vmWantsClearMsg,

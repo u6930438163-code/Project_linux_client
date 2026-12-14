@@ -17,6 +17,7 @@ import {
 } from './mitek1AbarkusSystem';
 import { runLinuxVmAutonomousCycle } from './linuxVmAutonomyGovernance';
 import { applyResourcePatch } from './resourceAllocator';
+import { hasExplicitClearChatOrBufferIntent } from './serverChatMerge';
 
 export interface ChatLiveSyncIntent {
   syncRequested: boolean;
@@ -49,9 +50,6 @@ export interface ChatLiveSyncResult {
 const SYNC_INTENT_REGEX =
   /\b(synchroniz\w*|sync\b|w[łl][ąa]cz\w*\s+synchroniz\w*|od[śs]wie[żz]\w*\s+(system|stan|statystyk\w*|baz\w*)|sp[oó]jno[śs][ćc]\w*|wdra[żz]a[łl]\w*\s+si[ęe]\s+na\s+[żz]ywo|na\s+[żz]ywo)\b/i;
 
-const CLEAR_INTENT_REGEX =
-  /(?:(?<![\p{L}\p{N}_])(?:usu[ńn]|usun[ęe][łl][\p{L}\p{N}_]*|wyczy[śs][ćc][\p{L}\p{N}_]*|czy[śs]ci[łl][\p{L}\p{N}_]*|skasuj[\p{L}\p{N}_]*|kasow[\p{L}\p{N}_]*|opr[oó][żz]ni[\p{L}\p{N}_]*|zresetuj[\p{L}\p{N}_]*|resetow[\p{L}\p{N}_]*|clear|purge)(?![\p{L}\p{N}_])[\s\S]{0,80}(?<![\p{L}\p{N}_])(?:wiadomo[śs][ćc][\p{L}\p{N}_]*|czat[\p{L}\p{N}_]*|histori[ęeia][\p{L}\p{N}_]*|bufor[\p{L}\p{N}_]*|cache|pami[ęe][ćc]\s+podr[ęe]czn[\p{L}\p{N}_]*|kolejk[\p{L}\p{N}_]*|konsol[\p{L}\p{N}_]*)(?![\p{L}\p{N}_]))/iu;
-
 const GITHUB_SYNC_INTENT_REGEX =
   /(?:github\w*|git[-\s]?hub\w*|project_linux_client|u6930438163-code)/i;
 
@@ -77,7 +75,7 @@ export function detectChatSystemMutationIntent(
   const reply = String(replyText ?? '').trim();
 
   const syncRequested = SYNC_INTENT_REGEX.test(user);
-  const clearRequested = CLEAR_INTENT_REGEX.test(user);
+  const clearRequested = hasExplicitClearChatOrBufferIntent(user, 'any');
   const githubSyncRequested = GITHUB_SYNC_INTENT_REGEX.test(user);
   const deploymentRequested = !clearRequested && DEPLOY_INTENT_REGEX.test(user);
   const replyConfirmedDeployment = !clearRequested && REPLY_CONFIRM_DEPLOY_REGEX.test(reply);

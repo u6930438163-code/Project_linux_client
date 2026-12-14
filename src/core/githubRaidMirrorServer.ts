@@ -92,6 +92,12 @@ const VOLATILE_SYNC_KEYS = new Set([
   'lastSeenAt',
   'lastActiveAt',
   'lastWrittenAt',
+  'synced_at',
+  'generated_at',
+  'updated_at',
+  'created_at',
+  'verified_at',
+  'mirrored_at',
   'uptimeSec',
   'frameSeq',
   'cpuPercent',
@@ -200,13 +206,16 @@ async function withGithubSyncLock<T>(task: () => Promise<T>): Promise<T> {
   }
 }
 
-export function computeGitBlobSha1(content: string): string {
-  const buf = Buffer.from(content, 'utf8');
+export function computeGitBlobSha1Buffer(buf: Buffer): string {
   return crypto
     .createHash('sha1')
     .update(`blob ${buf.length}\0`, 'utf8')
     .update(buf)
     .digest('hex');
+}
+
+export function computeGitBlobSha1(content: string): string {
+  return computeGitBlobSha1Buffer(Buffer.from(content, 'utf8'));
 }
 
 interface GithubSyncedBlobsManifest {
@@ -862,8 +871,24 @@ async function pullRemoteTreeWithConflictMerge(params: {
     }
 
     const existingLocal = localByPath.get(safe.relativePath);
-    const localGitSha = existingLocal ? computeGitBlobSha1(existingLocal.content) : null;
-    if (existingLocal && localGitSha === item.sha) {
+    let diskGitSha: string | null = existingLocal ? computeGitBlobSha1(existingLocal.content) : null;
+    let diskSha256: string | null = existingLocal ? existingLocal.sha256 : null;
+
+    if (!existingLocal && fs.existsSync(safe.fullPath)) {
+      try {
+        const stat = fs.statSync(safe.fullPath);
+        if (stat.isFile() && stat.size <= 1200 * 1024) {
+          const diskBuf = fs.readFileSync(safe.fullPath);
+          diskGitSha = computeGitBlobSha1Buffer(diskBuf);
+          diskSha256 = crypto.createHash('sha256').update(diskBuf).digest('hex');
+        }
+      } catch {
+        // ignore unreadable disk file
+      }
+    }
+
+    const localGitSha = diskGitSha;
+    if (localGitSha && localGitSha === item.sha) {
       continue;
     }
 
@@ -904,12 +929,13 @@ async function pullRemoteTreeWithConflictMerge(params: {
     const blobData = (await blobRes.json()) as { content?: string; encoding?: string };
     if (typeof blobData.content !== 'string') continue;
 
-    const decoded =
+    const decodedBuf =
       blobData.encoding === 'base64'
-        ? Buffer.from(blobData.content.replace(/\n/g, ''), 'base64').toString('utf8')
-        : blobData.content;
+        ? Buffer.from(blobData.content.replace(/\n/g, ''), 'base64')
+        : Buffer.from(blobData.content, 'utf8');
+    const decoded = decodedBuf.toString('utf8');
 
-    const remoteSha256 = crypto.createHash('sha256').update(decoded, 'utf8').digest('hex');
+    const remoteSha256 = crypto.createHash('sha256').update(decodedBuf).digest('hex');
 
     if (isCanonicalManifest && existingLocal) {
       const remoteCanonicalSha = computeCanonicalFileSha256(safe.relativePath, decoded);
@@ -936,16 +962,16 @@ async function pullRemoteTreeWithConflictMerge(params: {
       const backupSafe = resolveSafeProjectPath(workspaceRoot, backupRel);
       if (backupSafe.ok) {
         fs.mkdirSync(path.dirname(backupSafe.fullPath), { recursive: true });
-        fs.writeFileSync(backupSafe.fullPath, decoded, 'utf8');
+        fs.writeFileSync(backupSafe.fullPath, decodedBuf);
         conflictFiles += 1;
         conflictPaths.push(backupRel);
       }
       continue;
     }
 
-    if (!existingLocal || existingLocal.sha256 !== remoteSha256) {
+    if (!diskSha256 || diskSha256 !== remoteSha256) {
       fs.mkdirSync(path.dirname(safe.fullPath), { recursive: true });
-      fs.writeFileSync(safe.fullPath, decoded, 'utf8');
+      fs.writeFileSync(safe.fullPath, decodedBuf);
       pulledFiles += 1;
       pulledPaths.push(safe.relativePath);
     }

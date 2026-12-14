@@ -1,4 +1,5 @@
 import type { SubagentAgentId } from '../types/transmission';
+import { hasExplicitClearChatOrBufferIntent } from './serverChatMerge';
 
 export function shouldEnableSubagentTools(
   userText: string,
