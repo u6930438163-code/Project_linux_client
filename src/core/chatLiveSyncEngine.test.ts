@@ -83,7 +83,7 @@ describe('chatLiveSyncEngine', () => {
       replyText: 'Wyczyszczono historię czatu i bufor.',
       nowIso: '2026-12-14T19:30:00.000Z',
     });
-    assert.equal(clearRes.clearRequested, true);
+    assert.equal(clearRes.intent.clearRequested, true);
     assert.equal(clearRes.shouldSynchronize, true);
     assert.equal(clearRes.deployed, false);
     assert.equal(clearRes.state.mitek1Abarkus?.records.length ?? 0, prevAbarkusCount);
@@ -93,7 +93,7 @@ describe('chatLiveSyncEngine', () => {
       replyText: 'Uruchamiam synchronizację.',
       nowIso: '2026-12-14T19:31:00.000Z',
     });
-    assert.equal(ghRes.githubSyncRequested, true);
+    assert.equal(ghRes.intent.githubSyncRequested, true);
     assert.equal(ghRes.shouldSynchronize, true);
     assert.equal(ghRes.state.githubSync.owner, 'u6930438163-code');
     assert.equal(ghRes.state.githubSync.repoName, 'Project_linux_client');

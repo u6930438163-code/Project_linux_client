@@ -1194,16 +1194,15 @@ describe('Nikola Interactive Chat Engine (root commands + orbital_station vLLM S
     };
 
     const purged = purgeChatAndSystemBuffers(populatedState, {
-      keepMessages: 0,
-      appendConfirmation: true,
-      includeSpontaneousNote: true,
-      removedSpontaneousCount: 4,
+      clearMessages: true,
+      clearBuffer: true,
       nowIso: '2026-12-14T19:10:00.000Z',
+      reason: 'Test pełnego czyszczenia czatu i bufora',
     });
 
-    assert.equal(purged.summary.removedChatCount, populatedState.chatMessages.length);
-    assert.equal(purged.summary.removedConsoleCount, populatedState.consoleLines.length);
-    assert.equal(purged.summary.clearedInputBufferLength, populatedState.activeInputBuffer.length);
+    assert.equal(purged.clearSummary.removedChatMessages, populatedState.chatMessages.length);
+    assert.equal(purged.clearSummary.removedConsoleLines, populatedState.consoleLines.length);
+    assert.equal(purged.clearSummary.clearedInputBufferLength, populatedState.activeInputBuffer.length);
     assert.equal(purged.state.activeInputBuffer, '');
     assert.equal(purged.state.consoleLines.length, 0);
     assert.equal(purged.state.chatMessages.length, 1);
@@ -1219,21 +1218,22 @@ describe('Nikola Interactive Chat Engine (root commands + orbital_station vLLM S
         nowIso: '2026-12-14T19:11:00.000Z',
         subagentDirectExecutor: async ({ state: st }) => {
           const cleared = purgeChatAndSystemBuffers(st, {
-            keepMessages: 0,
-            appendConfirmation: false,
+            clearMessages: true,
+            clearBuffer: true,
+            preserveLatestMessages: [],
             nowIso: '2026-12-14T19:11:00.000Z',
           });
           return {
             matched: true,
             ok: true,
-            text: `Wyczyszczono ${cleared.summary.removedChatCount} wiadomości i bufor (${cleared.summary.removedConsoleCount} linii konsoli).`,
+            text: `Wyczyszczono ${cleared.clearSummary.removedChatMessages} wiadomości i bufor (${cleared.clearSummary.removedConsoleLines} linii konsoli).`,
             updatedState: cleared.state,
             latencyMs: 3,
             modelUsed: 'linux-vm-direct-tool-engine',
             toolCalls: [],
             didClearChat: true,
             needsSpontaneousClear: true,
-            clearSummary: cleared.summary,
+            clearSummary: cleared.clearSummary,
           };
         },
       }

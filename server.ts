@@ -3862,7 +3862,7 @@ async function startServer(): Promise<void> {
     pulledFiles: number;
     pushedFiles: number;
     conflictFiles: number;
-    confirmedRemoteSha?: string;
+    confirmedRemoteSha?: string | null;
     headSha?: string;
     error?: string;
     logMessage?: string;
@@ -4370,11 +4370,11 @@ async function startServer(): Promise<void> {
       ].slice(0, 100),
     };
     schedulePersist();
-    broadcastWs({
-      type: result.pulledFiles > 0 ? 'system:sync' : 'vm:state',
-      state: vmState,
-      ...(result.pulledFiles > 0 ? { reason: result.logMessage } : {}),
-    });
+    if (result.pulledFiles > 0) {
+      broadcastWs({ type: 'system:sync', state: vmState, reason: result.logMessage });
+    } else {
+      broadcastWs({ type: 'vm:state', state: vmState });
+    }
     if (!result.ok) {
       res.status(502).json({
         ok: false,
@@ -4438,11 +4438,11 @@ async function startServer(): Promise<void> {
     }
     vmState = nextWebhookState;
     schedulePersist();
-    broadcastWs({
-      type: result.pulledFiles > 0 ? 'system:sync' : 'vm:state',
-      state: vmState,
-      ...(result.pulledFiles > 0 ? { reason: result.logMessage } : {}),
-    });
+    if (result.pulledFiles > 0) {
+      broadcastWs({ type: 'system:sync', state: vmState, reason: result.logMessage });
+    } else {
+      broadcastWs({ type: 'vm:state', state: vmState });
+    }
     res.json({ ok: result.ok, message: result.logMessage, state: vmState });
   });
 
@@ -5737,7 +5737,7 @@ async function startServer(): Promise<void> {
     }
 
     let executedImmediateGithubSync = false;
-    if (liveDeployment.githubSyncRequested || result.needsGithubSync) {
+    if (liveDeployment.intent.githubSyncRequested || result.needsGithubSync) {
       const ghRes = await runAutonomousGithubProjectLinuxClientSyncRef(
         'Polecenie z czatu na żywo',
         true
@@ -6482,13 +6482,15 @@ async function startServer(): Promise<void> {
       if (!ranImmediateGithub) {
         scheduleLiveGithubAutoSync(`Wykonanie polecenia subagenta ${agentDisplayName}`, 2500);
       }
-      broadcastWs({
-        type: subagentClearedChat || subagentNeedsGithubSync ? 'system:sync' : 'vm:state',
-        state: vmState,
-        ...(subagentClearedChat || subagentNeedsGithubSync
-          ? { reason: `Subagent ${agentDisplayName}: ${effectiveCommand.slice(0, 72)}` }
-          : {}),
-      });
+      if (subagentClearedChat || subagentNeedsGithubSync) {
+        broadcastWs({
+          type: 'system:sync',
+          state: vmState,
+          reason: `Subagent ${agentDisplayName}: ${effectiveCommand.slice(0, 72)}`,
+        });
+      } else {
+        broadcastWs({ type: 'vm:state', state: vmState });
+      }
       res.json({
         ok: execution.status === 'ok',
         ...(execution.status === 'error' ? { error: execution.output } : {}),
@@ -6895,10 +6897,10 @@ async function startServer(): Promise<void> {
     const now = new Date().toISOString();
     const spontCleared = clearSpontaneousChatOnServerRef(now);
     const purged = purgeChatAndSystemBuffers(vmState, {
-      keepMessages: 0,
-      appendConfirmation: true,
-      includeSpontaneousNote: true,
-      removedSpontaneousCount: spontCleared.removedCount,
+      clearMessages: true,
+      clearBuffer: true,
+      preserveLatestMessages: createInitialShadowMessages(now),
+      reason: `Wyczyszczono historię czatu (${vmState.chatMessages.length} wiadomości), bufor konsoli, bufor wejścia oraz czat spontaniczny (${spontCleared.removedCount} wiadomości).`,
       nowIso: now,
     });
     vmState = syncDeployedManifestsFromDisk(purged.state, now);
@@ -6910,7 +6912,7 @@ async function startServer(): Promise<void> {
       state: vmState,
       reason: 'Wyczyszczono historię czatu, bufor wejścia, konsolę i czat spontaniczny',
     });
-    res.json({ ok: true, summary: purged.summary, state: vmState });
+    res.json({ ok: true, summary: purged.clearSummary, state: vmState });
   });
 
   app.get('/api/lucy/notifications', (_req, res) => {
@@ -12806,7 +12808,7 @@ export function injectQuery(url) {
                   wsLiveSynced = true;
                 }
                 let ranImmediateGithub = false;
-                if (liveDeployment.githubSyncRequested || res.needsGithubSync) {
+                if (liveDeployment.intent.githubSyncRequested || res.needsGithubSync) {
                   const ghRes = await runAutonomousGithubProjectLinuxClientSyncRef(
                     'Polecenie z czatu WS na żywo',
                     true
@@ -12835,17 +12837,17 @@ export function injectQuery(url) {
                 if (!ranImmediateGithub && (wsLiveSynced || wsCleared || res.needsVaultEncrypt)) {
                   scheduleLiveGithubAutoSync('Zmiana wdrożona przez czat WS', 2500);
                 }
-                broadcastWs({
-                  type: wsLiveSynced || wsCleared ? 'system:sync' : 'vm:state',
-                  state: vmState,
-                  ...(wsLiveSynced || wsCleared
-                    ? {
-                        reason: wsCleared
-                          ? 'Wyczyszczono historię czatu i bufor systemu (WS)'
-                          : 'Automatyczna synchronizacja zmian z czatu (WS)',
-                      }
-                    : {}),
-                });
+                if (wsLiveSynced || wsCleared) {
+                  broadcastWs({
+                    type: 'system:sync',
+                    state: vmState,
+                    reason: wsCleared
+                      ? 'Wyczyszczono historię czatu i bufor systemu (WS)'
+                      : 'Automatyczna synchronizacja zmian z czatu (WS)',
+                  });
+                } else {
+                  broadcastWs({ type: 'vm:state', state: vmState });
+                }
                 broadcastWs({
                   type: 'subagent:status',
                   agentId: 'linux_shadow_si_vm',
@@ -12866,10 +12868,10 @@ export function injectQuery(url) {
         case 'chat:clear': {
           const spontCleared = clearSpontaneousChatOnServerRef(now);
           const purged = purgeChatAndSystemBuffers(vmState, {
-            keepMessages: 0,
-            appendConfirmation: true,
-            includeSpontaneousNote: true,
-            removedSpontaneousCount: spontCleared.removedCount,
+            clearMessages: true,
+            clearBuffer: true,
+            preserveLatestMessages: createInitialShadowMessages(now),
+            reason: `Wyczyszczono historię czatu (${vmState.chatMessages.length} wiadomości), bufor konsoli, bufor wejścia oraz czat spontaniczny (${spontCleared.removedCount} wiadomości) przez WS.`,
             nowIso: now,
           });
           vmState = syncDeployedManifestsFromDisk(purged.state, now);
@@ -13102,7 +13104,7 @@ export function injectQuery(url) {
     pulledFiles: number;
     pushedFiles: number;
     conflictFiles: number;
-    confirmedRemoteSha?: string;
+    confirmedRemoteSha?: string | null;
     headSha?: string;
     error?: string;
     logMessage?: string;
@@ -13118,7 +13120,7 @@ export function injectQuery(url) {
     pulledFiles: number;
     pushedFiles: number;
     conflictFiles: number;
-    confirmedRemoteSha?: string;
+    confirmedRemoteSha?: string | null;
     headSha?: string;
     error?: string;
     logMessage?: string;
@@ -13183,8 +13185,8 @@ export function injectQuery(url) {
               pulledFiles: 0,
               pushedFiles: 0,
               conflictFiles: 0,
-              headSha: vmState.githubSync?.headSha,
-              confirmedRemoteSha: vmState.githubSync?.remoteHeadSha,
+              headSha: vmState.githubSync?.localHeadSha,
+              confirmedRemoteSha: vmState.githubSync?.remoteHeadSha ?? null,
               logMessage: 'Brak istotnych zmian lokalnych ani zdalnych do synchronizacji.',
             };
           }
@@ -13229,11 +13231,15 @@ export function injectQuery(url) {
         if (changed) {
           schedulePersist();
           if (clients.size > 0) {
-            broadcastWs({
-              type: result.pulledFiles > 0 ? 'system:sync' : 'vm:state',
-              state: vmState,
-              ...(result.pulledFiles > 0 ? { reason: result.logMessage } : {}),
-            });
+            if (result.pulledFiles > 0) {
+              broadcastWs({
+                type: 'system:sync',
+                state: vmState,
+                reason: result.logMessage,
+              });
+            } else {
+              broadcastWs({ type: 'vm:state', state: vmState });
+            }
           }
         }
 
@@ -13243,7 +13249,7 @@ export function injectQuery(url) {
           pulledFiles: result.pulledFiles,
           pushedFiles: result.pushedFiles,
           conflictFiles: result.conflictFiles,
-          confirmedRemoteSha: result.confirmedRemoteSha,
+          confirmedRemoteSha: result.confirmedRemoteSha ?? null,
           headSha: result.headSha,
           error: result.error,
           logMessage: result.logMessage,
