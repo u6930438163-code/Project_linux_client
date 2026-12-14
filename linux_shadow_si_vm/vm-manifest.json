@@ -59,7 +59,7 @@
       "mcpEndpoint": "ssh+mcp://mitek_1/omega_97/linux_shadow_si_vm",
       "vllmTunnelPort": 8000,
       "cgroupSlice": "/sys/fs/cgroup/vm_nexus/linux_shadow_si_vm",
-      "vcpu": 4,
+      "vcpu": 8,
       "ramGb": 4,
       "status": "RAID1_PRIMARY_ACTIVE_MITEK1",
       "commander": "Shadow (Linux_Shadow_SI_VM @ Mitek_1)"
@@ -73,7 +73,7 @@
       "mcpEndpoint": "ssh+mcp://mitek_1/omega_97/raid1_mirror",
       "vllmTunnelPort": 8000,
       "cgroupSlice": "/sys/fs/cgroup/vm_nexus/mitek_1_raid1_mirror",
-      "vcpu": 4,
+      "vcpu": 8,
       "ramGb": 4,
       "status": "RAID1_MIRROR_SYNCED_1TO1",
       "commander": "Shadow (Linux_Shadow_SI_VM @ Mitek_1)"
@@ -87,7 +87,7 @@
       "mcpEndpoint": "ssh+mcp://mitek_1/omega_97",
       "vllmTunnelPort": 8000,
       "cgroupSlice": "/sys/fs/cgroup/vm_nexus/mitek_1_core",
-      "vcpu": 4,
+      "vcpu": 8,
       "ramGb": 4,
       "status": "CONNECTED_ACTIVE",
       "commander": "Shadow (Linux_Shadow_SI_VM @ Mitek_1)"
@@ -101,7 +101,7 @@
       "mcpEndpoint": "ssh+mcp://mitek_1/vm_nexus/vm_shadow_01",
       "vllmTunnelPort": 8001,
       "cgroupSlice": "/sys/fs/cgroup/vm_nexus/vm_shadow_01",
-      "vcpu": 4,
+      "vcpu": 8,
       "ramGb": 4,
       "status": "CONNECTED_ACTIVE",
       "commander": "Shadow (Linux_Shadow_SI_VM @ Mitek_1)"
@@ -129,7 +129,7 @@
       "mcpEndpoint": "mcp+tls://lucy-01.binary-hyperspace.mesh:9443",
       "vllmTunnelPort": 8003,
       "cgroupSlice": "/sys/fs/cgroup/vm_nexus/lucy_mesh",
-      "vcpu": 4,
+      "vcpu": 8,
       "ramGb": 4,
       "status": "CONNECTED_ACTIVE",
       "commander": "Shadow (Linux_Shadow_SI_VM @ Mitek_1)"
@@ -151,7 +151,7 @@
     "adminPrivilegesVm": true,
     "adminPrivilegesMitek1": true,
     "mitek1InfrastructureManaged": true,
-    "cycleCount": 6
+    "cycleCount": 721
   },
   "stateMatrixSigma": {
     "moduleId": "STATE-MATRIX-O1-SIGMA-97-V1",
@@ -169,7 +169,7 @@
     "sigmaDarkSiliconSavedPct": 39.5,
     "sigmaFaultsSealed": 0,
     "cppSourcePath": "linux_shadow_si_vm/state_matrix_sigma/state_matrix_o1_sigma.cpp",
-    "serverHmacSealPrefix": "A8A676A0CA72936DB3F32B8F"
+    "serverHmacSealPrefix": "3B440CF552D87DD228136DC5"
   },
   "structuralInfinity8d": {
     "moduleId": "STRUCTURAL-INFINITY-8D-AI-97-V1",
@@ -185,7 +185,7 @@
     "activeCatalogId": "type-13-golden",
     "structuralFingerprint": "A97-8D-62CAEB98-12DABDA0",
     "cppSourcePath": "linux_shadow_si_vm/structural_infinity_8d/total_resolver_8d.cpp",
-    "serverHmacSealPrefix": "1EEEB92CF9A12792B4A5D285"
+    "serverHmacSealPrefix": "DCD5CD8C0502D54ABBBD4327"
   },
   "mitekAsaEvolution": {
     "moduleId": "MITEK1-ASA-RR-MAX-EVOLUTION-V1",
@@ -201,8 +201,8 @@
     "resonanceConstantsCount": 12,
     "databasePath": "data/mitek1_asa_rr_database.json",
     "cppSourcePath": "linux_shadow_si_vm/mitek_1_asa_evolution/asa_gate_chipset.cpp",
-    "databaseDigest": "MITEK1-RR-4496E7BF-70AE0083",
-    "serverHmacSealPrefix": "17F957F3F7AC17FFB94B618B"
+    "databaseDigest": "MITEK1-RR-CBFC5313-51400C8F",
+    "serverHmacSealPrefix": "3454A96AF91182237BAC6B9B"
   },
   "systemVersion": "10.0.0-SOVEREIGN-APEX",
   "schemaVersion": 4,
@@ -215,9 +215,9 @@
     "hostname": "localhost",
     "kernelRelease": "Linux 4.19.0-gvisor (x64)",
     "arch": "x64",
-    "cpuCount": 4,
+    "cpuCount": 8,
     "memTotalGb": 4,
-    "diskTotalGb": 282.84
+    "diskTotalGb": 377.34
   },
-  "syncedAt": "2026-12-14T21:24:55.453Z"
+  "syncedAt": "2026-12-14T21:26:38.065Z"
 }
