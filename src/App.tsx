@@ -31,6 +31,7 @@ import type { CommandPaletteAction } from './components/CommandPaletteModal';
 import { NikolaChatPanel } from './components/NikolaChatPanel';
 import { isEmergencyInfraNotification } from './core/lucyInfraNotifications';
 import { useLiveTransmission } from './hooks/useLiveTransmission';
+import { ensureOperatorShieldSession } from './core/clientShieldSession';
 
 const loadCommandPaletteModal = () => import('./components/CommandPaletteModal');
 const loadEndpointConfigPanel = () => import('./components/EndpointConfigPanel');
@@ -230,6 +231,43 @@ function readSavedView(): ActiveView {
 }
 
 export default function App() {
+  const [authorized, setAuthorized] = useState(false);
+  const [checking, setChecking] = useState(true);
+  const [adminToken, setAdminToken] = useState('');
+  const [loginError, setLoginError] = useState('');
+  useEffect(() => {
+    let active = true;
+    const requireAuth = () => { if (active) setAuthorized(false); };
+    window.addEventListener('shadow:authentication-required', requireAuth);
+    void ensureOperatorShieldSession().then((session) => {
+      if (active) { setAuthorized(Boolean(session)); setChecking(false); }
+    });
+    return () => { active = false; window.removeEventListener('shadow:authentication-required', requireAuth); };
+  }, []);
+  if (authorized) return <AuthenticatedApp />;
+  return (
+    <main className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-100 p-6">
+      <form className="w-full max-w-sm space-y-4 rounded-xl border border-slate-700 p-6" onSubmit={async (event) => {
+        event.preventDefault();
+        setChecking(true);
+        setLoginError('');
+        const session = await ensureOperatorShieldSession('Mateusz Mitek', adminToken);
+        setAdminToken('');
+        setChecking(false);
+        setAuthorized(Boolean(session));
+        if (!session) setLoginError('Nie udało się uwierzytelnić. Sprawdź token administratora w Secrets.');
+      }}>
+        <h1 className="text-xl font-semibold">Shadow — uwierzytelnienie operatora</h1>
+        <p className="text-sm text-slate-300">Zdalny dostęp jest chroniony. Ustaw SHADOW_ADMIN_TOKEN w Secrets środowiska i wprowadź jego wartość tutaj.</p>
+        <input aria-label="Token administratora" type="password" autoComplete="current-password" className="w-full rounded border border-slate-600 bg-slate-900 p-3" value={adminToken} onChange={(event) => setAdminToken(event.target.value)} />
+        {loginError && <p role="alert" className="text-sm text-red-300">{loginError}</p>}
+        <button type="submit" disabled={checking || !adminToken.trim()} className="w-full rounded bg-sky-700 p-3 disabled:opacity-50">{checking ? 'Sprawdzanie…' : 'Zaloguj'}</button>
+      </form>
+    </main>
+  );
+}
+
+function AuthenticatedApp() {
   const [activeView, setActiveView] = useState<ActiveView>(() =>
     typeof window !== 'undefined' ? readSavedView() : 'chat'
   );

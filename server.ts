@@ -102,6 +102,7 @@ import {
 } from './src/core/localFleetLockdown.ts';
 import {
   isTrustedLocalWebSocketOrigin,
+  isDirectLoopbackRequest,
   sanitizeServerChatHistory,
 } from './src/core/serverSecurity.ts';
 import {
@@ -540,24 +541,22 @@ function isAuthorizedWebhook(req: express.Request): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
+function timingSafeTextEqual(a: string, b: string): boolean {
+  const left = Buffer.from(a, 'utf8');
+  const right = Buffer.from(b, 'utf8');
+  return left.length === right.length && crypto.timingSafeEqual(left, right);
+}
+
 function isAuthorizedAdminRequest(req: express.Request): boolean {
   const expected = process.env.SHADOW_ADMIN_TOKEN?.trim();
   const auth = req.header('authorization') ?? '';
   if (expected) {
-    const candidate = `Bearer ${expected}`;
-    const bufA = Buffer.from(auth, 'utf8');
-    const bufB = Buffer.from(candidate, 'utf8');
-    return bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB);
+    return timingSafeTextEqual(auth, `Bearer ${expected}`) ||
+      timingSafeTextEqual(req.header('x-admin-token') ?? '', expected);
   }
 
-  const remoteAddress = req.socket.remoteAddress ?? '';
-  const forwardedFor = req.header('x-forwarded-for');
-  const isLoopback =
-    remoteAddress === '127.0.0.1' ||
-    remoteAddress === '::1' ||
-    remoteAddress === '::ffff:127.0.0.1';
-  if (!isLoopback || forwardedFor) return false;
-  return auth.length === 0;
+  const proxied = ['forwarded', 'x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto', 'x-real-ip'].some((key) => req.headers[key] !== undefined);
+  return auth.length === 0 && isDirectLoopbackRequest(req.socket.remoteAddress, req.headers.host, proxied);
 }
 
 async function isSafeRemoteServerUrl(rawUrl: unknown): Promise<boolean> {
@@ -3853,9 +3852,7 @@ async function startServer(): Promise<void> {
 
   const isAuthorizedOperatorAdminRequest = (req: express.Request): boolean => {
     const expectedToken = process.env.SHADOW_ADMIN_TOKEN?.trim();
-    if (expectedToken) {
-      return isAuthorizedAdminRequest(req);
-    }
+    if (expectedToken && isAuthorizedAdminRequest(req)) return true;
     const originHeader = typeof req.headers.origin === 'string' ? req.headers.origin : '';
     const secFetchSite =
       typeof req.headers['sec-fetch-site'] === 'string' ? req.headers['sec-fetch-site'] : '';
@@ -3866,7 +3863,7 @@ async function startServer(): Promise<void> {
           PORT,
           req.headers['x-forwarded-host']
         )
-      : secFetchSite === 'same-origin';
+      : secFetchSite === 'same-origin' || Boolean(req.headers['x-shadow-session']);
     if (!trustedCaller) {
       return false;
     }
@@ -3947,7 +3944,7 @@ async function startServer(): Promise<void> {
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
       res.setHeader(
         'Access-Control-Allow-Headers',
-        'Content-Type, X-Shadow-Session, X-Shadow-Operator, X-Admin-Token'
+        'Content-Type, Authorization, X-Shadow-Session, X-Shadow-Operator, X-Admin-Token'
       );
       res.setHeader('Access-Control-Allow-Credentials', 'true');
     }
@@ -4013,6 +4010,7 @@ async function startServer(): Promise<void> {
     const isMinimalHealthProbe = pathUrl === '/health' && req.method === 'GET';
     if (
       !isMinimalHealthProbe &&
+      !(pathUrl === '/security/shield/session' && req.method === 'POST' && isAuthorizedAdminRequest(req)) &&
       (securityTracker.antiEavesdropShield.isExclusiveLockActive() || shieldTokenHeader)
     ) {
       const verified = securityTracker.antiEavesdropShield.verifySessionToken(
@@ -4159,12 +4157,11 @@ async function startServer(): Promise<void> {
     '/api/fleet/telemetry/ingest',
   ]);
   app.use(['/api', '/v1'], (req, res, next) => {
-    if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
-      next();
-      return;
-    }
+    res.setHeader('Cache-Control', 'no-store');
     const fullApiPath = `${req.baseUrl}${req.path}`.replace(/\/+$/, '') || '/';
-    if (PUBLIC_OR_WEBHOOK_MUTATING_PATHS.has(fullApiPath)) {
+    if (req.method === 'OPTIONS' ||
+        ((req.method === 'GET' || req.method === 'HEAD') && fullApiPath === '/api/health') ||
+        (req.method === 'POST' && PUBLIC_OR_WEBHOOK_MUTATING_PATHS.has(fullApiPath))) {
       next();
       return;
     }
@@ -4178,7 +4175,8 @@ async function startServer(): Promise<void> {
       );
       res.status(403).json({
         ok: false,
-        error: `Operacja ${req.method} ${fullApiPath} wymaga uwierzytelnionej sesji operatora (X-Shadow-Session / Origin lub X-Admin-Token).`,
+        authRequired: true,
+        error: `Operacja ${req.method} ${fullApiPath} wymaga uwierzytelnionej sesji operatora lub tokena administratora.`,
       });
       return;
     }
@@ -4186,26 +4184,7 @@ async function startServer(): Promise<void> {
   });
 
   app.get('/api/health', (_req, res) => {
-    res.json({
-      ok: true,
-      schemaVersion: vmState.schemaVersion,
-      systemVersion: vmState.systemVersion ?? CURRENT_SYSTEM_VERSION,
-      soleBot: vmState.sovereignLink?.soleBotName ?? 'Shadow (Linux_Shadow_SI_VM)',
-      soleOperator: vmState.sovereignLink?.soleOperatorName ?? 'Mateusz Mitek',
-      soleEngine: BUILT_IN_CHAT_MODEL,
-      kernelRootUnlocked: vmState.kernelRoot?.unlocked ?? true,
-      impersonationAttemptsBlocked: securityTracker.metrics.impersonationAttemptsBlocked,
-      station: vmState.endpoint.stationName,
-      vm: vmState.endpoint.vmName,
-      engine: vmState.endpoint.engineName,
-      powerState: vmState.powerState,
-      syncRevision: vmState.syncRevision,
-      connectedClients: clients.size,
-      frameSeq: vmState.metrics.frameSeq,
-      raid1Status: vmState.raidMirror.status,
-      githubRepo: vmState.githubSync.repoName,
-      githubTokenConfigured: vmState.githubSync.tokenConfiguredInSecrets,
-    });
+    res.json({ ok: true });
   });
 
   app.get('/api/state', (_req, res) => {
@@ -10326,19 +10305,7 @@ async function startServer(): Promise<void> {
   app.post('/api/security/shield/session', (req, res) => {
     const clientKey = extractClientRateLimitKey(req);
     const originHeader = typeof req.headers.origin === 'string' ? req.headers.origin : '';
-    const secFetchSite =
-      typeof req.headers['sec-fetch-site'] === 'string' ? req.headers['sec-fetch-site'] : '';
-    const adminAuthorized = Boolean(process.env.SHADOW_ADMIN_TOKEN?.trim()) && isAuthorizedAdminRequest(req);
-    const trustedCaller =
-      adminAuthorized ||
-      (originHeader
-        ? isTrustedLocalWebSocketOrigin(
-            originHeader,
-            req.headers.host,
-            PORT,
-            req.headers['x-forwarded-host']
-          )
-        : secFetchSite === 'same-origin');
+    const trustedCaller = isAuthorizedAdminRequest(req);
     if (!trustedCaller) {
       securityTracker.metrics.unauthorizedConnectionsBlocked += 1;
       securityTracker.antiEavesdropShield.recordBlockedAttempt(
@@ -10347,9 +10314,10 @@ async function startServer(): Promise<void> {
         originHeader,
         clientKey
       );
-      res.status(403).json({
+      res.status(401).json({
         ok: false,
-        error: 'Wydanie sesji operatora Shadow wymaga zaufanego pochodzenia (Origin) lub poprawnego tokena administratora.',
+        authRequired: true,
+        error: 'Dostęp zdalny wymaga SHADOW_ADMIN_TOKEN ustawionego w Secrets i poprawnego tokena operatora.',
       });
       return;
     }
@@ -10380,7 +10348,14 @@ async function startServer(): Promise<void> {
       ipKey: clientKey,
       userAgent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : 'browser',
     });
+    if (securityTracker.antiEavesdropShield.isExclusiveLockActive()) {
+      securityTracker.antiEavesdropShield.setExclusiveLock(true, issued.sessionId);
+      for (const [sock, meta] of clients.entries()) {
+        if (meta.shieldSessionId !== issued.sessionId) sock.close(4403, 'Operator session renewed');
+      }
+    }
     syncSecurityTelemetryMetrics();
+    res.setHeader('Cache-Control', 'no-store');
     res.json({
       ok: true,
       sessionId: issued.sessionId,
@@ -11964,6 +11939,11 @@ export function injectQuery(url) {
     res.status(404).json({ ok: false, error: 'Nieznany endpoint API.' });
   });
 
+  const readWsSessionToken = (req: http.IncomingMessage): string | undefined => {
+    const protocols = String(req.headers['sec-websocket-protocol'] ?? '').split(',').map((p) => p.trim());
+    const token = protocols.find((p) => p.startsWith('shadow-token.'))?.slice('shadow-token.'.length);
+    return token || new URL(req.url || '/', 'http://localhost').searchParams.get('st') || undefined;
+  };
   const httpServer = http.createServer(app);
   const wss = new WebSocketServer({
     server: httpServer,
@@ -11992,10 +11972,9 @@ export function injectQuery(url) {
           ? info.req.headers['user-agent']
           : 'unknown';
       const hasAdminEnv = Boolean(process.env.SHADOW_ADMIN_TOKEN?.trim());
-      if (securityTracker.antiEavesdropShield.isExclusiveLockActive() || hasAdminEnv) {
+      {
         try {
-          const reqUrl = new URL(info.req.url || '/', 'http://localhost');
-          const tokenParam = reqUrl.searchParams.get('st') || undefined;
+          const tokenParam = readWsSessionToken(info.req);
           const rawAdminHeader =
             typeof info.req.headers['x-admin-token'] === 'string'
               ? info.req.headers['x-admin-token'].trim()
@@ -12003,7 +11982,7 @@ export function injectQuery(url) {
           const adminTokenValid =
             hasAdminEnv &&
             rawAdminHeader.length > 0 &&
-            rawAdminHeader === process.env.SHADOW_ADMIN_TOKEN?.trim();
+            timingSafeTextEqual(rawAdminHeader, process.env.SHADOW_ADMIN_TOKEN?.trim() ?? '');
 
           if (!adminTokenValid) {
             const verified = securityTracker.antiEavesdropShield.verifySessionToken(
@@ -12058,12 +12037,11 @@ export function injectQuery(url) {
     const expectedAdmin = process.env.SHADOW_ADMIN_TOKEN?.trim();
     const rawAdminHeader =
       typeof req.headers['x-admin-token'] === 'string' ? req.headers['x-admin-token'].trim() : '';
-    if (expectedAdmin && rawAdminHeader && rawAdminHeader === expectedAdmin) {
+    if (expectedAdmin && rawAdminHeader && timingSafeTextEqual(rawAdminHeader, expectedAdmin)) {
       shieldSessionId = 'admin-token-authorized';
     }
     try {
-      const reqUrl = new URL(req.url || '/', 'http://localhost');
-      const tokenParam = reqUrl.searchParams.get('st') || undefined;
+      const tokenParam = readWsSessionToken(req);
       if (tokenParam) {
         const verified = securityTracker.antiEavesdropShield.verifySessionToken(
           tokenParam,

@@ -129,3 +129,12 @@ export function sanitizeServerChatHistory(
   });
 }
 
+
+/** Trust a credential-free bootstrap only for a direct, non-proxied loopback request. */
+export function isDirectLoopbackRequest(remoteAddress: string | undefined, host: string | undefined, forwarded: boolean): boolean {
+  if (forwarded || !['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(remoteAddress ?? '')) return false;
+  try {
+    const parsed = new URL('http://' + (host ?? ''));
+    return ['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname) && !parsed.username && !parsed.password && parsed.pathname === '/';
+  } catch { return false; }
+}

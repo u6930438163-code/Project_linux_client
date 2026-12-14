@@ -9,7 +9,7 @@ import {
   stripUnsafeObjectKeys,
   verifyAndNormalizeSoleOperator,
 } from './securityHardening.ts';
-import { isTrustedLocalWebSocketOrigin, sanitizeServerChatHistory } from './serverSecurity.ts';
+import { isTrustedLocalWebSocketOrigin, sanitizeServerChatHistory, isDirectLoopbackRequest } from './serverSecurity.ts';
 import type { NikolaChatMessage } from '../types/transmission.ts';
 
 test('accepts WebSocket origins served from localhost', () => {
@@ -216,4 +216,12 @@ test('applyHardenedSecurityHeaders keeps preview assets iframe-compatible withou
   const csp = headers.get('content-security-policy') || '';
   assert.equal(csp.includes("frame-ancestors 'none'"), false);
   assert.equal(csp.includes("object-src 'none'"), true);
+});
+
+test('credential-free bootstrap is restricted to direct loopback requests', () => {
+  assert.equal(isDirectLoopbackRequest('127.0.0.1', 'localhost:3000', false), true);
+  assert.equal(isDirectLoopbackRequest('::1', '[::1]:3000', false), true);
+  assert.equal(isDirectLoopbackRequest('127.0.0.1', 'localhost:3000', true), false);
+  assert.equal(isDirectLoopbackRequest('127.0.0.1', 'preview.run.app', false), false);
+  assert.equal(isDirectLoopbackRequest('192.0.2.1', 'localhost:3000', false), false);
 });

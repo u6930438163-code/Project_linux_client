@@ -53,11 +53,14 @@ describe('Lucy_01 Flagship Infrastructure SSH+MCP Notification Engine (Real Data
     assert.equal(unconfigured.ok, false);
     assert.equal(unconfigured.added.length, 0);
 
-    const mockFetch: typeof fetch = async () =>
-      new Response(
+    const mockFetch: typeof fetch = async (_url, init) => {
+    const request = JSON.parse(String(init?.body ?? '{}')) as { id?: string; method?: string };
+    if (request.method === 'initialize') return new Response(JSON.stringify({ jsonrpc: '2.0', id: request.id, result: { protocolVersion: '2025-03-26', capabilities: {}, serverInfo: { name: 'test-mcp', version: '1' } } }), { status: 200 });
+    if (request.method === 'notifications/initialized') return new Response(null, { status: 202 });
+      return new Response(
         JSON.stringify({
           jsonrpc: '2.0',
-          id: '1',
+          id: request.id,
           result: {
             structuredContent: {
               notifications: [
@@ -73,6 +76,8 @@ describe('Lucy_01 Flagship Infrastructure SSH+MCP Notification Engine (Real Data
         }),
         { status: 200, headers: { 'Content-Type': 'application/json' } }
       );
+
+    };
 
     const live = await pollLucyFlagshipInfrastructure(state, 'next', {
       mcpUrl: 'https://lucy01.example.com/mcp',

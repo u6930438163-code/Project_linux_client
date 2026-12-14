@@ -441,6 +441,23 @@ export function resolveSafeProjectPath(
       error: `Odmowa dostępu do chronionej ścieżki lub pliku sekretów: "${relativePath}".`,
     };
   }
+  // Reject symlinks in existing path components, including dangling links, before any read/write.
+  try {
+    let cursor = baseDir;
+    for (const segment of relativePath.split('/').filter((s) => s && s !== '.')) {
+      cursor = path.join(cursor, segment);
+      try {
+        if (fs.lstatSync(cursor).isSymbolicLink()) {
+          return { ok: false, error: 'Odmowa dostępu: dowiązanie symboliczne w ścieżce projektu.' };
+        }
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code === 'ENOENT') break;
+        throw err;
+      }
+    }
+  } catch {
+    return { ok: false, error: 'Nie można bezpiecznie zweryfikować ścieżki projektu.' };
+  }
   return { ok: true, fullPath, relativePath };
 }
 
