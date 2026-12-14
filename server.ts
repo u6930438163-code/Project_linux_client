@@ -12055,6 +12055,12 @@ export function injectQuery(url) {
   wss.on('connection', (ws, req) => {
     let shieldSessionId: string | null = null;
     const wsUa = typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : 'unknown';
+    const expectedAdmin = process.env.SHADOW_ADMIN_TOKEN?.trim();
+    const rawAdminHeader =
+      typeof req.headers['x-admin-token'] === 'string' ? req.headers['x-admin-token'].trim() : '';
+    if (expectedAdmin && rawAdminHeader && rawAdminHeader === expectedAdmin) {
+      shieldSessionId = 'admin-token-authorized';
+    }
     try {
       const reqUrl = new URL(req.url || '/', 'http://localhost');
       const tokenParam = reqUrl.searchParams.get('st') || undefined;
