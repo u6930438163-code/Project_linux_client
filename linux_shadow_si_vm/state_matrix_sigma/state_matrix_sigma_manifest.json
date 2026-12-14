@@ -5,8 +5,8 @@
   "vmTarget": "Linux_Shadow_SI_VM",
   "deployedInVm": true,
   "status": "DEPLOYED_DETERMINISTIC",
-  "deployedAt": "2026-12-14T14:02:15.448Z",
-  "lastUpdatedAt": "2026-12-14T14:02:15.448Z",
+  "deployedAt": "2026-12-14T21:21:19.454Z",
+  "lastUpdatedAt": "2026-12-14T21:21:19.454Z",
   "totalO1Readouts": 3,
   "protocol97BoundKey": "11122322111",
   "cppSourcePath": "linux_shadow_si_vm/state_matrix_sigma/state_matrix_o1_sigma.cpp",
@@ -17,5 +17,5 @@
   "sigmaNonMutatingDelta": 0,
   "sigmaDarkSiliconEnabled": true,
   "sigmaEnergySavedPct": 39.5,
-  "serverHmacSeal": "0D75D14E2261FD835B15D588D3BAE30E912A1EBEA190C6BDE9AE28C625152C9A801596F4DCEF401CEFA21504CE4FED5DC08FC31257C70D84C8B579DFE9DD09F8"
+  "serverHmacSeal": "A8A676A0CA72936DB3F32B8F5DED985066D84443D14D58E11404FDEA66745A5DA510518AE3FE2A0C2FA4EF5AA68389CBC9F8EF61CA2D2854FF19546E417A7C1E"
 }

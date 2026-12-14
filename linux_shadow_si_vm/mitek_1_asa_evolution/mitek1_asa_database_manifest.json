@@ -18,7 +18,7 @@
     "S": 97,
     "ratioXS": 1,
     "thresholdP": 0.85,
-    "evolutionTraceE": 1,
+    "evolutionTraceE": 1.13,
     "dimensionCount": 9
   },
   "chipset": {
@@ -33,7 +33,7 @@
   },
   "databasePath": "data/mitek1_asa_rr_database.json",
   "cppSourcePath": "linux_shadow_si_vm/mitek_1_asa_evolution/asa_gate_chipset.cpp",
-  "databaseDigest": "MITEK1-RR-CBFC5313-51400C8F",
-  "lastUpdatedAt": "2026-12-14T14:59:16.243Z",
-  "serverHmacSeal": "151FC46D5F79975608DB02EC41DBE2DE7C0EC8CBC4244E61C8C3A675E2A2D654DA8480DB2A80E9650402208FF01C0E7D09F0EF7B43101854824BF5FB441C0C61"
+  "databaseDigest": "MITEK1-RR-4496E7BF-70AE0083",
+  "lastUpdatedAt": "2026-12-14T21:21:19.454Z",
+  "serverHmacSeal": "17F957F3F7AC17FFB94B618B523F30C11347A44D444CBDBC3E41B9B64E96F3457315DCF4567CE6C49B04DEEE604D20137288F823648FC96A0FE0008FB89B63D9"
 }

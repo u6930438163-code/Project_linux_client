@@ -3381,6 +3381,8 @@ export interface RunNikolaSubagentInput {
   attachments: ChatAttachment[];
   history: NikolaChatMessage[];
   isFallback: boolean;
+  backendModels?: ReadonlyArray<string>;
+  displayModel?: string;
   getVllmEnv: (airGap: boolean) => ServerVllmEnvEndpoints;
   getHyperspaceMcpEnv: (airGap: boolean) => { mcpUrl?: string; apiKey?: string };
   getLucyMcpEnv: (airGap: boolean) => { mcpUrl?: string; apiKey?: string };
@@ -3439,10 +3441,10 @@ export function isUnprefixedLinuxVmSubagentConsoleCommand(rawCommand: string): b
   const trimmed = (rawCommand || '').trim();
   if (!trimmed) return false;
   return (
-    /^(?:prosz[ęe]\s+|czy\s+mo[żz]esz\s+)?(?:pod[łl][ąa]cz(?:y[ćc])?|uruchom(?:i[ćc])?|po[łl][ąa]cz(?:y[ćc])?|aktywuj|przypnij|connect|launch)\b[\s\S]{0,160}\b(?:linux[-_\s]?shadow[-_\s]?si[-_\s]?vm|linux[-_]?vm|shadow(?:\s+si)?|mitek_?1[\s\S]{0,40}(?:vm|subagent\w*)|subagent\w*[\s\S]{0,80}mitek_?1)\b/i.test(
+    /^(?:prosz[ęe]\s+|czy\s+mo[żz]esz\s+)?(?:pod[łl][ąa]cz(?:y[ćc])?|uruchom(?:i[ćc])?|po[łl][ąa]cz(?:y[ćc])?|aktywuj|przypnij|connect|launch)\b[\s\S]{0,180}\b(?:linux[-_\s]?shadow[-_\s]?si[-_\s]?vm|linux[-_]?vm|shadow(?:\s+si)?|mitek_?1[\s\S]{0,60}(?:vm|subagent\w*|wirtualn\w*\s+maszyn\w*)|subagent\w*[\s\S]{0,120}(?:mitek_?1|wirtualn\w*\s+maszyn\w*))\b/i.test(
       trimmed
     ) ||
-    /(?:przetwarzani\w*\s+polece[ńne]*[\s\S]{0,80}linux[-_\s]?shadow[-_\s]?si[-_\s]?vm|linux[-_\s]?shadow[-_\s]?si[-_\s]?vm[\s\S]{0,120}przetwarzani\w*\s+polece[ńne]*)/i.test(
+    /(?:przetwarzani\w*\s+polece[ńne]*[\s\S]{0,120}(?:linux[-_\s]?shadow[-_\s]?si[-_\s]?vm|mitek_?1)|(?:linux[-_\s]?shadow[-_\s]?si[-_\s]?vm|mitek_?1)[\s\S]{0,160}przetwarzani\w*\s+polece[ńne]*)/i.test(
       trimmed
     ) ||
     /^(?:connect_linux_vm_subagent|launch_linux_vm_subagent|podlacz_subagenta_linux_vm|podlacz_linux_vm|podlacz_subagenta|clear_chat_and_buffer|clear_chat|clear_buffer|github_sync|github_status|nexus_status|nexus_bridge|mitek1_abarkus_status|mitek1_abarkus_expand|mitek1_abarkus_evolve|mitek1_abarkus_deploy|abstatus|abexpand|abevolve|abdeploy|abswitch|mitek1_np10_status|mitek1_np10_teach|mitek1_np10_expand|mitek1_np10_deploy|npstatus|npteach|npexpand|npdeploy|mateusz1_status|mateusz1_heal|mateusz1_expand|mateusz1_evolve|host_info|typecheck|lint|test|build|git_status|git_log|list_endpoints|spherical_rhythm_status|dual_rhythm_status|omnipoint_sync|hamachi_mesh_status|hamachi_mesh_pulse|neural_weights_status|matrix_status|matrix_transpose|rhythmics_status|rhythmics_apply|autonomia|autonomia_on|mitek1_cycle|state_matrix_status|sigma_probe|sigma_seal_fault|structural_8d_status|structural_8d_test_zero|structural_8d_sprawdz_pion|mitek_asa_db_status|mitek_asa_dpa|dpa_punkt_a|dpa_collapse|mitek_asa_fourier_fs|fourier_tensor_s|fourier_fs|mitek_asa_pythagorean_omnix|trojkat_pitagorasa|pythagorean_os|omnixfinder|mitek_asa_evolve|mitek_asa_gate|mitek_asa_not_infinity|mitek_asa_fusion|mitek_asa_resonance_test|mitek_asa_saturation_quantization|mitek_asa_scale_space|mitek_asa_piip|mitek_asa_logosemantics|mitek_asa_full_ai_upgrade|mitek_asa_ouroboros_format|mitek_asa_ouroboros_hysteresis|ouroboros_format|ouroboros_hysteresis|verify_vault|encrypt_vault|zaszyfruj)$/i.test(
@@ -3958,13 +3960,13 @@ export async function runNikolaSubagentDirectCommand(
     toolName = 'project_system_action';
     toolArgs = { action: 'mitek1_np10_deploy' };
   } else if (
-    /^(?:prosz[ęe]\s+|czy\s+mo[żz]esz\s+)?(?:pod[łl][ąa]cz(?:y[ćc])?|uruchom(?:i[ćc])?|po[łl][ąa]cz(?:y[ćc])?|aktywuj|przypnij|connect|launch)\b[\s\S]{0,160}\b(?:linux[-_\s]?shadow[-_\s]?si[-_\s]?vm|linux[-_]?vm|shadow(?:\s+si)?|mitek_?1[\s\S]{0,40}(?:vm|subagent\w*)|subagent\w*[\s\S]{0,80}mitek_?1)\b/i.test(
+    /^(?:prosz[ęe]\s+|czy\s+mo[żz]esz\s+)?(?:pod[łl][ąa]cz(?:y[ćc])?|uruchom(?:i[ćc])?|po[łl][ąa]cz(?:y[ćc])?|aktywuj|przypnij|connect|launch)\b[\s\S]{0,180}\b(?:linux[-_\s]?shadow[-_\s]?si[-_\s]?vm|linux[-_]?vm|shadow(?:\s+si)?|mitek_?1[\s\S]{0,60}(?:vm|subagent\w*|wirtualn\w*\s+maszyn\w*)|subagent\w*[\s\S]{0,120}(?:mitek_?1|wirtualn\w*\s+maszyn\w*))\b/i.test(
       trimmed
     ) ||
     /^(?:connect_linux_vm_subagent|launch_linux_vm_subagent|podlacz_subagenta_linux_vm|podlacz_linux_vm|podlacz_subagenta)$/i.test(
       trimmed
     ) ||
-    /(?:przetwarzani\w*\s+polece[ńne]*[\s\S]{0,80}linux[-_\s]?shadow[-_\s]?si[-_\s]?vm|linux[-_\s]?shadow[-_\s]?si[-_\s]?vm[\s\S]{0,120}przetwarzani\w*\s+polece[ńne]*)/i.test(
+    /(?:przetwarzani\w*\s+polece[ńne]*[\s\S]{0,120}(?:linux[-_\s]?shadow[-_\s]?si[-_\s]?vm|mitek_?1)|(?:linux[-_\s]?shadow[-_\s]?si[-_\s]?vm|mitek_?1)[\s\S]{0,160}przetwarzani\w*\s+polece[ńne]*)/i.test(
       trimmed
     )
   ) {
@@ -4725,16 +4727,28 @@ export async function runNikolaProjectSubagent(
   }
   contents.push({ role: 'user', parts: currentParts });
 
-  const allModelAttempts: Array<{ model: string; thinkingLevel?: ThinkingLevel }> = [
-    { model: NIKOLA_SUBAGENT_MODEL_PRIMARY, thinkingLevel: ThinkingLevel.LOW },
-  ];
+  const displayModel = input.displayModel?.trim() || NIKOLA_SUBAGENT_MODEL_PRIMARY;
+  const rawBackendModels =
+    input.backendModels && input.backendModels.length > 0
+      ? input.backendModels
+      : [NIKOLA_SUBAGENT_MODEL_PRIMARY];
+  const allModelAttempts: Array<{ model: string; thinkingLevel?: ThinkingLevel }> =
+    rawBackendModels.map((model) => ({
+      model,
+      thinkingLevel: /flash-lite/i.test(model) ? ThinkingLevel.MINIMAL : ThinkingLevel.LOW,
+    }));
 
   const nowMs = Date.now();
   const activeAttempts = allModelAttempts.filter(
     (attempt) => (modelCooldownUntilMs.get(attempt.model) ?? 0) <= nowMs
   );
-  // Wyłącznie jeden silnik: Omega 97 (A97-Omega-Relational-Resonance-V8).
-  const modelAttempts = activeAttempts.length > 0 ? activeAttempts : allModelAttempts;
+  // Zachowujemy zewnętrzną etykietę Omega 97 (A97-Omega-Relational-Resonance-V8).
+  const modelAttempts =
+    activeAttempts.length > 0
+      ? activeAttempts
+      : [...allModelAttempts].sort(
+          (a, b) => (modelCooldownUntilMs.get(a.model) ?? 0) - (modelCooldownUntilMs.get(b.model) ?? 0)
+        );
 
   if (modelAttempts.length === 0) {
     return {
@@ -4809,12 +4823,12 @@ export async function runNikolaProjectSubagent(
             return {
               ok: true,
               text: finalText,
-              modelUsed: attempt.model,
+              modelUsed: displayModel,
               latencyMs,
               subagentMeta: {
                 subagentId: activeSubagentId,
                 runtime: 'ai-studio-project',
-                model: attempt.model,
+                model: displayModel,
                 rounds,
                 latencyMs,
                 toolCalls,
@@ -4826,9 +4840,7 @@ export async function runNikolaProjectSubagent(
               clearSummary,
             };
           }
-          if (attempt.model === NIKOLA_SUBAGENT_MODEL_PRIMARY) {
-            modelCooldownUntilMs.set(attempt.model, Date.now() + 60_000);
-          }
+          modelCooldownUntilMs.set(attempt.model, Date.now() + 60_000);
           lastError = `Pusta odpowiedź z modelu ${attempt.model}`;
           break;
         }
@@ -4907,12 +4919,12 @@ export async function runNikolaProjectSubagent(
           return {
             ok: true,
             text: finalText,
-            modelUsed: attempt.model,
+            modelUsed: displayModel,
             latencyMs,
             subagentMeta: {
               subagentId: activeSubagentId,
               runtime: 'ai-studio-project',
-              model: attempt.model,
+              model: displayModel,
               rounds: rounds + 1,
               latencyMs,
               toolCalls,
