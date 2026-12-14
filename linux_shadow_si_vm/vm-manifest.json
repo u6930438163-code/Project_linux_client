@@ -169,7 +169,7 @@
     "sigmaDarkSiliconSavedPct": 39.5,
     "sigmaFaultsSealed": 0,
     "cppSourcePath": "linux_shadow_si_vm/state_matrix_sigma/state_matrix_o1_sigma.cpp",
-    "serverHmacSealPrefix": "7B250F4074F8B83D90322BF6"
+    "serverHmacSealPrefix": "3B440CF552D87DD228136DC5"
   },
   "structuralInfinity8d": {
     "moduleId": "STRUCTURAL-INFINITY-8D-AI-97-V1",
@@ -185,7 +185,7 @@
     "activeCatalogId": "type-13-golden",
     "structuralFingerprint": "A97-8D-62CAEB98-12DABDA0",
     "cppSourcePath": "linux_shadow_si_vm/structural_infinity_8d/total_resolver_8d.cpp",
-    "serverHmacSealPrefix": "6416C062980926E65B5955E7"
+    "serverHmacSealPrefix": "DCD5CD8C0502D54ABBBD4327"
   },
   "mitekAsaEvolution": {
     "moduleId": "MITEK1-ASA-RR-MAX-EVOLUTION-V1",
@@ -202,7 +202,7 @@
     "databasePath": "data/mitek1_asa_rr_database.json",
     "cppSourcePath": "linux_shadow_si_vm/mitek_1_asa_evolution/asa_gate_chipset.cpp",
     "databaseDigest": "MITEK1-RR-CBFC5313-51400C8F",
-    "serverHmacSealPrefix": "FE55721C3175FF117E525507"
+    "serverHmacSealPrefix": "3454A96AF91182237BAC6B9B"
   },
   "systemVersion": "10.0.0-SOVEREIGN-APEX",
   "schemaVersion": 4,
@@ -219,5 +219,5 @@
     "memTotalGb": 4,
     "diskTotalGb": 377.34
   },
-  "syncedAt": "2026-12-14T21:10:25.695Z"
+  "syncedAt": "2026-12-14T21:11:37.465Z"
 }
