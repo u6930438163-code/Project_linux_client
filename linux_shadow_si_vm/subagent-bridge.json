@@ -54,7 +54,7 @@
       "label": "Konsola Linux_Shadow_SI_VM",
       "endpoint": "POST /api/vm/command",
       "connected": true,
-      "executionsCount": 4
+      "executionsCount": 6
     },
     {
       "id": "kernel_exec",
@@ -64,7 +64,7 @@
       "executionsCount": 0
     }
   ],
-  "totalExecutions": 8,
-  "lastExecutedAt": "2026-12-14T23:31:31.240Z",
-  "syncedAt": "2026-12-14T23:31:45.139Z"
+  "totalExecutions": 10,
+  "lastExecutedAt": "2026-12-14T23:32:31.062Z",
+  "syncedAt": "2026-12-14T23:33:06.536Z"
 }
