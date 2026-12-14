@@ -1,0 +1,76 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  applyChatLiveSystemDeployment,
+  detectChatSystemMutationIntent,
+  extractChatFormulasUnicode,
+  extractChatResourcePatch,
+} from './chatLiveSyncEngine';
+import { createInitialVmState } from './vmEngine';
+
+describe('chatLiveSyncEngine', () => {
+  it('does not trigger system mutation or sync on casual conversation', () => {
+    const intent = detectChatSystemMutationIntent(
+      'Cześć Shadow! Co słychać dzisiaj?',
+      'Cześć Mateuszu, wszystko działa stabilnie i spokojnie.'
+    );
+    assert.equal(intent.shouldMutateSystem, false);
+    assert.equal(intent.shouldSynchronize, false);
+  });
+
+  it('triggers immediate deployment and synchronization when user deploys an update in chat', () => {
+    const initial = createInitialVmState();
+    const prevGen = initial.mitek1Abarkus?.evolution.generation ?? 0;
+    const prevRecords = initial.mitek1Abarkus?.records.length ?? 0;
+
+    const result = applyChatLiveSystemDeployment(initial, {
+      userText: 'No to jak już masz wszystko to wdroż tą aktualizację i zsynchronizuj system.',
+      replyText:
+        'Procedura wdrożeniowa ruszyła. W logice Abarkusa $\\mathbb{A}_b$ wykonuję skok progowy $P = 0.994 \\Rightarrow 1.0$, vCPU: $\\langle 18, 14 \\mid 32 \\rangle$, RAM: $\\langle 76, 52 \\mid 128 \\rangle$, VRAM: $\\langle 48, 0 \\mid 48 \\rangle$, DKA $\\lambda = 0.994088$.',
+      nowIso: '2026-12-14T14:40:00.000Z',
+    });
+
+    assert.equal(result.deployed, true);
+    assert.equal(result.shouldSynchronize, true);
+    assert.ok((result.state.mitek1Abarkus?.evolution.generation ?? 0) > prevGen);
+    assert.equal(result.state.mitek1Abarkus?.records.length, prevRecords + 1);
+    assert.equal(result.state.resources.allocatedVcpu, 18);
+    assert.equal(result.state.resources.allocatedRamGb, 76);
+    assert.equal(result.state.resources.allocatedVramGb, Math.min(48, initial.resources.maxVramGb));
+    assert.ok(result.toolCalls.length >= 2);
+    assert.ok(result.summary?.includes('Wdrożono i zsynchronizowano z czatu'));
+  });
+
+  it('extracts clean Unicode formulas from LaTeX and plain text', () => {
+    const formulas = extractChatFormulasUnicode(
+      'Zastosuj $P = 0.994 \\Rightarrow 1.0$',
+      'Aktywuję $\\langle 16, 16 \\mid 32 \\rangle$ oraz DKA $\\lambda = 0.994088$'
+    );
+    assert.ok(formulas.some((f) => f.includes('0.994') && f.includes('⇒')));
+    assert.ok(formulas.some((f) => f.includes('⟨16, 16 | 32⟩')));
+    assert.ok(formulas.some((f) => f.includes('λ = 0.994088')));
+  });
+
+  it('clamps extracted VM resource allocations safely within host bounds', () => {
+    const initial = createInitialVmState();
+    const patch = extractChatResourcePatch(
+      'Zmień vCPU na 999 vCPU i ustaw 1024 GB RAM',
+      '',
+      initial.resources
+    );
+    assert.notEqual(patch, null);
+    assert.equal(patch?.allocatedVcpu, initial.resources.maxVcpu);
+    assert.equal(patch?.allocatedRamGb, initial.resources.maxRamGb);
+  });
+
+  it('triggers synchronization when user only requests sync without deployment', () => {
+    const initial = createInitialVmState();
+    const result = applyChatLiveSystemDeployment(initial, {
+      userText: 'To włączę synchronizację i sprawdzimy statystyki',
+      replyText: 'Gotowe, sprawdzamy statystyki.',
+      nowIso: '2026-12-14T14:42:00.000Z',
+    });
+    assert.equal(result.shouldSynchronize, true);
+    assert.ok(Boolean(result.summary));
+  });
+});

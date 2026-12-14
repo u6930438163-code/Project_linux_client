@@ -1,0 +1,8 @@
+{
+  "name": "Host: Mitek_1 Linux_shadow_integrated",
+  "description": "System linux Jedi zdalnie przez hybrydę Mcp i ssh. Host Mitek_1",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

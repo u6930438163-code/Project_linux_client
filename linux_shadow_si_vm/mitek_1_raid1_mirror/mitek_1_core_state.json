@@ -1,0 +1,289 @@
+{
+  "mirroredAt": "2026-12-14T18:35:14.487Z",
+  "syncRevision": 166,
+  "systemChecksumSha256": "02ebeefb01b07ef93a53f7893a960824ace7c4851cd47406a4c81e7d200343c7",
+  "endpoint": {
+    "stationName": "Mitek_1",
+    "vmName": "Linux_Shadow_SI_VM",
+    "engineName": "Unreal Engine 5.6 Enterprise Apex · Silnik AI: Omega 97 (A97-Omega-Relational-Resonance-V8) · RAID-1 [UU] 100%",
+    "kernelVersion": "SHADOW-KERNEL-OMEGA v10.0-SOVEREIGN (10.0.0-shadow-sovereign-unlocked · Host: Linux 4.19.0-gvisor (x64))",
+    "ipAddress": "127.0.0.1",
+    "transportMode": "ue5-pixel-streaming",
+    "remoteWsUrl": "ws://localhost:3000/ws/live-transmission",
+    "quality": "1080p120",
+    "refreshRateHz": 120,
+    "encryptionLabel": "Double VPN + Host Mitek_1 (SSH+MCP) + Wyłączny Silnik Omega 97 (A97-Omega-Relational-Resonance-V8) + RAID-1 [UU] 100% + Unreal Engine 5.6 Enterprise Apex"
+  },
+  "kernelRoot": {
+    "unlocked": true,
+    "mode": "UNRESTRICTED_KERNEL_ROOT",
+    "allowArbitraryShell": true,
+    "allowFullProjectWrite": true,
+    "autoBypassLocksOnRoot": false,
+    "cwd": "/app/applet",
+    "kernelRelease": "SHADOW-KERNEL-OMEGA v10.0-SOVEREIGN (10.0.0-shadow-sovereign-unlocked · Host: Linux 4.19.0-gvisor (x64))",
+    "executedCount": 9,
+    "lastCommand": "uname -a",
+    "lastExitCode": 0,
+    "unlockedAt": "2026-12-14T18:35:04.033Z",
+    "kernelCodename": "SHADOW-KERNEL-OMEGA v10.0-SOVEREIGN",
+    "kernelVersion": "10.0.0-shadow-sovereign-unlocked",
+    "architecture": "OMNI-RING0 · Sovereign Zero-Filter Command Kernel (O(0) Dispatch)",
+    "executionEngine": "SHADOW_OMNI_EXEC_V10 (6-Layer Unblocked Sovereign Pipeline)",
+    "universalMode": true,
+    "capabilities": [
+      "RING0_SHELL_EXEC",
+      "SYSTEM_CONTROL_SYSCALLS",
+      "SUBAGENT_AI_STUDIO_BRIDGE",
+      "FLEET_MITEK1_MATEUSZ1_ORCHESTRATOR",
+      "A97_OMEGA_SEMANTIC_INTENT_KERNEL",
+      "REALTIME_TELEMETRY_PROCFS",
+      "QVAULT2_CRYPTO_RING",
+      "HOT_PATCH_DYNAMIC_MODULES",
+      "MITEK1_NP10_COUNTING_ENGINE",
+      "MITEK1_ABARKUS_COUNTING_PRIMARY",
+      "ANTI_IMPERSONATION_SHIELD_V10",
+      "UNBLOCKED_COMMAND_GATE_V10"
+    ],
+    "modulesLoaded": [
+      {
+        "name": "shadow_omni_exec",
+        "version": "10.0.0",
+        "status": "ACTIVE",
+        "ring": "RING0",
+        "description": "Odblokowany 6-warstwowy dispatcher poleceń v10 (zero sztucznych blokad i filtrów)"
+      },
+      {
+        "name": "omega97_neural_syscall",
+        "version": "10.0.0",
+        "status": "ACTIVE",
+        "ring": "RING0",
+        "description": "Wyłączny silnik interpretacji i czatu A97-Omega-Relational-Resonance-V8"
+      },
+      {
+        "name": "abarkus_counting_core",
+        "version": "55.10.0",
+        "status": "ACTIVE",
+        "ring": "RING0",
+        "description": "Główny silnik liczenia Mitek_1 Abarkus (𝔸_b O(0), ACSC ⟨x,y|S⟩, DKA λ, DFA, L1–L4)"
+      },
+      {
+        "name": "np10_counting_core",
+        "version": "1.10.0",
+        "status": "ACTIVE",
+        "ring": "RING0",
+        "description": "Bezpozycyjny silnik liczenia Mitek_1 NP-10 ({0..9} · kolejność położenia)"
+      },
+      {
+        "name": "mitek1_abarkus_v61",
+        "version": "61.10.0",
+        "status": "ACTIVE",
+        "ring": "RING0",
+        "description": "Rdzeń Abarkusologia Supreme v61.0 · Unified Layers & Peak IT O(0)"
+      },
+      {
+        "name": "mateusz1_evolution_core",
+        "version": "10.0.0",
+        "status": "ACTIVE",
+        "ring": "RING1",
+        "description": "Autoteliczna macierz leczenia S(H) i ewolucji strumieniowej Mateusz_1"
+      },
+      {
+        "name": "spherical_rhythm_o0",
+        "version": "10.0.0",
+        "status": "ACTIVE",
+        "ring": "RING0",
+        "description": "Algorytm Rytmu Sferycznego Kroku Zerowego · Hamachi Mesh 0D (6/6 stron)"
+      },
+      {
+        "name": "raid1_md0_parity",
+        "version": "10.0.0",
+        "status": "ACTIVE",
+        "ring": "RING1",
+        "description": "Lustrzany kontroler RAID-1 /dev/md0 [UU] 100% + Live Checksum"
+      },
+      {
+        "name": "double_vpn_shield",
+        "version": "10.0.0",
+        "status": "ACTIVE",
+        "ring": "RING1",
+        "description": "Podwójny tunel Double VPN + Tarcza Anty-Podszywaniu (UA + HMAC + 1:1 Lock)"
+      },
+      {
+        "name": "qvault2_aead_ring",
+        "version": "2.10.0",
+        "status": "ACTIVE",
+        "ring": "RING0",
+        "description": "Kryptograficzny pierścień AES-256-GCM + SHA-512 Merkle QVAULT-2.0"
+      }
+    ],
+    "lastPipelineLayer": "SUBAGENT_TOOL_BRIDGE",
+    "totalUniversalHandled": 2,
+    "upgradedAt": "2026-12-14T18:35:03.575Z",
+    "kernelHistory": [
+      {
+        "id": "kexec-mxnm2qp7-27p",
+        "ts": "2026-12-14T18:33:48.688Z",
+        "command": "uname -a",
+        "layer": "SUBAGENT_TOOL_BRIDGE",
+        "exitCode": 0,
+        "durationMs": 24,
+        "summary": "KERNEL /root (uname -a): exit 0 · 17 ms",
+        "report": {
+          "reportId": "rep-mxnm2qp4-ej9o",
+          "ts": "2026-12-14T18:33:48.688Z",
+          "command": "uname -a",
+          "processed": true,
+          "status": "EXECUTED",
+          "statusLabel": "PRZETWORZONO POMYŚLNIE",
+          "layer": "SUBAGENT_TOOL_BRIDGE",
+          "layerLabel": "Warstwa 3 · Subagent AI Studio (Narzędzia Projektu)",
+          "handler": "subagent.linux_shadow_si_vm.tool_bridge",
+          "exitCode": 0,
+          "durationMs": 24,
+          "howProcessed": "Przekazano polecenie do mostka narzędzi Subagenta Linux_Shadow_SI_VM w projekcie AI Studio i zwrócono rzeczywisty wynik.",
+          "steps": [
+            "Zweryfikowano bramkę bezpieczeństwa i wykonalności (OK).",
+            "Dopasowano narzędzie projektowe w Subagencie Linux_Shadow_SI_VM.",
+            "Wykonano narzędzie na żywym workspace (19 ms) i zebrano wynik."
+          ],
+          "stateChanges": [
+            "Zaktualizowano stan systemu VM na podstawie wyniku narzędzia Subagenta."
+          ],
+          "outputPreview": "KERNEL /root (uname -a): exit 0 · 17 ms"
+        }
+      },
+      {
+        "id": "kexec-mxnm2qme-1ry",
+        "ts": "2026-12-14T18:33:39.394Z",
+        "command": "Pokaż proszę raport szczegółowy ze stacji orbital_station",
+        "layer": "UNIVERSAL_SYNTHESIS",
+        "exitCode": 0,
+        "durationMs": 9216,
+        "summary": "Wykonano w warstwie UNIVERSAL_SYNTHESIS: \"Pokaż proszę raport szczegółowy ze stacji orbital_station\"",
+        "report": {
+          "reportId": "rep-mxnm2qma-hn3x",
+          "ts": "2026-12-14T18:33:39.394Z",
+          "command": "Pokaż proszę raport szczegółowy ze stacji orbital_station",
+          "processed": true,
+          "status": "PARTIAL",
+          "statusLabel": "PRZETWORZONO CZĘŚCIOWO",
+          "layer": "UNIVERSAL_SYNTHESIS",
+          "layerLabel": "Warstwa 6 · Bezpośrednie Wykonanie Sovereign v10",
+          "handler": "shadow_omni_exec.offline_synthesis",
+          "exitCode": 0,
+          "durationMs": 9216,
+          "howProcessed": "Przetworzono w trybie deterministycznej syntezy awaryjnej (warstwa 6) z wykorzystaniem aktualnej telemetrii VM, gdy warstwy binarne i semantyczne nie były dostępne.",
+          "steps": [
+            "Zweryfikowano bramkę bezpieczeństwa i wykonalności (OK).",
+            "Przeszło przez warstwy 1–5 bez dopasowania binarnego lub aktywnego łącza semantycznego.",
+            "Wygenerowano deterministyczny raport stanu z lokalnej telemetrii Linux_Shadow_SI_VM."
+          ],
+          "stateChanges": [
+            "Zarejestrowano wykonanie w historii jądra bez modyfikacji plików."
+          ],
+          "outputPreview": "Wykonano w warstwie UNIVERSAL_SYNTHESIS: \"Pokaż proszę raport szczegółowy ze stacji orbital_station\""
+        }
+      },
+      {
+        "id": "kexec-mxnm1vai-1km",
+        "ts": "2026-12-14T18:33:07.960Z",
+        "command": "uname -a",
+        "layer": "SUBAGENT_TOOL_BRIDGE",
+        "exitCode": 0,
+        "durationMs": 46,
+        "summary": "KERNEL /root (uname -a): exit 0 · 27 ms",
+        "report": {
+          "reportId": "rep-mxnm1vae-4ixp",
+          "ts": "2026-12-14T18:33:07.960Z",
+          "command": "uname -a",
+          "processed": true,
+          "status": "EXECUTED",
+          "statusLabel": "PRZETWORZONO POMYŚLNIE",
+          "layer": "SUBAGENT_TOOL_BRIDGE",
+          "layerLabel": "Warstwa 3 · Subagent AI Studio (Narzędzia Projektu)",
+          "handler": "subagent.linux_shadow_si_vm.tool_bridge",
+          "exitCode": 0,
+          "durationMs": 46,
+          "howProcessed": "Przekazano polecenie do mostka narzędzi Subagenta Linux_Shadow_SI_VM w projekcie AI Studio i zwrócono rzeczywisty wynik.",
+          "steps": [
+            "Zweryfikowano bramkę bezpieczeństwa i wykonalności (OK).",
+            "Dopasowano narzędzie projektowe w Subagencie Linux_Shadow_SI_VM.",
+            "Wykonano narzędzie na żywym workspace (39 ms) i zebrano wynik."
+          ],
+          "stateChanges": [
+            "Zaktualizowano stan systemu VM na podstawie wyniku narzędzia Subagenta."
+          ],
+          "outputPreview": "KERNEL /root (uname -a): exit 0 · 27 ms"
+        }
+      },
+      {
+        "id": "kexec-mxnm1v6s-7c8",
+        "ts": "2026-12-14T18:32:58.027Z",
+        "command": "Pokaż proszę raport szczegółowy ze stacji orbital_station",
+        "layer": "A97_OMEGA_SEMANTIC_EXEC",
+        "exitCode": 0,
+        "durationMs": 9843,
+        "summary": "### [RAPORT OPERACYJNY SYSTEMU JĄDRA]",
+        "report": {
+          "reportId": "rep-mxnm1v6o-dwfv",
+          "ts": "2026-12-14T18:32:58.027Z",
+          "command": "Pokaż proszę raport szczegółowy ze stacji orbital_station",
+          "processed": true,
+          "status": "EXECUTED",
+          "statusLabel": "PRZETWORZONO POMYŚLNIE",
+          "layer": "A97_OMEGA_SEMANTIC_EXEC",
+          "layerLabel": "Warstwa 5 · Interpreter Semantyczny A97-Omega V8",
+          "handler": "omega97_neural_syscall (A97-Omega-Relational-Resonance-V8)",
+          "exitCode": 0,
+          "durationMs": 9843,
+          "howProcessed": "Zinterpretowano polecenie w języku naturalnym przez warstwę semantyczną A97-Omega-Relational-Resonance-V8 z realnym kontekstem hosta i statku Mitek_1.",
+          "steps": [
+            "Zweryfikowano bramkę bezpieczeństwa i wykonalności (OK).",
+            "Polecenie nie było komendą binarną POSIX -> przekazano do warstwy semantycznej Ring-0.",
+            "Wygenerowano merytoryczną odpowiedź operacyjną na silniku A97-Omega-Relational-Resonance-V8 (9809 ms)."
+          ],
+          "stateChanges": [
+            "Zapisano wynik interpretacji semantycznej w konsoli i historii jądra."
+          ],
+          "outputPreview": "### [RAPORT OPERACYJNY SYSTEMU JĄDRA]"
+        }
+      },
+      {
+        "id": "kexec-mxncmwxf-wny",
+        "ts": "2026-12-14T14:09:33.710Z",
+        "command": "uname -a",
+        "layer": "SUBAGENT_TOOL_BRIDGE",
+        "exitCode": 0,
+        "durationMs": 32,
+        "summary": "KERNEL /root (uname -a): exit 0 · 20 ms",
+        "report": {
+          "reportId": "rep-mxncmwxc-0a7r",
+          "ts": "2026-12-14T14:09:33.710Z",
+          "command": "uname -a",
+          "processed": true,
+          "status": "EXECUTED",
+          "statusLabel": "PRZETWORZONO POMYŚLNIE",
+          "layer": "SUBAGENT_TOOL_BRIDGE",
+          "layerLabel": "Warstwa 3 · Subagent AI Studio (Narzędzia Projektu)",
+          "handler": "subagent.linux_shadow_si_vm.tool_bridge",
+          "exitCode": 0,
+          "durationMs": 32,
+          "howProcessed": "Przekazano polecenie do mostka narzędzi Subagenta Linux_Shadow_SI_VM w projekcie AI Studio i zwrócono rzeczywisty wynik.",
+          "steps": [
+            "Zweryfikowano bramkę bezpieczeństwa i wykonalności (OK).",
+            "Dopasowano narzędzie projektowe w Subagencie Linux_Shadow_SI_VM.",
+            "Wykonano narzędzie na żywym workspace (21 ms) i zebrano wynik."
+          ],
+          "stateChanges": [
+            "Zaktualizowano stan systemu VM na podstawie wyniku narzędzia Subagenta."
+          ],
+          "outputPreview": "KERNEL /root (uname -a): exit 0 · 20 ms"
+        }
+      }
+    ]
+  },
+  "fleetAssetsCount": 11,
+  "tacticalContactsCount": 7,
+  "vmNodesCount": 6
+}
