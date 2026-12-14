@@ -5583,203 +5583,184 @@ async function startServer(): Promise<void> {
       return;
     }
     lastUserChatActivityMs = Date.now();
-    const chatSubagentTracker = createChatTurnSubagentExecutors();
-    const result = await processNikolaChatMessage(
-      vmState,
-      {
-        ...payload,
-        operatorName: opCheck.operatorName,
-        targetAi: 'linux_shadow_si_vm',
-        model: BUILT_IN_CHAT_MODEL,
-      },
-      {
-        env: {},
-        strictBuiltInModel: true,
-        soleShadowOnly: true,
-        llmGenerator: serverA97NeuralGenerator,
-        subagentDirectExecutor: chatSubagentTracker.subagentDirectExecutor,
-        subagentFallbackExecutor: chatSubagentTracker.subagentFallbackExecutor,
-        kernelExecutor: serverKernelExecutor,
-      }
-    );
-    if (!result.ok) {
-      const status = /ZABLOKOWANY/i.test(result.error) ? 403 : 502;
-      res.status(status).json({ ok: false, error: result.error, state: vmState });
-      return;
-    }
-    if (
-      !chatSubagentTracker.wasLinuxVmRecorded() &&
-      result.replyMessage.aiIdentity === 'linux_shadow_si_vm'
-    ) {
-      recordSubagentExecution(
+    await withChatMutationLock(async () => {
+      const chatSubagentTracker = createChatTurnSubagentExecutors();
+      const result = await processNikolaChatMessage(
+        vmState,
         {
-          id: `subexec-chat-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-          ts: result.replyMessage.ts,
-          agentId: 'linux_shadow_si_vm',
-          channel: 'chat',
-          agentLabel: 'Subagent Linux_Shadow_SI_VM',
-          command: typeof payload.text === 'string' ? payload.text.trim().slice(0, 240) : '',
-          mode: result.replyMessage.subagentMeta ? 'direct-tool' : 'ai-agent',
-          status: 'ok',
-          model: result.replyMessage.vllmMeta?.model || BUILT_IN_CHAT_MODEL,
-          rounds: result.replyMessage.subagentMeta?.rounds ?? 1,
-          latencyMs: result.replyMessage.vllmMeta?.latencyMs ?? 1,
-          output: result.replyMessage.content.slice(0, 1200),
-          toolCalls: result.replyMessage.subagentMeta?.toolCalls ?? [],
+          ...payload,
+          operatorName: opCheck.operatorName,
+          targetAi: 'linux_shadow_si_vm',
+          model: BUILT_IN_CHAT_MODEL,
         },
-        'linux_shadow_si_vm'
+        {
+          env: {},
+          strictBuiltInModel: true,
+          soleShadowOnly: true,
+          llmGenerator: serverA97NeuralGenerator,
+          subagentDirectExecutor: chatSubagentTracker.subagentDirectExecutor,
+          subagentFallbackExecutor: chatSubagentTracker.subagentFallbackExecutor,
+          kernelExecutor: serverKernelExecutor,
+        }
       );
-    }
-    vmState = {
-      ...result.state,
-      chatMessages: sanitizeServerChatHistory(result.state.chatMessages, 80),
-    };
-    if (vmState.localVllmServer && vmState.localVllmServer.status === 'RUNNING') {
-      const words = result.replyMessage.content.trim().split(/\s+/).filter(Boolean).length;
-      const estTokens = Math.max(8, Math.round(words * 1.35));
-      vmState = {
-        ...vmState,
-        localVllmServer: {
-          ...vmState.localVllmServer,
-          requestsServed: vmState.localVllmServer.requestsServed + 1,
-          tokensGenerated: vmState.localVllmServer.tokensGenerated + estTokens,
-          lastLatencyMs: result.replyMessage.vllmMeta?.latencyMs ?? null,
-          lastRequestAt: new Date().toISOString(),
-        },
-      };
-    }
-    if (result.needsVaultEncrypt) {
-      const enc = encryptWorkspaceVaultOnDisk(process.cwd(), vmState, VAULT_MASTER_SECRET);
-      vmState = enc.state;
-    }
-    if (
-      vmState.mateusz1System?.evolution.autoEvolveFromIncomingStreams &&
-      typeof payload.text === 'string' &&
-      payload.text.trim().length >= 3
-    ) {
-      try {
-        const evoNow = new Date().toISOString();
-        const evolved = evolveMateusz1FromIncomingData(
-          vmState.mateusz1System,
+      if (!result.ok) {
+        const status = /ZABLOKOWANY/i.test(result.error) ? 403 : 502;
+        res.status(status).json({ ok: false, error: result.error, state: vmState });
+        return;
+      }
+      if (
+        !chatSubagentTracker.wasLinuxVmRecorded() &&
+        result.replyMessage.aiIdentity === 'linux_shadow_si_vm'
+      ) {
+        recordSubagentExecution(
           {
-            rawData: payload.text.trim(),
-            sourceChannel: 'CHAT_STREAM',
-            promoteToDatabase: false,
+            id: `subexec-chat-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+            ts: result.replyMessage.ts,
+            agentId: 'linux_shadow_si_vm',
+            channel: 'chat',
+            agentLabel: 'Subagent Linux_Shadow_SI_VM',
+            command: typeof payload.text === 'string' ? payload.text.trim().slice(0, 240) : '',
+            mode: result.replyMessage.subagentMeta ? 'direct-tool' : 'ai-agent',
+            status: 'ok',
+            model: result.replyMessage.vllmMeta?.model || BUILT_IN_CHAT_MODEL,
+            rounds: result.replyMessage.subagentMeta?.rounds ?? 1,
+            latencyMs: result.replyMessage.vllmMeta?.latencyMs ?? 1,
+            output: result.replyMessage.content.slice(0, 1200),
+            toolCalls: result.replyMessage.subagentMeta?.toolCalls ?? [],
           },
-          evoNow
+          'linux_shadow_si_vm'
         );
-        vmState = syncMateusz1FlagshipIntoFleet(
-          {
+      }
+      vmState = {
+        ...result.state,
+        chatMessages: sanitizeServerChatHistory(result.state.chatMessages, 80),
+      };
+      if (vmState.localVllmServer && vmState.localVllmServer.status === 'RUNNING') {
+        const words = result.replyMessage.content.trim().split(/\s+/).filter(Boolean).length;
+        const estTokens = Math.max(8, Math.round(words * 1.35));
+        vmState = {
+          ...vmState,
+          localVllmServer: {
+            ...vmState.localVllmServer,
+            requestsServed: vmState.localVllmServer.requestsServed + 1,
+            tokensGenerated: vmState.localVllmServer.tokensGenerated + estTokens,
+            lastLatencyMs: result.replyMessage.vllmMeta?.latencyMs ?? null,
+            lastRequestAt: new Date().toISOString(),
+          },
+        };
+      }
+      if (result.needsVaultEncrypt) {
+        const enc = encryptWorkspaceVaultOnDisk(process.cwd(), vmState, VAULT_MASTER_SECRET);
+        vmState = enc.state;
+      }
+      if (
+        vmState.mateusz1System?.evolution.autoEvolveFromIncomingStreams &&
+        typeof payload.text === 'string' &&
+        payload.text.trim().length >= 3
+      ) {
+        try {
+          const evoNow = new Date().toISOString();
+          const evolved = evolveMateusz1FromIncomingData(
+            vmState.mateusz1System,
+            {
+              rawData: payload.text.trim(),
+              sourceChannel: 'CHAT_STREAM',
+              promoteToDatabase: false,
+            },
+            evoNow
+          );
+          vmState = syncMateusz1FlagshipIntoFleet(
+            {
+              ...vmState,
+              mateusz1System: stampMateusz1ServerSeal(evolved.state),
+            },
+            evoNow
+          );
+        } catch {
+          // non-fatal passive stream evolution
+        }
+      }
+      let liveSynced = false;
+      let liveSyncSummary: string | null = null;
+      let finalReplyMessage = result.replyMessage;
+      let clearHappened = Boolean(result.didClearChat);
+
+      if (result.needsSpontaneousClear || result.didClearChat) {
+        chatClearEpoch += 1;
+        const spontCleared = clearSpontaneousChatOnServerRef(new Date().toISOString());
+        if (spontCleared.removedCount > 0 && !finalReplyMessage.content.includes('czatu spontanicznego')) {
+          const spontLine = `\n- **Czat spontaniczny (${SPONTANEOUS_CHAT_STORAGE_PATH}):** usunięto **${spontCleared.removedCount}** wiadomości i zresetowano bufor podpowiedzi.`;
+          finalReplyMessage = {
+            ...finalReplyMessage,
+            content: `${finalReplyMessage.content}${spontLine}`,
+          };
+          vmState = {
             ...vmState,
-            mateusz1System: stampMateusz1ServerSeal(evolved.state),
-          },
-          evoNow
-        );
-      } catch {
-        // non-fatal passive stream evolution
+            chatMessages: vmState.chatMessages.map((m) =>
+              m.id === finalReplyMessage.id ? finalReplyMessage : m
+            ),
+          };
+        }
+        clearHappened = true;
       }
-    }
-    let liveSynced = false;
-    let liveSyncSummary: string | null = null;
-    let finalReplyMessage = result.replyMessage;
-    let clearHappened = Boolean(result.didClearChat);
 
-    if (result.needsSpontaneousClear || result.didClearChat) {
-      const spontCleared = clearSpontaneousChatOnServerRef(new Date().toISOString());
-      if (spontCleared.removedCount > 0 && !finalReplyMessage.content.includes('czatu spontanicznego')) {
-        const spontLine = `\n- **Czat spontaniczny (${SPONTANEOUS_CHAT_STORAGE_PATH}):** usunięto **${spontCleared.removedCount}** wiadomości i zresetowano bufor podpowiedzi.`;
-        finalReplyMessage = {
-          ...finalReplyMessage,
-          content: `${finalReplyMessage.content}${spontLine}`,
-        };
-        vmState = {
-          ...vmState,
-          chatMessages: vmState.chatMessages.map((m) =>
-            m.id === finalReplyMessage.id ? finalReplyMessage : m
-          ),
-        };
-      }
-      clearHappened = true;
-    }
-
-    const liveDeployment = applyChatLiveSystemDeployment(vmState, {
-      userText: typeof payload.text === 'string' ? payload.text : '',
-      replyText: finalReplyMessage.content,
-      hadDirectSubagentOrRootChange: Boolean(
-        result.needsVaultEncrypt ||
-          result.replyMessage.subagentMeta ||
-          payload.runAsRoot ||
-          clearHappened
-      ),
-      nowIso: new Date().toISOString(),
-    });
-    vmState = liveDeployment.state;
-
-    if (liveDeployment.shouldSynchronize) {
-      const syncNowIso = new Date().toISOString();
-      const syncReason =
-        liveDeployment.summary ||
-        'Automatyczna synchronizacja zmian wdrożonych przez czat (Linux_Shadow_SI_VM)';
-      const autoSynced = await synchronizeSystemWithAutoRoot(vmState, syncReason, syncNowIso);
-      vmState = autoSynced.state;
-      liveSynced = true;
-      const abGen = vmState.mitek1Abarkus?.evolution.generation ?? 0;
-      const abFit = vmState.mitek1Abarkus?.evolution.fitnessPct ?? 0;
-      const abCount = vmState.mitek1Abarkus?.records.length ?? 0;
-      liveSyncSummary = liveDeployment.deployed
-        ? `Wdrożono i zsynchronizowano na żywo (rewizja #${vmState.syncRevision} · Abarkus Gen #${abGen} · Fitness ${abFit}% · ${abCount} rekordów)`
-        : `Zsynchronizowano system na żywo z czatu (rewizja #${vmState.syncRevision} · Abarkus Gen #${abGen} · Fitness ${abFit}%)`;
-
-      const syncFooter = `\n\n---\n**✓ [Auto-Sync · Linux_Shadow_SI_VM @ Mitek_1]** ${liveSyncSummary}`;
-      const mergedToolCalls: SubagentToolCallRecord[] = [
-        ...(finalReplyMessage.subagentMeta?.toolCalls ?? []),
-        ...liveDeployment.toolCalls,
-        {
-          id: `tc-sync-${Date.now().toString(36)}`,
-          toolName: 'linux_shadow_live_system_sync',
-          argsSummary: 'auto_sync_from_chat',
-          status: 'ok',
-          durationMs: 4,
-          outputPreview: liveSyncSummary,
-        },
-      ];
-      finalReplyMessage = {
-        ...finalReplyMessage,
-        content: finalReplyMessage.content.includes('[Auto-Sync · Linux_Shadow_SI_VM')
-          ? finalReplyMessage.content
-          : `${finalReplyMessage.content}${syncFooter}`,
-        subagentMeta: {
-          subagentId: finalReplyMessage.subagentMeta?.subagentId ?? LINUX_VM_SUBAGENT_ID,
-          runtime: 'ai-studio-project',
-          model: finalReplyMessage.subagentMeta?.model ?? BUILT_IN_CHAT_MODEL,
-          rounds: (finalReplyMessage.subagentMeta?.rounds ?? 0) + 1,
-          latencyMs: (finalReplyMessage.subagentMeta?.latencyMs ?? 0) + 4,
-          toolCalls: mergedToolCalls,
-        },
-      };
-      vmState = {
-        ...vmState,
-        chatMessages: vmState.chatMessages.map((m) =>
-          m.id === finalReplyMessage.id ? finalReplyMessage : m
+      const liveDeployment = applyChatLiveSystemDeployment(vmState, {
+        userText: typeof payload.text === 'string' ? payload.text : '',
+        replyText: finalReplyMessage.content,
+        hadDirectSubagentOrRootChange: Boolean(
+          result.needsVaultEncrypt ||
+            result.replyMessage.subagentMeta ||
+            payload.runAsRoot ||
+            clearHappened
         ),
-      };
-    }
+        nowIso: new Date().toISOString(),
+      });
+      vmState = liveDeployment.state;
 
-    let executedImmediateGithubSync = false;
-    if (liveDeployment.intent.githubSyncRequested || result.needsGithubSync) {
-      const ghRes = await runAutonomousGithubProjectLinuxClientSyncRef(
-        'Polecenie z czatu na żywo',
-        true
-      );
-      executedImmediateGithubSync = true;
-      liveSynced = true;
-      const ghLine = ghRes.ok
-        ? `✓ **GitHub Pull⇄Push (${DEFAULT_GITHUB_OWNER}/${DEFAULT_GITHUB_REPO_NAME}@${DEFAULT_GITHUB_BRANCH}):** pobrano **${ghRes.pulledFiles}**, wypchnięto **${ghRes.pushedFiles}**, konflikty **${ghRes.conflictFiles}**, potwierdzone zdalne HEAD SHA: \`${ghRes.confirmedRemoteSha ?? ghRes.headSha ?? 'brak'}\` (auto-sync co 60s + na żywo AKTYWNY).`
-        : `⚠️ **GitHub Sync (${DEFAULT_GITHUB_OWNER}/${DEFAULT_GITHUB_REPO_NAME}@${DEFAULT_GITHUB_BRANCH}):** ${ghRes.error ?? ghRes.logMessage ?? 'Synchronizacja zdalna oczekująca/nieudana'} (auto-sync lokalny i ponowienie w tle aktywne).`;
-      if (!finalReplyMessage.content.includes('potwierdzone zdalne HEAD SHA')) {
+      if (liveDeployment.shouldSynchronize) {
+        const syncNowIso = new Date().toISOString();
+        const syncReason =
+          liveDeployment.summary ||
+          'Automatyczna synchronizacja zmian wdrożonych przez czat (Linux_Shadow_SI_VM)';
+        const startClearEpoch = chatClearEpoch;
+        const autoSynced = await synchronizeSystemWithAutoRoot(vmState, syncReason, syncNowIso);
+        vmState = mergeVmStateAfterAsyncOp(vmState, autoSynced.state, {
+          clearOccurredDuringOp: chatClearEpoch !== startClearEpoch,
+        });
+        liveSynced = true;
+        const abGen = vmState.mitek1Abarkus?.evolution.generation ?? 0;
+        const abFit = vmState.mitek1Abarkus?.evolution.fitnessPct ?? 0;
+        const abCount = vmState.mitek1Abarkus?.records.length ?? 0;
+        liveSyncSummary = liveDeployment.deployed
+          ? `Wdrożono i zsynchronizowano na żywo (rewizja #${vmState.syncRevision} · Abarkus Gen #${abGen} · Fitness ${abFit}% · ${abCount} rekordów)`
+          : `Zsynchronizowano system na żywo z czatu (rewizja #${vmState.syncRevision} · Abarkus Gen #${abGen} · Fitness ${abFit}%)`;
+
+        const syncFooter = `\n\n---\n**✓ [Auto-Sync · Linux_Shadow_SI_VM @ Mitek_1]** ${liveSyncSummary}`;
+        const mergedToolCalls: SubagentToolCallRecord[] = [
+          ...(finalReplyMessage.subagentMeta?.toolCalls ?? []),
+          ...liveDeployment.toolCalls,
+          {
+            id: `tc-sync-${Date.now().toString(36)}`,
+            toolName: 'linux_shadow_live_system_sync',
+            argsSummary: 'auto_sync_from_chat',
+            status: 'ok',
+            durationMs: 4,
+            outputPreview: liveSyncSummary,
+          },
+        ];
         finalReplyMessage = {
           ...finalReplyMessage,
-          content: `${finalReplyMessage.content}\n\n${ghLine}`,
+          content: finalReplyMessage.content.includes('[Auto-Sync · Linux_Shadow_SI_VM')
+            ? finalReplyMessage.content
+            : `${finalReplyMessage.content}${syncFooter}`,
+          subagentMeta: {
+            subagentId: finalReplyMessage.subagentMeta?.subagentId ?? LINUX_VM_SUBAGENT_ID,
+            runtime: 'ai-studio-project',
+            model: finalReplyMessage.subagentMeta?.model ?? BUILT_IN_CHAT_MODEL,
+            rounds: (finalReplyMessage.subagentMeta?.rounds ?? 0) + 1,
+            latencyMs: (finalReplyMessage.subagentMeta?.latencyMs ?? 0) + 4,
+            toolCalls: mergedToolCalls,
+          },
         };
         vmState = {
           ...vmState,
@@ -5788,83 +5769,110 @@ async function startServer(): Promise<void> {
           ),
         };
       }
-    }
 
-    if (liveSynced || clearHappened || result.needsVaultEncrypt) {
-      persistAuxiliaryInfrastructureBundles(vmState);
-    }
-    schedulePersist();
-    if (!executedImmediateGithubSync && (liveSynced || clearHappened || result.needsVaultEncrypt)) {
-      scheduleLiveGithubAutoSync('Zmiana wdrożona przez czat', 2500);
-    }
-    // User is actively chatting in the main chat: mark autonomous unread as read and avoid immediate overlap
-    if (spontaneousChat.unreadCount > 0) {
-      spontaneousChat = markAllSpontaneousRead(spontaneousChat);
-    }
-    const nextCheckMs = spontaneousChat.nextCheckAt ? Date.parse(spontaneousChat.nextCheckAt) : NaN;
-    if (spontaneousChat.enabled && spontaneousChat.rhythmMode !== 'paused' && (!Number.isFinite(nextCheckMs) || nextCheckMs - Date.now() < 25_000)) {
-      const bumpedDelay = clampDelaySeconds(65, spontaneousChat.rhythmMode);
-      spontaneousChat = {
-        ...spontaneousChat,
-        nextCheckAt: new Date(Date.now() + bumpedDelay * 1000).toISOString(),
-      };
-    }
-    persistSpontaneousChat();
-    if (liveSynced || clearHappened) {
+      let executedImmediateGithubSync = false;
+      if (liveDeployment.intent.githubSyncRequested || result.needsGithubSync) {
+        const ghRes = await runAutonomousGithubProjectLinuxClientSyncRef(
+          'Polecenie z czatu na żywo',
+          true
+        );
+        executedImmediateGithubSync = true;
+        liveSynced = true;
+        const ghLine = ghRes.ok
+          ? `✓ **GitHub Pull⇄Push (${DEFAULT_GITHUB_OWNER}/${DEFAULT_GITHUB_REPO_NAME}@${DEFAULT_GITHUB_BRANCH}):** pobrano **${ghRes.pulledFiles}**, wypchnięto **${ghRes.pushedFiles}**, konflikty **${ghRes.conflictFiles}**, potwierdzone zdalne HEAD SHA: \`${ghRes.confirmedRemoteSha ?? ghRes.headSha ?? 'brak'}\` (auto-sync co 60s + na żywo AKTYWNY).`
+          : `⚠️ **GitHub Sync (${DEFAULT_GITHUB_OWNER}/${DEFAULT_GITHUB_REPO_NAME}@${DEFAULT_GITHUB_BRANCH}):** ${ghRes.error ?? ghRes.logMessage ?? 'Synchronizacja zdalna oczekująca/nieudana'} (auto-sync lokalny i ponowienie w tle aktywne).`;
+        if (!finalReplyMessage.content.includes('potwierdzone zdalne HEAD SHA')) {
+          finalReplyMessage = {
+            ...finalReplyMessage,
+            content: `${finalReplyMessage.content}\n\n${ghLine}`,
+          };
+          vmState = {
+            ...vmState,
+            chatMessages: vmState.chatMessages.map((m) =>
+              m.id === finalReplyMessage.id ? finalReplyMessage : m
+            ),
+          };
+        }
+      }
+
+      if (liveSynced || clearHappened || result.needsVaultEncrypt) {
+        persistAuxiliaryInfrastructureBundles(vmState);
+      }
+      schedulePersist();
+      if (!executedImmediateGithubSync && (liveSynced || clearHappened || result.needsVaultEncrypt)) {
+        scheduleLiveGithubAutoSync('Zmiana wdrożona przez czat', 2500);
+      }
+      // User is actively chatting in the main chat: mark autonomous unread as read and avoid immediate overlap
+      if (spontaneousChat.unreadCount > 0) {
+        spontaneousChat = markAllSpontaneousRead(spontaneousChat);
+      }
+      const nextCheckMs = spontaneousChat.nextCheckAt ? Date.parse(spontaneousChat.nextCheckAt) : NaN;
+      if (spontaneousChat.enabled && spontaneousChat.rhythmMode !== 'paused' && (!Number.isFinite(nextCheckMs) || nextCheckMs - Date.now() < 25_000)) {
+        const bumpedDelay = clampDelaySeconds(65, spontaneousChat.rhythmMode);
+        spontaneousChat = {
+          ...spontaneousChat,
+          nextCheckAt: new Date(Date.now() + bumpedDelay * 1000).toISOString(),
+        };
+      }
+      persistSpontaneousChat();
+      if (liveSynced || clearHappened) {
+        broadcastWs({
+          type: 'system:sync',
+          state: vmState,
+          reason:
+            liveSyncSummary ??
+            (clearHappened ? 'Wyczyszczono historię czatu i bufor systemu' : 'Automatyczna synchronizacja zmian z czatu'),
+        });
+      } else {
+        broadcastWs({
+          type: 'chat:sync',
+          chatMessages: vmState.chatMessages,
+          syncRevision: vmState.syncRevision,
+        });
+      }
       broadcastWs({
-        type: 'system:sync',
-        state: vmState,
-        reason:
-          liveSyncSummary ??
-          (clearHappened ? 'Wyczyszczono historię czatu i bufor systemu' : 'Automatyczna synchronizacja zmian z czatu'),
+        type: 'subagent:status',
+        agentId: 'linux_shadow_si_vm',
+        subagent: buildLinuxVmSubagentStatusPayload(vmState),
       });
-    } else {
-      broadcastWs({
-        type: 'chat:sync',
-        chatMessages: vmState.chatMessages,
-        syncRevision: vmState.syncRevision,
+      broadcastSpontaneousState();
+      res.json({
+        ok: true,
+        ...(liveSynced || clearHappened ? { state: vmState } : { chatMessages: vmState.chatMessages }),
+        reply: finalReplyMessage,
+        liveSynced,
+        liveSyncSummary,
+        linuxVmSubagent: buildLinuxVmSubagentStatusPayload(vmState),
       });
-    }
-    broadcastWs({
-      type: 'subagent:status',
-      agentId: 'linux_shadow_si_vm',
-      subagent: buildLinuxVmSubagentStatusPayload(vmState),
-    });
-    broadcastSpontaneousState();
-    res.json({
-      ok: true,
-      ...(liveSynced || clearHappened ? { state: vmState } : { chatMessages: vmState.chatMessages }),
-      reply: finalReplyMessage,
-      liveSynced,
-      liveSyncSummary,
-      linuxVmSubagent: buildLinuxVmSubagentStatusPayload(vmState),
     });
   });
 
   app.post('/api/chat/reprocess-root', async (_req, res) => {
-    const nowIso = new Date().toISOString();
-    const reprocessed = await reprocessPendingRootMessages(vmState, {
-      kernelExecutor: serverKernelExecutor,
-      nowIso,
-    });
-    vmState = reprocessed.state;
-    if (reprocessed.needsVaultEncrypt) {
-      const enc = encryptWorkspaceVaultOnDisk(process.cwd(), vmState, VAULT_MASTER_SECRET, nowIso);
-      vmState = enc.state;
-    }
-    writeShadowKernelOmegaManifest(process.cwd(), vmState, nowIso);
-    persistAuxiliaryInfrastructureBundles(vmState);
-    schedulePersist();
-    broadcastWs({ type: 'vm:state', state: vmState });
-    res.json({
-      ok: true,
-      processedCount: reprocessed.processedCount,
-      executedCount: reprocessed.executedCount,
-      rejectedCount: reprocessed.rejectedCount,
-      failedCount: reprocessed.failedCount,
-      commands: reprocessed.commands,
-      reports: reprocessed.reports,
-      state: vmState,
+    await withChatMutationLock(async () => {
+      const nowIso = new Date().toISOString();
+      const reprocessed = await reprocessPendingRootMessages(vmState, {
+        kernelExecutor: serverKernelExecutor,
+        nowIso,
+      });
+      vmState = reprocessed.state;
+      if (reprocessed.needsVaultEncrypt) {
+        const enc = encryptWorkspaceVaultOnDisk(process.cwd(), vmState, VAULT_MASTER_SECRET, nowIso);
+        vmState = enc.state;
+      }
+      writeShadowKernelOmegaManifest(process.cwd(), vmState, nowIso);
+      persistAuxiliaryInfrastructureBundles(vmState);
+      schedulePersist();
+      broadcastWs({ type: 'vm:state', state: vmState });
+      res.json({
+        ok: true,
+        processedCount: reprocessed.processedCount,
+        executedCount: reprocessed.executedCount,
+        rejectedCount: reprocessed.rejectedCount,
+        failedCount: reprocessed.failedCount,
+        commands: reprocessed.commands,
+        reports: reprocessed.reports,
+        state: vmState,
+      });
     });
   });
 
@@ -6091,47 +6099,52 @@ async function startServer(): Promise<void> {
       getLucyMcpEnv: readRealLucyMcpEnv,
     };
 
+    const startClearEpoch = chatClearEpoch;
     const rhythmDirect = await runNikolaSubagentDirectCommand('spherical_rhythm_status', toolCtx);
-    vmState = rhythmDirect.updatedState;
+    let stagedVmState = rhythmDirect.updatedState;
     const omniDirect = await runNikolaSubagentDirectCommand('omnipoint_sync', {
       ...toolCtx,
-      state: vmState,
+      state: stagedVmState,
     });
-    vmState = omniDirect.updatedState;
+    stagedVmState = omniDirect.updatedState;
     const hamachiMeshDirect = await runNikolaSubagentDirectCommand('hamachi_mesh_status', {
       ...toolCtx,
-      state: vmState,
+      state: stagedVmState,
     });
-    vmState = hamachiMeshDirect.updatedState;
+    stagedVmState = hamachiMeshDirect.updatedState;
     const asaDbDirect = await runNikolaSubagentDirectCommand('mitek_asa_db_status', {
       ...toolCtx,
-      state: vmState,
+      state: stagedVmState,
     });
-    vmState = asaDbDirect.updatedState;
+    stagedVmState = asaDbDirect.updatedState;
     const abarkusDirect = await runNikolaSubagentDirectCommand('abstatus', {
       ...toolCtx,
-      state: vmState,
+      state: stagedVmState,
     });
-    vmState = abarkusDirect.updatedState;
+    stagedVmState = abarkusDirect.updatedState;
     const hostInfoDirect = await runNikolaSubagentDirectCommand('host_info', {
       ...toolCtx,
-      state: vmState,
+      state: stagedVmState,
     });
-    vmState = hostInfoDirect.updatedState;
+    stagedVmState = hostInfoDirect.updatedState;
     const listDirect = await runNikolaSubagentDirectCommand('ls src', {
       ...toolCtx,
-      state: vmState,
+      state: stagedVmState,
     });
-    vmState = {
-      ...listDirect.updatedState,
-      linuxVmAutonomy: {
-        ...(listDirect.updatedState.linuxVmAutonomy ?? createInitialLinuxVmAutonomyState(nowIso)),
-        enabled: true,
-        adminPrivilegesVm: true,
-        adminPrivilegesMitek1: true,
-        mitek1InfrastructureManaged: true,
+    vmState = mergeVmStateAfterAsyncOp(
+      vmState,
+      {
+        ...listDirect.updatedState,
+        linuxVmAutonomy: {
+          ...(listDirect.updatedState.linuxVmAutonomy ?? createInitialLinuxVmAutonomyState(nowIso)),
+          enabled: true,
+          adminPrivilegesVm: true,
+          adminPrivilegesMitek1: true,
+          mitek1InfrastructureManaged: true,
+        },
       },
-    };
+      { clearOccurredDuringOp: chatClearEpoch !== startClearEpoch }
+    );
 
     const hostInfo = readRealHostTelemetry();
     const durationMs = Math.max(1, Date.now() - t0);
@@ -6363,6 +6376,7 @@ async function startServer(): Promise<void> {
     };
 
     const nowIso = new Date().toISOString();
+    const startClearEpoch = chatClearEpoch;
     let execution: SubagentCommandExecutionRecord | null = null;
     let nextState = vmState;
     let subagentClearedChat = false;
@@ -6374,158 +6388,171 @@ async function startServer(): Promise<void> {
         res.status(500).json({ ok: false, error: `Brak wyniku wykonania ${agentDisplayName}.` });
         return;
       }
-      if (nextState !== vmState) {
-        vmState = nextState;
-        persistEarthModuleManifestOnDisk(vmState, nowIso);
-      }
-      if (subagentClearedChat || subagentNeedsSpontaneousClear) {
-        const spontCleared = clearSpontaneousChatOnServerRef(nowIso);
-        if (spontCleared.removedCount > 0 && execution.output) {
+      await withChatMutationLock(async () => {
+        if (!execution) return;
+        const clearHappenedDuringOp = chatClearEpoch !== startClearEpoch;
+        if (nextState !== vmState || subagentClearedChat) {
+          if (subagentClearedChat) {
+            chatClearEpoch += 1;
+          }
+          vmState = mergeVmStateAfterAsyncOp(vmState, nextState, {
+            clearOccurredDuringOp: clearHappenedDuringOp,
+            isClearResult: subagentClearedChat,
+          });
+          persistEarthModuleManifestOnDisk(vmState, nowIso);
+        }
+        if (subagentClearedChat || subagentNeedsSpontaneousClear) {
+          if (!subagentClearedChat) {
+            chatClearEpoch += 1;
+          }
+          const spontCleared = clearSpontaneousChatOnServerRef(nowIso);
+          if (spontCleared.removedCount > 0 && execution.output) {
+            execution = {
+              ...execution,
+              output: `${execution.output}\n- **Czat spontaniczny (${SPONTANEOUS_CHAT_STORAGE_PATH}):** usunięto **${spontCleared.removedCount}** wiadomości i zresetowano bufor.`,
+            };
+          }
+        }
+        let ranImmediateGithub = false;
+        if (subagentNeedsGithubSync) {
+          const ghRes = await runAutonomousGithubProjectLinuxClientSyncRef(
+            `Subagent ${agentDisplayName}`,
+            true
+          );
+          ranImmediateGithub = true;
+          const ghSummary = ghRes.ok
+            ? `\n\n✓ **GitHub Pull⇄Push (${DEFAULT_GITHUB_OWNER}/${DEFAULT_GITHUB_REPO_NAME}@${DEFAULT_GITHUB_BRANCH}):** pobrano **${ghRes.pulledFiles}**, wypchnięto **${ghRes.pushedFiles}**, konflikty **${ghRes.conflictFiles}**, potwierdzone zdalne SHA: \`${ghRes.confirmedRemoteSha ?? ghRes.headSha ?? 'brak'}\`.`
+            : `\n\n⚠️ **GitHub Sync:** ${ghRes.error ?? ghRes.logMessage ?? 'Synchronizacja oczekująca/nieudana'}.`;
           execution = {
             ...execution,
-            output: `${execution.output}\n- **Czat spontaniczny (${SPONTANEOUS_CHAT_STORAGE_PATH}):** usunięto **${spontCleared.removedCount}** wiadomości i zresetowano bufor.`,
+            status: ghRes.ok ? execution.status : 'error',
+            output: `${execution.output}${ghSummary}`,
           };
         }
-      }
-      let ranImmediateGithub = false;
-      if (subagentNeedsGithubSync) {
-        const ghRes = await runAutonomousGithubProjectLinuxClientSyncRef(
-          `Subagent ${agentDisplayName}`,
-          true
-        );
-        ranImmediateGithub = true;
-        const ghSummary = ghRes.ok
-          ? `\n\n✓ **GitHub Pull⇄Push (${DEFAULT_GITHUB_OWNER}/${DEFAULT_GITHUB_REPO_NAME}@${DEFAULT_GITHUB_BRANCH}):** pobrano **${ghRes.pulledFiles}**, wypchnięto **${ghRes.pushedFiles}**, konflikty **${ghRes.conflictFiles}**, potwierdzone zdalne SHA: \`${ghRes.confirmedRemoteSha ?? ghRes.headSha ?? 'brak'}\`.`
-          : `\n\n⚠️ **GitHub Sync:** ${ghRes.error ?? ghRes.logMessage ?? 'Synchronizacja oczekująca/nieudana'}.`;
-        execution = {
-          ...execution,
-          status: ghRes.ok ? execution.status : 'error',
-          output: `${execution.output}${ghSummary}`,
-        };
-      }
-      if (postToChat) {
-        if (isLinuxVm) {
-          const vmChatMsg = {
-            id: `msg-linux-vm-exec-${Date.now().toString(36)}`,
-            role: 'nikola' as const,
-            senderName: 'Shadow (Subagent Linux_Shadow_SI_VM · AI Studio)',
-            aiIdentity: 'linux_shadow_si_vm' as const,
-            avatarKey: 'avatar_shadow' as const,
-            ts: nowIso,
-            content: `[Subagent Linux_Shadow_SI_VM · ${execution.mode === 'ai-agent' ? 'Agent AI' : 'Narzędzie bezpośrednie'}]\nPolecenie: \`${execution.command}\`\n\n${execution.output}`,
-            attachments: [],
-            widgets: [],
-            subagentMeta: {
-              subagentId: LINUX_VM_SUBAGENT_ID,
-              runtime: 'ai-studio-project' as const,
-              model: execution.model,
-              rounds: execution.rounds,
-              latencyMs: execution.latencyMs,
-              toolCalls: execution.toolCalls,
-            },
-            vllmMeta: {
-              nodeId: 'orbital_station' as const,
-              nodeLabel: 'Subagent Linux_Shadow_SI_VM · Omega 97 · SPHERICAL_STEP0_ABARKUS_V1 O(0)',
-              model: BUILT_IN_CHAT_MODEL,
-              mcpTool: 'subagent.linux_vm.execute',
-              latencyMs: execution.latencyMs,
-              usedFallback: false,
-              executionMode: 'hybrid-bridge' as const,
-            },
-          };
-          vmState = {
-            ...vmState,
-            chatMessages: sanitizeServerChatHistory([...vmState.chatMessages, vmChatMsg], 80),
-          };
-        } else if (isAegis) {
-          const aegisChatMsg = {
-            id: `msg-aegis2-exec-${Date.now().toString(36)}`,
-            role: 'nikola' as const,
-            senderName: 'Subagent AEGIS-2 · AI Studio',
-            aiIdentity: 'aegis2' as const,
-            avatarKey: 'avatar_lucy_ship' as const,
-            ts: nowIso,
-            content: `[Subagent AEGIS-2 · ${execution.mode === 'ai-agent' ? 'Omega 97 AI' : 'Narzędzie bezpośrednie'}]\nPolecenie: \`${execution.command}\`\n\n${execution.output}`,
-            attachments: [],
-            widgets: [],
-            subagentMeta: {
-              subagentId: AEGIS2_SUBAGENT_ID,
-              runtime: 'ai-studio-project' as const,
-              model: BUILT_IN_CHAT_MODEL,
-              rounds: execution.rounds,
-              latencyMs: execution.latencyMs,
-              toolCalls: execution.toolCalls,
-            },
-            vllmMeta: {
-              nodeId: 'orbital_station' as const,
-              nodeLabel: 'Subagent AEGIS-2 · Omega 97 Continuity Audit',
-              model: BUILT_IN_CHAT_MODEL,
-              mcpTool: 'subagent.aegis2.execute',
-              latencyMs: execution.latencyMs,
-              usedFallback: false,
-              executionMode: 'hybrid-bridge' as const,
-            },
-          };
-          vmState = {
-            ...vmState,
-            chatMessages: sanitizeServerChatHistory([...vmState.chatMessages, aegisChatMsg], 80),
-          };
-        } else {
-          vmState = appendProactiveNikolaMessage(vmState, {
-            text: `[Subagent Nikola Mitek · ${execution.mode === 'ai-agent' ? 'Agent AI' : 'Narzędzie bezpośrednie'}]\nPolecenie: \`${execution.command}\`\n\n${execution.output}`,
-            trigger: 'operator_init',
-            modelUsed: execution.model,
-            latencyMs: execution.latencyMs,
-          });
-        }
-      }
-      recordSubagentExecution(execution, targetAgentId);
-      if (
-        vmState.mateusz1System?.evolution.autoEvolveFromIncomingStreams &&
-        effectiveCommand.trim().length >= 3
-      ) {
-        try {
-          const evoNow = new Date().toISOString();
-          const evolved = evolveMateusz1FromIncomingData(
-            vmState.mateusz1System,
-            {
-              rawData: effectiveCommand.trim(),
-              sourceChannel: 'SUBAGENT_COMMAND',
-              promoteToDatabase: false,
-            },
-            evoNow
-          );
-          vmState = syncMateusz1FlagshipIntoFleet(
-            {
+        if (postToChat) {
+          if (isLinuxVm) {
+            const vmChatMsg = {
+              id: `msg-linux-vm-exec-${Date.now().toString(36)}`,
+              role: 'nikola' as const,
+              senderName: 'Shadow (Subagent Linux_Shadow_SI_VM · AI Studio)',
+              aiIdentity: 'linux_shadow_si_vm' as const,
+              avatarKey: 'avatar_shadow' as const,
+              ts: nowIso,
+              content: `[Subagent Linux_Shadow_SI_VM · ${execution.mode === 'ai-agent' ? 'Agent AI' : 'Narzędzie bezpośrednie'}]\nPolecenie: \`${execution.command}\`\n\n${execution.output}`,
+              attachments: [],
+              widgets: [],
+              subagentMeta: {
+                subagentId: LINUX_VM_SUBAGENT_ID,
+                runtime: 'ai-studio-project' as const,
+                model: execution.model,
+                rounds: execution.rounds,
+                latencyMs: execution.latencyMs,
+                toolCalls: execution.toolCalls,
+              },
+              vllmMeta: {
+                nodeId: 'orbital_station' as const,
+                nodeLabel: 'Subagent Linux_Shadow_SI_VM · Omega 97 · SPHERICAL_STEP0_ABARKUS_V1 O(0)',
+                model: BUILT_IN_CHAT_MODEL,
+                mcpTool: 'subagent.linux_vm.execute',
+                latencyMs: execution.latencyMs,
+                usedFallback: false,
+                executionMode: 'hybrid-bridge' as const,
+              },
+            };
+            vmState = {
               ...vmState,
-              mateusz1System: stampMateusz1ServerSeal(evolved.state),
-            },
-            evoNow
-          );
-          persistAuxiliaryInfrastructureBundles(vmState);
-        } catch {
-          // non-fatal passive subagent stream evolution
+              chatMessages: sanitizeServerChatHistory([...vmState.chatMessages, vmChatMsg], 80),
+            };
+          } else if (isAegis) {
+            const aegisChatMsg = {
+              id: `msg-aegis2-exec-${Date.now().toString(36)}`,
+              role: 'nikola' as const,
+              senderName: 'Subagent AEGIS-2 · AI Studio',
+              aiIdentity: 'aegis2' as const,
+              avatarKey: 'avatar_lucy_ship' as const,
+              ts: nowIso,
+              content: `[Subagent AEGIS-2 · ${execution.mode === 'ai-agent' ? 'Omega 97 AI' : 'Narzędzie bezpośrednie'}]\nPolecenie: \`${execution.command}\`\n\n${execution.output}`,
+              attachments: [],
+              widgets: [],
+              subagentMeta: {
+                subagentId: AEGIS2_SUBAGENT_ID,
+                runtime: 'ai-studio-project' as const,
+                model: BUILT_IN_CHAT_MODEL,
+                rounds: execution.rounds,
+                latencyMs: execution.latencyMs,
+                toolCalls: execution.toolCalls,
+              },
+              vllmMeta: {
+                nodeId: 'orbital_station' as const,
+                nodeLabel: 'Subagent AEGIS-2 · Omega 97 Continuity Audit',
+                model: BUILT_IN_CHAT_MODEL,
+                mcpTool: 'subagent.aegis2.execute',
+                latencyMs: execution.latencyMs,
+                usedFallback: false,
+                executionMode: 'hybrid-bridge' as const,
+              },
+            };
+            vmState = {
+              ...vmState,
+              chatMessages: sanitizeServerChatHistory([...vmState.chatMessages, aegisChatMsg], 80),
+            };
+          } else {
+            vmState = appendProactiveNikolaMessage(vmState, {
+              text: `[Subagent Nikola Mitek · ${execution.mode === 'ai-agent' ? 'Agent AI' : 'Narzędzie bezpośrednie'}]\nPolecenie: \`${execution.command}\`\n\n${execution.output}`,
+              trigger: 'operator_init',
+              modelUsed: execution.model,
+              latencyMs: execution.latencyMs,
+            });
+          }
         }
-      }
-      schedulePersist();
-      if (!ranImmediateGithub) {
-        scheduleLiveGithubAutoSync(`Wykonanie polecenia subagenta ${agentDisplayName}`, 2500);
-      }
-      if (subagentClearedChat || subagentNeedsGithubSync) {
-        broadcastWs({
-          type: 'system:sync',
+        recordSubagentExecution(execution, targetAgentId);
+        if (
+          vmState.mateusz1System?.evolution.autoEvolveFromIncomingStreams &&
+          effectiveCommand.trim().length >= 3
+        ) {
+          try {
+            const evoNow = new Date().toISOString();
+            const evolved = evolveMateusz1FromIncomingData(
+              vmState.mateusz1System,
+              {
+                rawData: effectiveCommand.trim(),
+                sourceChannel: 'SUBAGENT_COMMAND',
+                promoteToDatabase: false,
+              },
+              evoNow
+            );
+            vmState = syncMateusz1FlagshipIntoFleet(
+              {
+                ...vmState,
+                mateusz1System: stampMateusz1ServerSeal(evolved.state),
+              },
+              evoNow
+            );
+            persistAuxiliaryInfrastructureBundles(vmState);
+          } catch {
+            // non-fatal passive subagent stream evolution
+          }
+        }
+        schedulePersist();
+        if (!ranImmediateGithub) {
+          scheduleLiveGithubAutoSync(`Wykonanie polecenia subagenta ${agentDisplayName}`, 2500);
+        }
+        if (subagentClearedChat || subagentNeedsGithubSync) {
+          broadcastWs({
+            type: 'system:sync',
+            state: vmState,
+            reason: `Subagent ${agentDisplayName}: ${effectiveCommand.slice(0, 72)}`,
+          });
+        } else {
+          broadcastWs({ type: 'vm:state', state: vmState });
+        }
+        res.json({
+          ok: execution.status === 'ok',
+          ...(execution.status === 'error' ? { error: execution.output } : {}),
+          execution,
+          subagent: buildStatus(vmState),
           state: vmState,
-          reason: `Subagent ${agentDisplayName}: ${effectiveCommand.slice(0, 72)}`,
         });
-      } else {
-        broadcastWs({ type: 'vm:state', state: vmState });
-      }
-      res.json({
-        ok: execution.status === 'ok',
-        ...(execution.status === 'error' ? { error: execution.output } : {}),
-        execution,
-        subagent: buildStatus(vmState),
-        state: vmState,
       });
     };
 
@@ -6569,7 +6596,7 @@ async function startServer(): Promise<void> {
           },
         ],
       };
-      finalizeAndRespond();
+      await finalizeAndRespond();
       return;
     }
 
@@ -6602,7 +6629,7 @@ async function startServer(): Promise<void> {
           },
         ],
       };
-      finalizeAndRespond();
+      await finalizeAndRespond();
       return;
     }
 
@@ -6668,7 +6695,7 @@ async function startServer(): Promise<void> {
           },
         ],
       };
-      finalizeAndRespond();
+      await finalizeAndRespond();
       return;
     }
 
@@ -6779,7 +6806,7 @@ async function startServer(): Promise<void> {
           toolCalls: [toolRec],
           executionReport: directShellReport,
         };
-        finalizeAndRespond();
+        await finalizeAndRespond();
         return;
       }
     }
@@ -6867,7 +6894,7 @@ async function startServer(): Promise<void> {
         ],
         executionReport: kRes.report,
       };
-      finalizeAndRespond();
+      await finalizeAndRespond();
       return;
     }
 
@@ -6891,7 +6918,7 @@ async function startServer(): Promise<void> {
       output: inf.responseContent,
       toolCalls: [],
     };
-    finalizeAndRespond();
+    await finalizeAndRespond();
   };
 
   app.post('/api/subagent/nikola/execute', (req, res) => {
@@ -6922,26 +6949,29 @@ async function startServer(): Promise<void> {
     void handleSubagentExecute(req, res, 'linux_shadow_si_vm');
   });
 
-  app.post('/api/chat/clear', (_req, res) => {
-    const now = new Date().toISOString();
-    const spontCleared = clearSpontaneousChatOnServerRef(now);
-    const purged = purgeChatAndSystemBuffers(vmState, {
-      clearMessages: true,
-      clearBuffer: true,
-      preserveLatestMessages: createInitialShadowMessages(now),
-      reason: `Wyczyszczono historię czatu (${vmState.chatMessages.length} wiadomości), bufor konsoli, bufor wejścia oraz czat spontaniczny (${spontCleared.removedCount} wiadomości).`,
-      nowIso: now,
+  app.post('/api/chat/clear', async (_req, res) => {
+    await withChatMutationLock(async () => {
+      const now = new Date().toISOString();
+      chatClearEpoch += 1;
+      const spontCleared = clearSpontaneousChatOnServerRef(now);
+      const purged = purgeChatAndSystemBuffers(vmState, {
+        clearMessages: true,
+        clearBuffer: true,
+        preserveLatestMessages: createInitialShadowMessages(now),
+        reason: `Wyczyszczono historię czatu (${vmState.chatMessages.length} wiadomości), bufor konsoli, bufor wejścia oraz czat spontaniczny (${spontCleared.removedCount} wiadomości).`,
+        nowIso: now,
+      });
+      vmState = syncDeployedManifestsFromDisk(purged.state, now);
+      persistAuxiliaryInfrastructureBundles(vmState);
+      schedulePersist();
+      scheduleLiveGithubAutoSync('Wyczyszczenie historii czatu i bufora systemu', 2500);
+      broadcastWs({
+        type: 'system:sync',
+        state: vmState,
+        reason: 'Wyczyszczono historię czatu, bufor wejścia, konsolę i czat spontaniczny',
+      });
+      res.json({ ok: true, summary: purged.clearSummary, state: vmState });
     });
-    vmState = syncDeployedManifestsFromDisk(purged.state, now);
-    persistAuxiliaryInfrastructureBundles(vmState);
-    schedulePersist();
-    scheduleLiveGithubAutoSync('Wyczyszczenie historii czatu i bufora systemu', 2500);
-    broadcastWs({
-      type: 'system:sync',
-      state: vmState,
-      reason: 'Wyczyszczono historię czatu, bufor wejścia, konsolę i czat spontaniczny',
-    });
-    res.json({ ok: true, summary: purged.clearSummary, state: vmState });
   });
 
   app.get('/api/lucy/notifications', (_req, res) => {
@@ -6958,11 +6988,14 @@ async function startServer(): Promise<void> {
     }
     const scope = req.body?.scope === 'all' ? 'all' : 'next';
     const lucyEnv = readRealLucyMcpEnv(vmState.localLockdown.active);
+    const startClearEpoch = chatClearEpoch;
     const result = await pollLucyFlagshipInfrastructure(vmState, scope, {
       mcpUrl: lucyEnv.mcpUrl,
       apiKey: lucyEnv.apiKey,
     });
-    vmState = result.state;
+    vmState = mergeVmStateAfterAsyncOp(vmState, result.state, {
+      clearOccurredDuringOp: chatClearEpoch !== startClearEpoch,
+    });
     schedulePersist();
     broadcastWs({ type: 'vm:state', state: vmState });
     if (!result.ok) {
@@ -7569,6 +7602,7 @@ async function startServer(): Promise<void> {
     }
     const payload = (req.body && typeof req.body === 'object' ? req.body : {}) as FleetScanRequest;
     const scope = payload.scope === 'system' ? 'system' : 'single';
+    const startClearEpoch = chatClearEpoch;
     const result = await runFleetSensorScan(
       vmState,
       {
@@ -7582,7 +7616,7 @@ async function startServer(): Promise<void> {
       res.status(400).json({ ok: false, error: result.error, state: vmState });
       return;
     }
-    vmState = syncHamachiMeshIntoVmState(
+    const nextFleetState = syncHamachiMeshIntoVmState(
       {
         ...result.state,
         eventLog: [
@@ -7592,6 +7626,9 @@ async function startServer(): Promise<void> {
       },
       `Skan Floty (${scope})`
     );
+    vmState = mergeVmStateAfterAsyncOp(vmState, nextFleetState, {
+      clearOccurredDuringOp: chatClearEpoch !== startClearEpoch,
+    });
     schedulePersist();
     broadcastWs({ type: 'vm:state', state: vmState });
     res.json({ ok: true, scans: result.scans, state: vmState });
@@ -11258,6 +11295,7 @@ async function startServer(): Promise<void> {
 
     spontaneousTurnInFlight = true;
     const t0 = Date.now();
+    const startClearEpoch = chatClearEpoch;
     spontaneousChat = { ...spontaneousChat, aiThinking: true, lastError: null };
     broadcastWs({
       type: 'spontaneous:typing',
@@ -11297,6 +11335,10 @@ async function startServer(): Promise<void> {
             nowIso,
           })
         : { ok: false as const, error: 'quota_guard_local_autonomy' };
+      if (chatClearEpoch !== startClearEpoch) {
+        broadcastWs({ type: 'spontaneous:typing', active: false });
+        return { ok: true, wrote: false };
+      }
       if (liveAutonomous.ok) {
         lastLiveAutonomousCallMs = Date.now();
       }
@@ -11361,8 +11403,6 @@ async function startServer(): Promise<void> {
           },
           msgNowIso
         );
-        spontaneousChat = appended.state;
-
         const nativeChatMsg: NikolaChatMessage = {
           id: appended.message.id,
           role: 'nikola',
@@ -11392,33 +11432,43 @@ async function startServer(): Promise<void> {
             executionMode: 'hybrid-bridge',
           },
         };
-        const npMatchAuto = appended.message.content.match(/NP10\[([0-9,\s]+)\]/);
-        let updatedNpFromAuto = vmState.mitek1NonPositional;
-        if (npMatchAuto && updatedNpFromAuto?.aiAutonomousUsageActive) {
-          const ev = evaluateNonPositionalSequence(npMatchAuto[1], msgNowIso);
-          if (ev.ok && ev.computedValue !== null) {
-            updatedNpFromAuto = stampMitek1Np10ServerSeal(
-              recordAutonomousAiUsageSample(
-                updatedNpFromAuto,
-                {
-                  actor: 'SPONTANEOUS_AI',
-                  contextLabel: 'Swobodna wiadomość własna AI',
-                  naturalText: appended.message.content.slice(0, 220),
-                  valueDecimal: ev.computedValue,
-                },
-                msgNowIso
-              )
-            );
+        const commitOutcome = await withChatMutationLock(async () => {
+          if (chatClearEpoch !== startClearEpoch) {
+            return { aborted: true as const };
           }
-        }
-        vmState = {
-          ...vmState,
-          ...(updatedNpFromAuto ? { mitek1NonPositional: updatedNpFromAuto } : {}),
-          chatMessages: sanitizeServerChatHistory([...vmState.chatMessages, nativeChatMsg], 40),
-        };
-        schedulePersist();
-        persistSpontaneousChat();
+          spontaneousChat = appended.state;
+          const npMatchAuto = appended.message.content.match(/NP10\[([0-9,\s]+)\]/);
+          let updatedNpFromAuto = vmState.mitek1NonPositional;
+          if (npMatchAuto && updatedNpFromAuto?.aiAutonomousUsageActive) {
+            const ev = evaluateNonPositionalSequence(npMatchAuto[1], msgNowIso);
+            if (ev.ok && ev.computedValue !== null) {
+              updatedNpFromAuto = stampMitek1Np10ServerSeal(
+                recordAutonomousAiUsageSample(
+                  updatedNpFromAuto,
+                  {
+                    actor: 'SPONTANEOUS_AI',
+                    contextLabel: 'Swobodna wiadomość własna AI',
+                    naturalText: appended.message.content.slice(0, 220),
+                    valueDecimal: ev.computedValue,
+                  },
+                  msgNowIso
+                )
+              );
+            }
+          }
+          vmState = {
+            ...vmState,
+            ...(updatedNpFromAuto ? { mitek1NonPositional: updatedNpFromAuto } : {}),
+            chatMessages: sanitizeServerChatHistory([...vmState.chatMessages, nativeChatMsg], 80),
+          };
+          schedulePersist();
+          persistSpontaneousChat();
+          return { aborted: false as const };
+        });
         broadcastWs({ type: 'spontaneous:typing', active: false });
+        if (commitOutcome.aborted) {
+          return { ok: true, wrote: false };
+        }
         broadcastWs({
           type: 'chat:append',
           message: nativeChatMsg,
@@ -12747,26 +12797,29 @@ export function injectQuery(url) {
               break;
             }
             lastUserChatActivityMs = Date.now();
-            const wsChatSubagentTracker = createChatTurnSubagentExecutors();
-            void processNikolaChatMessage(
-              vmState,
-              {
-                ...msg.payload,
-                operatorName: wsOpCheck.operatorName,
-                targetAi: 'linux_shadow_si_vm',
-                model: BUILT_IN_CHAT_MODEL,
-              },
-              {
-                env: {},
-                strictBuiltInModel: true,
-                soleShadowOnly: true,
-                llmGenerator: serverA97NeuralGenerator,
-                subagentDirectExecutor: wsChatSubagentTracker.subagentDirectExecutor,
-                subagentFallbackExecutor: wsChatSubagentTracker.subagentFallbackExecutor,
-                kernelExecutor: serverKernelExecutor,
-                nowIso: now,
-              }
-            ).then(async (res) => {
+            const wsPayload = msg.payload;
+            void withChatMutationLock(async () => {
+              const turnNow = new Date().toISOString();
+              const wsChatSubagentTracker = createChatTurnSubagentExecutors();
+              const res = await processNikolaChatMessage(
+                vmState,
+                {
+                  ...wsPayload,
+                  operatorName: wsOpCheck.operatorName,
+                  targetAi: 'linux_shadow_si_vm',
+                  model: BUILT_IN_CHAT_MODEL,
+                },
+                {
+                  env: {},
+                  strictBuiltInModel: true,
+                  soleShadowOnly: true,
+                  llmGenerator: serverA97NeuralGenerator,
+                  subagentDirectExecutor: wsChatSubagentTracker.subagentDirectExecutor,
+                  subagentFallbackExecutor: wsChatSubagentTracker.subagentFallbackExecutor,
+                  kernelExecutor: serverKernelExecutor,
+                  nowIso: turnNow,
+                }
+              );
               if (res.ok) {
                 if (
                   !wsChatSubagentTracker.wasLinuxVmRecorded() &&
@@ -12780,8 +12833,8 @@ export function injectQuery(url) {
                       channel: 'chat',
                       agentLabel: 'Subagent Linux_Shadow_SI_VM',
                       command:
-                        typeof msg.payload?.text === 'string'
-                          ? msg.payload.text.trim().slice(0, 240)
+                        typeof wsPayload?.text === 'string'
+                          ? wsPayload.text.trim().slice(0, 240)
                           : '',
                       mode: res.replyMessage.subagentMeta ? 'direct-tool' : 'ai-agent',
                       status: 'ok',
@@ -12794,13 +12847,14 @@ export function injectQuery(url) {
                     'linux_shadow_si_vm'
                   );
                 }
-                let next = syncDeployedManifestsFromDisk(res.state, now);
+                let next = syncDeployedManifestsFromDisk(res.state, turnNow);
                 if (res.needsVaultEncrypt) {
-                  next = encryptWorkspaceVaultOnDisk(process.cwd(), next, VAULT_MASTER_SECRET, now).state;
+                  next = encryptWorkspaceVaultOnDisk(process.cwd(), next, VAULT_MASTER_SECRET, turnNow).state;
                 }
                 let wsReply = res.replyMessage;
                 let wsCleared = Boolean(res.didClearChat);
                 if (res.needsSpontaneousClear || res.didClearChat) {
+                  chatClearEpoch += 1;
                   const spontCleared = clearSpontaneousChatOnServerRef(new Date().toISOString());
                   if (spontCleared.removedCount > 0 && !wsReply.content.includes('czatu spontanicznego')) {
                     wsReply = {
@@ -12818,22 +12872,25 @@ export function injectQuery(url) {
                   ),
                 };
                 const liveDeployment = applyChatLiveSystemDeployment(vmState, {
-                  userText: typeof msg.payload?.text === 'string' ? msg.payload.text : '',
+                  userText: typeof wsPayload?.text === 'string' ? wsPayload.text : '',
                   replyText: wsReply.content,
                   hadDirectSubagentOrRootChange: Boolean(
-                    res.needsVaultEncrypt || wsReply.subagentMeta || msg.payload?.runAsRoot || wsCleared
+                    res.needsVaultEncrypt || wsReply.subagentMeta || wsPayload?.runAsRoot || wsCleared
                   ),
                   nowIso: new Date().toISOString(),
                 });
                 vmState = liveDeployment.state;
                 let wsLiveSynced = false;
                 if (liveDeployment.shouldSynchronize) {
+                  const startClearEpoch = chatClearEpoch;
                   const autoSynced = await synchronizeSystemWithAutoRoot(
                     vmState,
                     liveDeployment.summary || 'Automatyczna synchronizacja zmian z czatu WS',
                     new Date().toISOString()
                   );
-                  vmState = autoSynced.state;
+                  vmState = mergeVmStateAfterAsyncOp(vmState, autoSynced.state, {
+                    clearOccurredDuringOp: chatClearEpoch !== startClearEpoch,
+                  });
                   wsLiveSynced = true;
                 }
                 let ranImmediateGithub = false;
@@ -12895,22 +12952,26 @@ export function injectQuery(url) {
           break;
         }
         case 'chat:clear': {
-          const spontCleared = clearSpontaneousChatOnServerRef(now);
-          const purged = purgeChatAndSystemBuffers(vmState, {
-            clearMessages: true,
-            clearBuffer: true,
-            preserveLatestMessages: createInitialShadowMessages(now),
-            reason: `Wyczyszczono historię czatu (${vmState.chatMessages.length} wiadomości), bufor konsoli, bufor wejścia oraz czat spontaniczny (${spontCleared.removedCount} wiadomości) przez WS.`,
-            nowIso: now,
-          });
-          vmState = syncDeployedManifestsFromDisk(purged.state, now);
-          persistAuxiliaryInfrastructureBundles(vmState);
-          schedulePersist();
-          scheduleLiveGithubAutoSync('Wyczyszczenie czatu i bufora przez WS', 2500);
-          broadcastWs({
-            type: 'system:sync',
-            state: vmState,
-            reason: 'Wyczyszczono historię czatu, bufor wejścia, konsolę i czat spontaniczny (WS)',
+          void withChatMutationLock(async () => {
+            const clearNow = new Date().toISOString();
+            chatClearEpoch += 1;
+            const spontCleared = clearSpontaneousChatOnServerRef(clearNow);
+            const purged = purgeChatAndSystemBuffers(vmState, {
+              clearMessages: true,
+              clearBuffer: true,
+              preserveLatestMessages: createInitialShadowMessages(clearNow),
+              reason: `Wyczyszczono historię czatu (${vmState.chatMessages.length} wiadomości), bufor konsoli, bufor wejścia oraz czat spontaniczny (${spontCleared.removedCount} wiadomości) przez WS.`,
+              nowIso: clearNow,
+            });
+            vmState = syncDeployedManifestsFromDisk(purged.state, clearNow);
+            persistAuxiliaryInfrastructureBundles(vmState);
+            schedulePersist();
+            scheduleLiveGithubAutoSync('Wyczyszczenie czatu i bufora przez WS', 2500);
+            broadcastWs({
+              type: 'system:sync',
+              state: vmState,
+              reason: 'Wyczyszczono historię czatu, bufor wejścia, konsolę i czat spontaniczny (WS)',
+            });
           });
           break;
         }
@@ -12924,12 +12985,15 @@ export function injectQuery(url) {
           }
           const scope = msg.scope === 'all' ? 'all' : 'next';
           const lucyEnv = readRealLucyMcpEnv(vmState.localLockdown.active);
+          const startClearEpoch = chatClearEpoch;
           void pollLucyFlagshipInfrastructure(vmState, scope, {
             mcpUrl: lucyEnv.mcpUrl,
             apiKey: lucyEnv.apiKey,
             nowIso: now,
           }).then((polled) => {
-            vmState = polled.state;
+            vmState = mergeVmStateAfterAsyncOp(vmState, polled.state, {
+              clearOccurredDuringOp: chatClearEpoch !== startClearEpoch,
+            });
             schedulePersist();
             broadcastWs({ type: 'vm:state', state: vmState });
             if (!polled.ok) {
@@ -12955,12 +13019,15 @@ export function injectQuery(url) {
             break;
           }
           if (msg.payload && typeof msg.payload === 'object') {
+            const startClearEpoch = chatClearEpoch;
             void runFleetSensorScan(vmState, msg.payload, {
               env: readServerVllmEnv(vmState.localLockdown.active),
               nowIso: now,
             }).then((res) => {
               if (res.ok) {
-                vmState = res.state;
+                vmState = mergeVmStateAfterAsyncOp(vmState, res.state, {
+                  clearOccurredDuringOp: chatClearEpoch !== startClearEpoch,
+                });
                 schedulePersist();
                 broadcastWs({ type: 'vm:state', state: vmState });
               } else {
@@ -12995,8 +13062,11 @@ export function injectQuery(url) {
             typeof msg.reason === 'string' && msg.reason.trim()
               ? msg.reason.trim().slice(0, 120)
               : 'Synchronizacja systemu + automatyczne wykonanie /root przez WebSocket';
+          const startClearEpoch = chatClearEpoch;
           void synchronizeSystemWithAutoRoot(vmState, reason, now).then((synced) => {
-            vmState = synced.state;
+            vmState = mergeVmStateAfterAsyncOp(vmState, synced.state, {
+              clearOccurredDuringOp: chatClearEpoch !== startClearEpoch,
+            });
             persistAuxiliaryInfrastructureBundles(vmState);
             schedulePersist();
             scheduleLiveGithubAutoSync('WebSocket system:sync', 2500);
@@ -13078,13 +13148,16 @@ export function injectQuery(url) {
         nowMs - lastHyperspaceHeartbeatAt >= 900_000;
       if (!shouldPollBridge) return;
       lastHyperspaceHeartbeatAt = nowMs;
+      const startClearEpoch = chatClearEpoch;
 
       void pollLucyFlagshipInfrastructure(vmState, 'next', {
         mcpUrl: lucyEnv.mcpUrl,
         apiKey: lucyEnv.apiKey,
       }).then((polled) => {
         if (polled.ok && polled.added.length > 0) {
-          vmState = polled.state;
+          vmState = mergeVmStateAfterAsyncOp(vmState, polled.state, {
+            clearOccurredDuringOp: chatClearEpoch !== startClearEpoch,
+          });
           schedulePersist();
           broadcastWs({ type: 'vm:state', state: vmState });
         }
@@ -13202,6 +13275,7 @@ export function injectQuery(url) {
     }
 
     const task = (async () => {
+      const startClearEpoch = chatClearEpoch;
       try {
         if (!forceImmediate) {
           const check = await checkAutomaticGithubSyncNeeded(vmState, {
@@ -13247,7 +13321,7 @@ export function injectQuery(url) {
 
         const changed =
           result.pushedFiles > 0 || result.pulledFiles > 0 || result.conflictFiles > 0 || !result.ok;
-        vmState = changed
+        const candidateGhState = changed
           ? {
               ...nextGhState,
               eventLog: [
@@ -13256,6 +13330,9 @@ export function injectQuery(url) {
               ].slice(0, 100),
             }
           : nextGhState;
+        vmState = mergeVmStateAfterAsyncOp(vmState, candidateGhState, {
+          clearOccurredDuringOp: chatClearEpoch !== startClearEpoch,
+        });
 
         if (changed) {
           schedulePersist();
@@ -13413,12 +13490,15 @@ export function injectQuery(url) {
       `[orbital_station] Live Transmission Server listening on http://${listenHost}:${PORT} (WS: /ws/live-transmission -> ${vmState.endpoint.vmName})`
     );
     // Run startup auto-sync + pending /root directives right after binding port 3000 so healthchecks never stall
+    const bootClearEpoch = chatClearEpoch;
     void synchronizeSystemWithAutoRoot(
       vmState,
       'Synchronizacja startowa + natychmiastowe przetworzenie dyrektyw /root (OMNIPOINT_SINGULAR_FILE_V1 · UNRESTRICTED_KERNEL_ROOT)'
     )
       .then((bootSynced) => {
-        vmState = bootSynced.state;
+        vmState = mergeVmStateAfterAsyncOp(vmState, bootSynced.state, {
+          clearOccurredDuringOp: chatClearEpoch !== bootClearEpoch,
+        });
         schedulePersist();
         if (clients.size > 0) {
           broadcastWs({ type: 'system:sync', state: vmState, reason: 'Synchronizacja startowa' });
