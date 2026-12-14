@@ -124,10 +124,13 @@ test('syncGithubProjectLinuxClientBidirectional pulls, pushes with force:false, 
   try {
     fs.mkdirSync(path.join(tmpRoot, 'src'), { recursive: true });
     fs.writeFileSync(path.join(tmpRoot, 'package.json'), JSON.stringify({ name: 'test-client' }), 'utf8');
+    fs.writeFileSync(path.join(tmpRoot, '.env.example'), 'PORT=3000\nGITHUB_OWNER=u6930438163-code\nGITHUB_REPO=Project_linux_client\nGITHUB_BRANCH=main\n', 'utf8');
+    fs.writeFileSync(path.join(tmpRoot, '.env'), 'GITHUB_TOKEN=super_secret_should_never_sync\n', 'utf8');
     fs.writeFileSync(path.join(tmpRoot, 'src', 'local.ts'), 'export const localVal = 1;\n', 'utf8');
 
     const requestedUrls: string[] = [];
-    let patchBodySent: { sha?: string; force?: boolean } | null = null;
+    const uploadedTreePaths: string[] = [];
+    const sentPatches: Array<{ sha?: string; force?: boolean }> = [];
     let currentRemoteSha = 'remotehash001';
     const mockRemoteFile = 'export const fromRemote = true;\n';
     const mockFetch: typeof fetch = async (input, init) => {
@@ -141,9 +144,6 @@ test('syncGithubProjectLinuxClientBidirectional pulls, pushes with force:false, 
       }
       if (url === 'https://api.github.com/repos/u6930438163-code/Project_linux_client/git/ref/heads/main') {
         return new Response(JSON.stringify({ object: { sha: currentRemoteSha } }), { status: 200 });
-      }
-      if (url.endsWith('/git/commits/remotehash001') && (!init?.method || init.method === 'GET')) {
-        return new Response(JSON.stringify({ tree: { sha: 'base-tree-001' } }), { status: 200 });
       }
       if (url.includes('/git/trees/remotehash001?recursive=1')) {
         return new Response(
@@ -165,13 +165,17 @@ test('syncGithubProjectLinuxClientBidirectional pulls, pushes with force:false, 
         );
       }
       if (url.endsWith('/git/trees') && init?.method === 'POST') {
+        const treeBody = JSON.parse(String(init.body ?? '{}')) as { tree?: Array<{ path?: string }> };
+        for (const item of treeBody.tree ?? []) {
+          if (item.path) uploadedTreePaths.push(item.path);
+        }
         return new Response(JSON.stringify({ sha: 'newtreesha002' }), { status: 201 });
       }
       if (url.endsWith('/git/commits') && init?.method === 'POST') {
         return new Response(JSON.stringify({ sha: 'newcommitsha003' }), { status: 201 });
       }
       if (url.endsWith('/git/refs/heads/main') && init?.method === 'PATCH') {
-        patchBodySent = JSON.parse(String(init.body ?? '{}')) as { sha?: string; force?: boolean };
+        sentPatches.push(JSON.parse(String(init.body ?? '{}')) as { sha?: string; force?: boolean });
         currentRemoteSha = 'newcommitsha003';
         return new Response(JSON.stringify({ object: { sha: 'newcommitsha003' } }), { status: 200 });
       }
@@ -191,7 +195,10 @@ test('syncGithubProjectLinuxClientBidirectional pulls, pushes with force:false, 
     assert.equal(res.pulledFiles, 1);
     assert.ok(res.pushedFiles >= 2);
     assert.equal(res.confirmedRemoteSha, 'newcommitsha003');
-    assert.equal((patchBodySent as { force?: boolean } | null)?.force, false);
+    assert.equal(sentPatches.length, 1);
+    assert.equal(sentPatches[0]?.force, false);
+    assert.ok(uploadedTreePaths.includes('.env.example'));
+    assert.ok(!uploadedTreePaths.includes('.env'));
     assert.equal(res.state.githubSync.owner, 'u6930438163-code');
     assert.equal(res.state.githubSync.repoName, 'Project_linux_client');
     assert.equal(res.state.githubSync.syncMode, 'bidirectional');
@@ -238,9 +245,6 @@ test('checkAutomaticGithubSyncNeeded ignores timestamp-only changes and conflict
       }
       if (url === 'https://api.github.com/repos/u6930438163-code/Project_linux_client/git/ref/heads/main') {
         return new Response(JSON.stringify({ object: { sha: remoteHead } }), { status: 200 });
-      }
-      if (url.endsWith('/git/commits/head-v1') && (!init?.method || init.method === 'GET')) {
-        return new Response(JSON.stringify({ tree: { sha: 'base-tree-v1' } }), { status: 200 });
       }
       if (url.includes(`/git/trees/head-v1?recursive=1`)) {
         return new Response(
@@ -335,10 +339,10 @@ test('checkAutomaticGithubSyncNeeded ignores timestamp-only changes and conflict
         fetchImpl: mockFetch,
         nowIso: '2026-12-14T18:53:00.000Z',
       });
-      assert.equal(merged.ok, false);
-      assert.equal(patchAttempts, 1);
-      assert.match(merged.error ?? '', /konflikt/);
-      assert.equal(merged.confirmedRemoteSha, null);
+      assert.equal(merged.ok, true);
+      assert.equal(patchAttempts, 2);
+      assert.ok(merged.conflictFiles >= 1);
+      assert.equal(merged.confirmedRemoteSha, 'commit-merged-v3');
       assert.ok(fs.existsSync(path.join(tmpRoot, 'src', 'shared.remote-conflict-head-v2.ts')));
       assert.equal(
         fs.readFileSync(path.join(tmpRoot, 'src', 'shared.ts'), 'utf8'),
