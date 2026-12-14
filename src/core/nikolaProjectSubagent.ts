@@ -4055,7 +4055,7 @@ export async function resolveSubagentIntentFallback(
     );
   const isFreeChatOrA97RepairPrompt =
     !mentionsExplicitProjectFile &&
-    !/(?:\bnpm\b|\btsc\b|\bgit\b|\btypecheck\b|\blint\b|\bbuild\b|testy\s+(?:jednostkow|projektu|kodu|aplikacji)|usu[ńn]|wyczy[śs][ćc]|skasuj|opr[oó][żz]nij|zresetuj|clear|purge|bufor|cache|pami[ęe][ćc]\s+podr[ęe]czn|github|project_linux_client|u6930438163-code)/i.test(
+    !/(?:\bnpm\b|\btsc\b|\bgit\b|\btypecheck\b|\blint\b|\bbuild\b|testy\s+(?:jednostkow|projektu|kodu|aplikacji)|usu[ńn]|usun[ęe][łl][\p{L}\p{N}_]*|wyczy[śs][ćc][\p{L}\p{N}_]*|czy[śs]ci[łl][\p{L}\p{N}_]*|skasuj|opr[oó][żz]nij|zresetuj|clear|purge|bufor|cache|pami[ęe][ćc]\s+podr[ęe]czn|github|project_linux_client|u6930438163-code)/iu.test(
       lower
     ) &&
     ((/(?:napraw|przetestuj|sprawd[źz]|popraw|w[łl][ąa]cz|uruchom)/i.test(lower) &&
@@ -4318,12 +4318,12 @@ export async function resolveSubagentIntentFallback(
       toolArgs: { action: 'launch_linux_vm_subagent' },
     });
   } else if (
-    /(?:(?<![\p{L}\p{N}_])(?:usu[ńn]|usun[ęe][łl]\w*|wyczy[śs][ćc]\w*|czy[śs]ci[łl]\w*|skasuj\w*|kasow\w*|opr[oó][żz]ni\w*|zresetuj\w*|resetow\w*|clear|purge)(?![\p{L}\p{N}_])[\s\S]{0,80}(?<![\p{L}\p{N}_])(?:wiadomo[śs][ćc]\w*|czat\w*|histori[ęeia]\w*|bufor\w*|cache|pami[ęe][ćc]\s+podr[ęe]czn\w*|kolejk\w*|konsol\w*)(?![\p{L}\p{N}_]))/iu.test(
+    /(?:(?<![\p{L}\p{N}_])(?:usu[ńn]|usun[ęe][łl][\p{L}\p{N}_]*|wyczy[śs][ćc][\p{L}\p{N}_]*|czy[śs]ci[łl][\p{L}\p{N}_]*|skasuj[\p{L}\p{N}_]*|kasow[\p{L}\p{N}_]*|opr[oó][żz]ni[\p{L}\p{N}_]*|zresetuj[\p{L}\p{N}_]*|resetow[\p{L}\p{N}_]*|clear|purge)(?![\p{L}\p{N}_])[\s\S]{0,80}(?<![\p{L}\p{N}_])(?:wiadomo[śs][ćc][\p{L}\p{N}_]*|czat[\p{L}\p{N}_]*|histori[ęeia][\p{L}\p{N}_]*|bufor[\p{L}\p{N}_]*|cache|pami[ęe][ćc]\s+podr[ęe]czn[\p{L}\p{N}_]*|kolejk[\p{L}\p{N}_]*|konsol[\p{L}\p{N}_]*)(?![\p{L}\p{N}_]))/iu.test(
       lower
     )
   ) {
-    const wantsMsgs = /(?<![\p{L}\p{N}_])(?:wiadomo[śs][ćc]\w*|czat\w*|histori[ęeia]\w*|rozmow\w*|spontan\w*)(?![\p{L}\p{N}_])/iu.test(lower);
-    const wantsBuf = /(?<![\p{L}\p{N}_])(?:bufor\w*|cache|pami[ęe][ćc]\s+podr[ęe]czn\w*|kolejk\w*|konsol\w*)(?![\p{L}\p{N}_])/iu.test(lower);
+    const wantsMsgs = /(?<![\p{L}\p{N}_])(?:wiadomo[śs][ćc][\p{L}\p{N}_]*|czat[\p{L}\p{N}_]*|histori[ęeia][\p{L}\p{N}_]*|rozmow[\p{L}\p{N}_]*|spontan[\p{L}\p{N}_]*)(?![\p{L}\p{N}_])/iu.test(lower);
+    const wantsBuf = /(?<![\p{L}\p{N}_])(?:bufor[\p{L}\p{N}_]*|cache|pami[ęe][ćc]\s+podr[ęe]czn[\p{L}\p{N}_]*|kolejk[\p{L}\p{N}_]*|konsol[\p{L}\p{N}_]*)(?![\p{L}\p{N}_])/iu.test(lower);
     const clearAction =
       wantsMsgs && !wantsBuf
         ? 'clear_chat'
