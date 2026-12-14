@@ -379,22 +379,22 @@ export function deployEarthSolarDefensePlan(
 export function resolveEmergencyPlanId(query: string): EmergencyPlanId {
   const q = (query || '').trim().toLowerCase();
   if (!q) return 'PLAN_B_KINETIC_ORBITAL_INTERCEPT';
-  if (q === 'plan_a_cyber_grid_failover' || /\b(?:plan[\s_-]*a|cyber|si[eć]ci|haker|dane)\b/.test(q)) {
+  if (q === 'plan_a_cyber_grid_failover' || /\b(?:plan[\s_-]*a|cyber\w*|si[eć]c\w*|haker\w*|dane\b)/i.test(q)) {
     return 'PLAN_A_CYBER_GRID_FAILOVER';
   }
-  if (q === 'plan_b_kinetic_orbital_intercept' || /\b(?:plan[\s_-]*b|kinet|asteroid|przechwyt|orbita|raider|wrog)\b/.test(q)) {
+  if (q === 'plan_b_kinetic_orbital_intercept' || /\b(?:plan[\s_-]*b|kinet\w*|asteroid\w*|przechwyt\w*|orbit\w*|raider\w*|wrog\w*)/i.test(q)) {
     return 'PLAN_B_KINETIC_ORBITAL_INTERCEPT';
   }
-  if (q === 'plan_c_planetary_power_blackout' || /\b(?:plan[\s_-]*c|blackout|zasilani|energia|cme|s[łl]o[ńn]c)\b/.test(q)) {
+  if (q === 'plan_c_planetary_power_blackout' || /\b(?:plan[\s_-]*c|blackout\w*|zasilani\w*|energi\w*|cme\b|s[łl]o[ńn]c\w*)/i.test(q)) {
     return 'PLAN_C_PLANETARY_POWER_BLACKOUT';
   }
-  if (q === 'plan_d_ai_node_continuity' || /\b(?:plan[\s_-]*d|aegis|w[ęe]z[łl]|ci[ąa]g[łl]o[śs]|awaria\s+ai|mitek)\b/.test(q)) {
+  if (q === 'plan_d_ai_node_continuity' || /\b(?:plan[\s_-]*d|aegis\w*|w[ęe]z[łl]\w*|ci[ąa]g[łl]o[śs]\w*|awari\w*\s+ai|mitek)/i.test(q)) {
     return 'PLAN_D_AI_NODE_CONTINUITY';
   }
-  if (q === 'plan_e_zero_wan_airgap_isolation' || /\b(?:plan[\s_-]*e|air-?gap|kwarantann|wan|izolacj|pods[łl]uch)\b/.test(q)) {
+  if (q === 'plan_e_zero_wan_airgap_isolation' || /\b(?:plan[\s_-]*e|air-?gap\w*|kwarantann\w*|\bwan\b|izolacj\w*|pods[łl]uch\w*)/i.test(q)) {
     return 'PLAN_E_ZERO_WAN_AIRGAP_ISOLATION';
   }
-  if (q === 'plan_f_all_bands_hyperspace_sos' || /\b(?:plan[\s_-]*f|sos|all-?bands|hiperprzestrze|odci[ęe]ci|łączno[śs])\b/.test(q)) {
+  if (q === 'plan_f_all_bands_hyperspace_sos' || /\b(?:plan[\s_-]*f|\bsos\b|all-?bands|hiperprzestrze\w*|odci[ęe]ci\w*|[łl][ąa]czno[śs]\w*)/i.test(q)) {
     return 'PLAN_F_ALL_BANDS_HYPERSPACE_SOS';
   }
   return 'PLAN_B_KINETIC_ORBITAL_INTERCEPT';

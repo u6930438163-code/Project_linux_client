@@ -5,6 +5,7 @@ import {
   MITEK_OMEGA_INFINITAS_VESSEL,
   syncAllFleetVesselsFromShadowSi,
   syncCommissionedCruisersIntoFleet,
+  syncMitek1ManifestToState,
 } from './fleetSolarMap.ts';
 import {
   activateEmergencyContingencyPlan,
@@ -33,7 +34,13 @@ function buildSubagentTestContext(state = createInitialVmState('2026-12-14T12:00
 
 describe('MITEK-OMEGA-INFINITAS Cruiser & OMEGA-SHIELD Earth/Solar Defense Plan', () => {
   it('preserves baseline 10-ship initial state while permanently retaining MOI-01 once commissioned', () => {
-    const initial = createInitialVmState('2026-12-14T12:00:00.000Z');
+    const base = createInitialVmState('2026-12-14T12:00:00.000Z');
+    const withMitek = syncMitek1ManifestToState(
+      base,
+      { ship_name: 'Mitek_1', callsign: 'MITEK-1', engine: 'vllm_artymetic', status: 'OPERATIONAL' },
+      '2026-12-14T12:00:00.000Z'
+    );
+    const initial = syncAllFleetVesselsFromShadowSi(withMitek, null, '2026-12-14T12:00:00.000Z');
     assert.equal(initial.fleet.assets.length, 10);
 
     const commissioned = commissionFleetCruiser(initial, undefined, '2026-12-14T12:05:00.000Z');
@@ -47,8 +54,10 @@ describe('MITEK-OMEGA-INFINITAS Cruiser & OMEGA-SHIELD Earth/Solar Defense Plan'
     // Syncing Shadow SI vessels or running synchronizeSystemState must retain MOI-01
     const afterShadowSync = syncAllFleetVesselsFromShadowSi(
       commissioned.state,
+      null,
       '2026-12-14T12:06:00.000Z'
     );
+    assert.equal(afterShadowSync.fleet.assets.length, 11);
     assert.ok(
       afterShadowSync.fleet.assets.some((a) => a.id === MITEK_OMEGA_INFINITAS_VESSEL.id)
     );
