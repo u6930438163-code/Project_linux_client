@@ -106,6 +106,7 @@ import {
   isDirectLoopbackRequest,
   sanitizeServerChatHistory,
 } from './src/core/serverSecurity.ts';
+import { mergeVmStateAfterAsyncOp } from './src/core/serverChatMerge.ts';
 import {
   createInitialLinuxVmChatUserState,
   SPHERICAL_STEP0_ALGORITHM_ID,
@@ -2640,6 +2641,21 @@ let vmState: VmTransmissionState = loadInitialState();
 let persistTimer: NodeJS.Timeout | null = null;
 let persistInFlight = false;
 let persistQueued = false;
+let chatClearEpoch = 0;
+let chatMutationQueueTail: Promise<void> = Promise.resolve();
+async function withChatMutationLock<T>(task: () => Promise<T>): Promise<T> {
+  const prev = chatMutationQueueTail;
+  let release!: () => void;
+  chatMutationQueueTail = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await prev;
+  try {
+    return await task();
+  } finally {
+    release();
+  }
+}
 
 function buildCompactStateForDisk(state: VmTransmissionState): VmTransmissionState {
   return {
@@ -4233,6 +4249,7 @@ async function startServer(): Promise<void> {
         ? req.body.reason.trim().slice(0, 120)
         : 'Synchronizacja systemu + natychmiastowe wykonanie poleceń /root (OMNIPOINT_SINGULAR_FILE_V1 · RAID-1 Mitek_1)';
     const nowIso = new Date().toISOString();
+    const startClearEpoch = chatClearEpoch;
     const autoRootSync = await synchronizeSystemWithAutoRoot(vmState, reason, nowIso);
     const ghSynced = await syncGithubProjectLinuxClientBidirectional(autoRootSync.state, {
       workspaceRoot: process.cwd(),
@@ -4253,17 +4270,21 @@ async function startServer(): Promise<void> {
       );
       persistAuxiliaryInfrastructureBundles(nextSyncedState);
     }
-    vmState = {
-      ...nextSyncedState,
-      eventLog: [
-        makeLogEntry(
-          ghSynced.ok ? 'info' : 'warn',
-          'sync',
-          `${ghSynced.logMessage} · Przetworzono polecenia /root: ${autoRootSync.processedRootCount}.`
-        ),
-        ...nextSyncedState.eventLog,
-      ].slice(0, 100),
-    };
+    vmState = mergeVmStateAfterAsyncOp(
+      vmState,
+      {
+        ...nextSyncedState,
+        eventLog: [
+          makeLogEntry(
+            ghSynced.ok ? 'info' : 'warn',
+            'sync',
+            `${ghSynced.logMessage} · Przetworzono polecenia /root: ${autoRootSync.processedRootCount}.`
+          ),
+          ...nextSyncedState.eventLog,
+        ].slice(0, 100),
+      },
+      { clearOccurredDuringOp: chatClearEpoch !== startClearEpoch }
+    );
     schedulePersist();
     broadcastWs({ type: 'system:sync', state: vmState, reason });
     res.json({
@@ -4343,6 +4364,7 @@ async function startServer(): Promise<void> {
     const commitMessage =
       typeof req.body?.commitMessage === 'string' ? req.body.commitMessage : undefined;
 
+    const startClearEpoch = chatClearEpoch;
     const result = await syncGithubProjectLinuxClientBidirectional(vmState, {
       workspaceRoot: process.cwd(),
       direction,
@@ -4362,13 +4384,17 @@ async function startServer(): Promise<void> {
       );
       persistAuxiliaryInfrastructureBundles(syncedState);
     }
-    vmState = {
-      ...syncedState,
-      eventLog: [
-        makeLogEntry(result.ok ? 'info' : 'error', 'sync', result.logMessage),
-        ...syncedState.eventLog,
-      ].slice(0, 100),
-    };
+    vmState = mergeVmStateAfterAsyncOp(
+      vmState,
+      {
+        ...syncedState,
+        eventLog: [
+          makeLogEntry(result.ok ? 'info' : 'error', 'sync', result.logMessage),
+          ...syncedState.eventLog,
+        ].slice(0, 100),
+      },
+      { clearOccurredDuringOp: chatClearEpoch !== startClearEpoch }
+    );
     schedulePersist();
     if (result.pulledFiles > 0) {
       broadcastWs({ type: 'system:sync', state: vmState, reason: result.logMessage });
@@ -4417,6 +4443,7 @@ async function startServer(): Promise<void> {
       res.status(401).json({ ok: false, error: 'Nieprawidłowy podpis HMAC webhooka GitHub.' });
       return;
     }
+    const startClearEpoch = chatClearEpoch;
     const result = await syncGithubProjectLinuxClientBidirectional(vmState, {
       workspaceRoot: process.cwd(),
       direction: 'bidirectional',
@@ -4436,7 +4463,9 @@ async function startServer(): Promise<void> {
       );
       persistAuxiliaryInfrastructureBundles(nextWebhookState);
     }
-    vmState = nextWebhookState;
+    vmState = mergeVmStateAfterAsyncOp(vmState, nextWebhookState, {
+      clearOccurredDuringOp: chatClearEpoch !== startClearEpoch,
+    });
     schedulePersist();
     if (result.pulledFiles > 0) {
       broadcastWs({ type: 'system:sync', state: vmState, reason: result.logMessage });
