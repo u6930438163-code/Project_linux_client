@@ -158,12 +158,12 @@ function buildCompactShipContext(state: VmTransmissionState): string {
   const vllmLatencyMs = state.vllmHybrid?.telemetry?.lastLatencyMs ?? state.doubleVpn.hop1.latencyMs + state.doubleVpn.hop2.latencyMs;
 
   const parts: string[] = [
-    `Statek/stacja główna: ${ep.stationName} · VM: ${ep.vmName} · Jądro: ${ep.kernelVersion} · Tryb zasilania: ${state.powerState} · Rewizja systemu: #${state.syncRevision} · Silnik: ${BUILT_IN_CHAT_MODEL}`,
-    `Zasoby VM & Transmisja UE5: ${r.allocatedVcpu}/${r.hostTotalVcpu} vCPU, ${r.allocatedRamGb}/${r.hostTotalRamGb} GiB RAM, GPU ${r.gpuDeviceName ?? 'VFIO GPU'} (${r.allocatedVramGb}/${r.hostTotalVramGb} GiB VRAM), NVMe ${r.allocatedStorageGb} GiB · UE5 ${m.fps} FPS (${vllmLatencyMs} ms, ${m.bitrateMbps} Mbps, CPU ${m.cpuPercent}%, RAM ${m.memUsedGb}/${m.memTotalGb} GiB)`,
-    `Stacja orbital_station (węzeł vLLM/SSH+MCP): host=${primary?.label ?? 'orbital_station'}, status=${primary?.health ?? 'ONLINE'}, SSH=${primary?.sshTarget ?? 'shadow@orbital_station'}, MCP=${primary?.mcpEndpoint ?? 'mcp://orbital_station:8000'}, model=${primary?.vllmModel ?? BUILT_IN_CHAT_MODEL}, latencja=${vllmLatencyMs} ms${orbitalAsset ? ` · Jednostka Floty: ${orbitalAsset.name} (${orbitalAsset.callsign}), status=${orbitalAsset.status}, kadłub=${orbitalAsset.hullIntegrity}%, reaktor=${orbitalAsset.reactorOutputPct}%, sektor=${orbitalAsset.orbitBodyId}` : ''} · Węzeł zapasowy: ${fallback?.label ?? 'Lucy_01'} (${fallback?.health ?? 'ONLINE'})`,
-    `Sieć i bezpieczeństwo: Double VPN ${vpn.tunnelActive ? 'AKTYWNY' : 'ZABLOKOWANY'} (Hop1=${vpn.hop1?.name ?? 'N/A'} [${vpn.hop1?.endpoint ?? 'N/A'}], Hop2=${vpn.hop2?.name ?? 'N/A'} [${vpn.hop2?.endpoint ?? 'N/A'}], szyfr=${vpn.hop1?.cipher ?? 'ChaCha20-Poly1305'}, KillSwitch=${vpn.killSwitchEngaged ? 'ON' : 'OFF'}) · Air-Gap lokalny=${state.localLockdown?.active ? 'AKTYWNY (0 WAN)' : 'WYŁĄCZONY'} · Tarcza 1:1=${state.sovereignLink?.soleOperatorName ?? 'Mateusz Mitek'} · KERNEL /root=${state.kernelRoot?.unlocked ? 'ODBLOKOWANY' : 'ZABLOKOWANY'} (${state.kernelRoot?.executedCount ?? 0} wykonań)`,
-    `RAID-1 & Skarbiec QVAULT-2.0: RAID-1=${raid?.syncPercent ?? 100}% (${raid?.status ?? 'ACTIVE_SYNCED'}, ${raid?.mirroredFilesCount ?? 0} plików, SHA-256=${raid?.systemChecksumSha256?.slice(0, 12) ?? 'n/a'}) · Skarbiec=${vault?.encrypted ? `ZASZYFROWANY (${vault.encryptedFilesCount} plików, ${vault.algorithmSuite})` : 'GOTOWY'}`,
-    `Flota Sol (${fleetAssets.length} jednostek, układ=${state.fleet?.systemName ?? 'Układ Słoneczny'}, trasa=${state.fleet?.activeMcpRoute ?? 'SSH+MCP'}): ${keyShipsSummary || 'brak'}`,
+    `Statek/stacja główna (warstwa projektu/mostka): ${ep.stationName} · VM: ${ep.vmName} · Jądro hosta kontenera: ${ep.kernelVersion} · Tryb zasilania: ${state.powerState} · Rewizja systemu: #${state.syncRevision} · Silnik: ${BUILT_IN_CHAT_MODEL}`,
+    `[REALNA TELEMETRIA KONTENERA LINUX HOST]: vCPU=${r.allocatedVcpu}/${r.hostTotalVcpu}, RAM=${m.memUsedGb}/${m.memTotalGb} GiB (alokacja VM=${r.allocatedRamGb}/${r.hostTotalRamGb} GiB), CPU=${m.cpuPercent}%, Dysk=${m.diskUsedGb}/${r.hostTotalStorageGb} GiB · GPU (profil wirtualny UE5): ${r.gpuDeviceName ?? 'VFIO GPU'} (${r.allocatedVramGb}/${r.hostTotalVramGb} GiB VRAM), strumień UE5 ${m.fps} FPS (${vllmLatencyMs} ms, ${m.bitrateMbps} Mbps)`,
+    `[MOSTEK INFRASTRUKTURY] Stacja orbital_station (węzeł vLLM/SSH+MCP): host=${primary?.label ?? 'orbital_station'}, status=${primary?.health ?? 'ONLINE'}, SSH=${primary?.sshTarget ?? 'shadow@orbital_station'}, MCP=${primary?.mcpEndpoint ?? 'mcp://orbital_station:8000'}, model=${primary?.vllmModel ?? BUILT_IN_CHAT_MODEL}, latencja=${vllmLatencyMs} ms${orbitalAsset ? ` · Jednostka Floty: ${orbitalAsset.name} (${orbitalAsset.callsign}), status=${orbitalAsset.status}, kadłub=${orbitalAsset.hullIntegrity}%, reaktor=${orbitalAsset.reactorOutputPct}%, sektor=${orbitalAsset.orbitBodyId}` : ''} · Węzeł zapasowy: ${fallback?.label ?? 'Lucy_01'} (${fallback?.health ?? 'ONLINE'})`,
+    `[POLITYKA SIECIOWA / SYMULACJA TOPOLOGII]: Double VPN (stan polityki aplikacji)=${vpn.tunnelActive ? 'AKTYWNY' : 'ZABLOKOWANY'} (Hop1=${vpn.hop1?.name ?? 'N/A'} [${vpn.hop1?.endpoint ?? 'N/A'}], Hop2=${vpn.hop2?.name ?? 'N/A'} [${vpn.hop2?.endpoint ?? 'N/A'}], szyfr=${vpn.hop1?.cipher ?? 'ChaCha20-Poly1305'}, KillSwitch=${vpn.killSwitchEngaged ? 'ON' : 'OFF'}; uwaga: w kontenerze bez fizycznych interfejsów tun0/wg0 jest to brama polityki aplikacji) · Air-Gap lokalny=${state.localLockdown?.active ? 'AKTYWNY (0 WAN)' : 'WYŁĄCZONY'} · Tarcza 1:1=${state.sovereignLink?.soleOperatorName ?? 'Mateusz Mitek'} · KERNEL /root=${state.kernelRoot?.unlocked ? 'ODBLOKOWANY (powłoka kontenera AI Studio, nie fizyczny bare-metal)' : 'ZABLOKOWANY'} (${state.kernelRoot?.executedCount ?? 0} wykonań)`,
+    `[LUSTRO PLIKÓW / MANIFESTY]: Programowy mirror plikowy RAID-1 (JSON/SHA-256 na dysku, nie fizyczne urządzenie blokowe /dev/md0)=${raid?.syncPercent ?? 100}% (${raid?.status ?? 'ACTIVE_SYNCED'}, ${raid?.mirroredFilesCount ?? 0} plików, SHA-256=${raid?.systemChecksumSha256?.slice(0, 12) ?? 'n/a'}) · Skarbiec QVAULT-2.0 (prawdziwy zapis AES-256-GCM + ChaCha20-Poly1305 na dysku)=${vault?.encrypted ? `ZASZYFROWANY (${vault.encryptedFilesCount} plików, ${vault.algorithmSuite})` : 'GOTOWY'}`,
+    `[FLOTA SOL · DANE SYSTEMOWE] (${fleetAssets.length} jednostek, układ=${state.fleet?.systemName ?? 'Układ Słoneczny'}, trasa=${state.fleet?.activeMcpRoute ?? 'SSH+MCP'}): ${keyShipsSummary || 'brak'}`,
     `Hiperprzestrzeń: ${state.hyperspace?.transmissions?.length ?? 0} transmisji, Moduł Ziemia EARTH-MOD-01=${state.hyperspace?.earthModule?.deployed ? 'AKTYWNY' : 'GOTOWY'} · Światy / Odnowa Ziemi: ${state.hyperspace?.earthModule?.worldRestoration?.activeCount ?? 0}/${state.hyperspace?.earthModule?.worldRestoration?.initiatives?.length ?? 0}`,
   ];
   if (state.mateusz1System) {
@@ -265,14 +265,22 @@ function buildConversationContents(
       if (m.role !== 'user' && isLegacyCannedFillerMessage(m.content)) return false;
       return true;
     })
-    .slice(-14);
+    .slice(-24);
 
   for (const msg of recent) {
     const role: 'user' | 'model' = msg.role === 'user' ? 'user' : 'model';
-    const text =
+    const baseText =
       role === 'model' && agentId === 'aegis2' && msg.aiIdentity === 'linux_shadow_si_vm'
-        ? `[Shadow / Linux_Shadow_SI_VM]: ${msg.content.slice(0, 1200)}`
-        : msg.content.slice(0, 1500);
+        ? `[Shadow / Linux_Shadow_SI_VM]: ${msg.content.slice(0, 4000)}`
+        : msg.content.slice(0, 6000);
+    const attTextNotes =
+      msg.attachments && msg.attachments.length > 0
+        ? msg.attachments
+            .filter((a) => a.textPreview)
+            .map((a) => `\n[Załącznik: ${a.name} (${a.mimeType})]\n${a.textPreview?.slice(0, 2000)}`)
+            .join('')
+        : '';
+    const text = attTextNotes ? `${baseText}${attTextNotes}` : baseText;
 
     const prev = contents[contents.length - 1];
     if (prev && prev.role === role) {
@@ -287,10 +295,18 @@ function buildConversationContents(
   }
 
   const currentParts: Part[] = [{ text: userText }];
-  for (const att of attachments.slice(0, 4)) {
+  for (const att of attachments.slice(0, 6)) {
     const imgPart = attachmentToInlinePart(att);
     if (imgPart) {
       currentParts.push(imgPart);
+    } else if (att.textPreview && att.textPreview.trim()) {
+      currentParts.push({
+        text: `[Załącznik tekstowy: ${att.name} · ${att.mimeType} · ${att.sizeBytes} B]\n${att.textPreview.slice(0, 12_000)}`,
+      });
+    } else if (att.name) {
+      currentParts.push({
+        text: `[Załącznik binarny/plik: ${att.name} · ${att.mimeType} · ${att.sizeBytes} B]`,
+      });
     }
   }
 

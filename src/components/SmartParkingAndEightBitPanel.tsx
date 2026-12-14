@@ -10,6 +10,7 @@ import {
   Trash2,
   Zap,
 } from 'lucide-react';
+import { shieldFetch } from '../core/clientShieldSession';
 import {
   createInitialSmartParkingState,
 } from '../core/smartParkingAllocator';
@@ -83,7 +84,7 @@ export const SmartParkingAndEightBitPanel: React.FC<SmartParkingAndEightBitPanel
     setLoading(true);
     setNotice(null);
     try {
-      const resp = await fetch('/api/vm/purge-cache-registers', { method: 'POST' });
+      const resp = await shieldFetch('/api/vm/purge-cache-registers', { method: 'POST' });
       const data = await resp.json();
       if (data.ok) {
         setNotice({

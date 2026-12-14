@@ -758,7 +758,7 @@ export function useLiveTransmission(
               const exists = prev.chatMessages.some((m) => m.id === msg.message.id);
               const nextMessages = exists
                 ? prev.chatMessages.map((m) => (m.id === msg.message.id ? msg.message : m))
-                : [...prev.chatMessages, msg.message].slice(-40);
+                : [...prev.chatMessages, msg.message].slice(-80);
               return {
                 ...prev,
                 ...(typeof msg.syncRevision === 'number' ? { syncRevision: msg.syncRevision } : {}),
