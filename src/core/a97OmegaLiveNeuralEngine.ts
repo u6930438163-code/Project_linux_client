@@ -1,4 +1,3 @@
-import { GENERATED_UI_INSTRUCTION } from './generatedUi';
 import { GoogleGenAI, ThinkingLevel, type Content, type Part } from '@google/genai';
 import type { ChatAttachment, NikolaChatMessage, SpontaneousChatState, SubagentAgentId, VmTransmissionState } from '../types/transmission';
 import type { LiveLlmReplyGenerator } from './nikolaChat';
@@ -221,7 +220,6 @@ function buildSystemInstruction(
     '',
     'BIEŻĄCY STAN ŚRODOWISKA I WIEDZY:',
     buildCompactShipContext(state),
-    GENERATED_UI_INSTRUCTION,
   ].join('\n');
 }
 

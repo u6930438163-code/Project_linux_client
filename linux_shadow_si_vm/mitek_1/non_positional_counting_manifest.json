@@ -25,7 +25,7 @@
   "trainingEpoch": 6,
   "masteryPct": 100,
   "aiAutonomousUsageActive": true,
-  "aiAutonomousUsageCount": 3,
+  "aiAutonomousUsageCount": 2,
   "vmCountingOpsCount": 7,
   "vmTelemetryInNp10": {
     "vcpuDecimal": 16,
@@ -45,6 +45,6 @@
   "databasePath": "data/mitek1_non_positional_db.json",
   "cppSourcePath": "linux_shadow_si_vm/mitek_1/non_positional_np10.cpp",
   "databaseDigest": "MITEK1-NP10-D76574B4-C1BB26D0",
-  "lastUpdatedAt": "2026-12-14T20:36:34.917Z",
-  "serverHmacSeal": "A7C6BA0BA5F479AC25B0E8AD82E63E91C6847FD5DF309A00889BC9827F581004DD1170A3CFDEB33C4F44137909C560A99B00C680F95D37E1E7D9DFA25A72F757"
+  "lastUpdatedAt": "2026-12-14T20:30:35.246Z",
+  "serverHmacSeal": "07BFB7C23B017F00050969694FDEDBAAD3CF682270003DE9CFEC8545F5B6906DE6059209CC26A526A3144AD7E847D9DBA643D729F2D8F2BA7C411681FAEB6CC3"
 }

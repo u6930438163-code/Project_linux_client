@@ -1,5 +1,3 @@
-import { parseGeneratedUi } from '../core/generatedUi';
-import { GeneratedUiCatalog, GeneratedUiWidget } from './GeneratedUiLibrary';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
@@ -810,7 +808,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                 </button>
                 <button
                   type="button"
-                  onClick={() => { if (window.confirm(`Ponownie wykonać polecenie administratora?\n${widget.command}`)) void handleSend(`/root ${widget.command}`, true); }}
+                  onClick={() => handleSend(`/root ${widget.command}`, true)}
                   disabled={chatSending || !vpnActive}
                   className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-emerald-500/50 text-[11px] text-emerald-300 hover:border-emerald-400 disabled:opacity-40 cursor-pointer"
                 >
@@ -1771,7 +1769,6 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
         )}
         {filteredChatMessages.slice(-messageDisplayLimit).map((msg: NikolaChatMessage, msgIdx: number, visibleArr) => {
           const isUser = msg.role === 'user';
-          const generatedUi = isUser ? {text:msg.content,widgets:[]} : parseGeneratedUi(msg.content);
           const isRecentTurn = msgIdx >= visibleArr.length - 2;
           const isLucyNotification = msg.role === 'system' && Boolean(msg.notificationMeta);
 
@@ -1995,8 +1992,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                             : 'rounded-2xl rounded-tl-sm border-slate-800/80 bg-[#0c121e] text-slate-200 w-full'
                   }`}
                 >
-                  {isUser ? msg.content : <RichMarkdownRenderer content={generatedUi.text} />}
-                  {!isUser && generatedUi.widgets.map((widget,index)=><GeneratedUiWidget key={msg.id+'-ui-'+index} widget={widget} state={state} onSend={handleSend} onNavigate={onSwitchView} busy={chatSending}/>)}
+                  {isUser ? msg.content : <RichMarkdownRenderer content={msg.content} />}
                 </div>
 
                 {/* Step-0 Spherical Rhythm & Algebra 97 Hairline Collapsible Summary */}
@@ -2317,7 +2313,6 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
               ))}
             </div>
 
-            <GeneratedUiCatalog state={state} onSend={handleSend} onNavigate={onSwitchView} busy={chatSending}/>
             {onSummonChatWidget && (
               <div
                 data-testid="chat-interactive-library-bar"
