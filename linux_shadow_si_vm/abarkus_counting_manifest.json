@@ -12,10 +12,10 @@
   "recordsCount": 58,
   "expansionLevel": 2,
   "deploymentRevision": 1,
-  "evolutionGeneration": 15,
+  "evolutionGeneration": 16,
   "evolutionStage": "GEN_7_SPHERICAL_APEX",
   "evolutionFitnessPct": 99.95,
-  "fieldHorizonS": 5747.9009,
+  "fieldHorizonS": 6598.5902,
   "activeThresholdP": 0.994,
   "dkaLambdaLocked": 1,
   "vmTelemetry": {
@@ -100,12 +100,12 @@
         "rewersMatch": 1
       }
     ],
-    "syncedAt": "2026-12-15T01:38:22.979Z"
+    "syncedAt": "2026-12-15T01:41:22.981Z"
   },
   "databasePath": "data/mitek1_abarkus_database.json",
   "cppSourcePath": "linux_shadow_si_vm/abarkus_ultimate_core.cpp",
-  "databaseDigest": "MITEK1-AB-6F433A5F-F7758BEC",
+  "databaseDigest": "MITEK1-AB-38969F99-E1258F3A",
   "lastDeployedAt": "2026-12-14T23:24:10.313Z",
-  "lastUpdatedAt": "2026-12-15T01:38:22.979Z",
-  "serverHmacSeal": "B23D771C2DF144C4AC5D5860DF2E87BA90CD2718C3F9E9F784B92A0F492553694C2DE94501D8BF074D48614251B85D95C8CA7B7034619E63D029D48FD76305AB"
+  "lastUpdatedAt": "2026-12-15T01:41:22.981Z",
+  "serverHmacSeal": "1D70552FB76FE875A95351514B25413CE212A6A5D45BC92E96862AAAA67A611C6CF3C7E741FA31A65D3D4EA81FD7C516748C8C6EED4AC9E58A6EC6C820C8CF19"
 }
