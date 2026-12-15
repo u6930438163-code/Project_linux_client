@@ -25,3 +25,8 @@ W module **Czat** rozwiń **OpenAI: obraz, rozmowa, wyszukiwanie i głos**. Dost
 4. Najpierw wykonaj jedno krótkie zapytanie tekstowe; później prześlij niesensytywny obraz testowy. Pliki mają limit 5 MiB. Domyślne modele można zmienić zmiennymi `OPENAI_*_MODEL` w `.env.example`. Dostęp do danego modelu zależy od projektu API. Anulowanie oczekiwania nie gwarantuje, że już wysłane żądanie nie zostanie rozliczone.
 
 Wymiana danych jest wykonywana tylko po kliknięciu **Wyślij do OpenAI**. Treści i wyniki nie są zapisywane przez ten moduł w stanie Shadow ani synchronizowane z GitHub; `store: false` jest przekazywane w zapytaniach Responses API. [Zasady przetwarzania danych API](https://developers.openai.com/api/docs/guides/your-data). Panel nie przesyła żadnego uwierzytelnienia operatora do OpenAI.
+
+## Pamięć i dokumenty
+- W trybie **Rozmowa** kolejne pytanie może uwzględnić ostatnie cztery wymiany. Historia jest tylko w pamięci zakładki, a przycisk czyszczenia lub wyłączenie opcji usuwa kontekst.
+- Notatki zapisujesz i usuwasz ręcznie. Zostają w tej przeglądarce, na tym urządzeniu, bez synchronizacji z GitHub, Shadow i ChatGPT. Domyślnie nie są wysyłane. Przełącznik dołącza je wyłącznie do Twoich kolejnych pytań w trybie Rozmowa. Nie zapisuj sekretów ani danych, których inni użytkownicy tego profilu przeglądarki nie powinni widzieć.
+- **Przeczytaj dokument** przyjmuje TXT, Markdown, CSV i JSON: maks. 24 tys. znaków. Model dostaje tylko treść wybranego pliku i Twoje pytanie, bez pamięci oraz bez narzędzi sieciowych. PDF i DOCX nie są obsługiwane w tym trybie.

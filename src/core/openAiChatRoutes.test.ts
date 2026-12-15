@@ -103,3 +103,34 @@ test('HTTP handler fails closed without opt-in or under Air-Gap; credentials are
     else process.env.OPENAI_API_KEY = oldKey;
   }
 });
+
+test('chat replays only the last four validated turns and supplies explicit notes as user context', async () => {
+  const mock: typeof fetch = async (_url, config) => {
+    const payload = JSON.parse(String(config?.body));
+    assert.deepEqual(payload.input.slice(0, -1), [2, 3, 4, 5].flatMap(i => [
+      { role: 'user', content: 'pytanie ' + i },
+      { role: 'assistant', content: 'odpowiedź ' + i },
+    ]));
+    assert.match(payload.input.at(-1).content[1].text, /Projekt: test/);
+    assert.equal(payload.input.at(-1).role, 'user');
+    assert.equal(payload.tools, undefined);
+    return json(answer);
+  };
+  await callOpenAiChat({
+    mode: 'chat', prompt: 'Kontynuuj', notes: ['Projekt: test'],
+    history: Array.from({ length: 6 }, (_, i) => ({ question: 'pytanie ' + i, answer: 'odpowiedź ' + i, role: 'system' })),
+  }, 'test', signal, mock);
+});
+
+test('document mode passes only supplied text with no history, notes or tools', async () => {
+  const mock: typeof fetch = async (_url, config) => {
+    const payload = JSON.parse(String(config?.body));
+    assert.equal(payload.input.length, 1);
+    assert.match(payload.input[0].content[1].text, /Dane testowe/);
+    assert.equal(payload.tools, undefined);
+    return json(answer);
+  };
+  await callOpenAiChat({ mode: 'document', document: 'Dane testowe' }, 'test', signal, mock);
+  await assert.rejects(callOpenAiChat({ mode: 'document', document: 'a'.repeat(24001) }, 'test', signal, mock), { status: 400 });
+  await assert.rejects(callOpenAiChat({ mode: 'web', prompt: 'a', notes: ['prywatne'] }, 'test', signal, mock), { status: 400 });
+});

@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { shieldFetch } from '../core/clientShieldSession';
+import { MAX_DOCUMENT_CHARS, MAX_NOTE_CHARS, MAX_NOTES, MAX_TURNS, OPENAI_MEMORY_KEY, normalizeOpenAiNotes, parseOpenAiNotes, sanitizeOpenAiHistory, type ChatTurn } from '../core/openAiChatMemory';
 
 const labels = {
   chat: 'Rozmowa',
   vision: 'Analiza obrazu',
   web: 'Wyszukaj w sieci',
+  document: 'Przeczytaj dokument',
   image: 'Wygeneruj obraz',
   transcribe: 'Przepisz nagranie',
   speech: 'Przeczytaj na głos',
@@ -36,8 +38,29 @@ export function OpenAiChatTools() {
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [history, setHistory] = useState<ChatTurn[]>([]);
+  const [useHistory, setUseHistory] = useState(true);
+  const [useNotes, setUseNotes] = useState(false);
+  const [noteDraft, setNoteDraft] = useState('');
+  const [noteError, setNoteError] = useState('');
+  const [notes, setNotes] = useState<string[]>(() => {
+    try { return parseOpenAiNotes(window.localStorage.getItem(OPENAI_MEMORY_KEY)); }
+    catch { return []; }
+  });
   const request = useRef<AbortController | null>(null);
-  const fileMode = mode === 'vision' || mode === 'transcribe';
+  const fileMode = mode === 'vision' || mode === 'transcribe' || mode === 'document';
+  const saveNotes = (updated: string[]) => {
+    try {
+      if (updated.length) window.localStorage.setItem(OPENAI_MEMORY_KEY, JSON.stringify(updated));
+      else window.localStorage.removeItem(OPENAI_MEMORY_KEY);
+      setNotes(updated);
+      setNoteError('');
+      return true;
+    } catch {
+      setNoteError('Nie można zmienić pamięci w tej przeglądarce.');
+      return false;
+    }
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -60,15 +83,25 @@ export function OpenAiChatTools() {
     const controller = new AbortController();
     request.current = controller;
     try {
-      const fileData = fileMode && file ? await toDataUrl(file) : undefined;
+      const fileData = fileMode && mode !== 'document' && file ? await toDataUrl(file) : undefined;
+      const document = mode === 'document' && file ? await file.text() : undefined;
+      if (document !== undefined && (document.length > MAX_DOCUMENT_CHARS || !document.trim())) throw new Error('Dokument powinien zawierać do 24 tys. znaków tekstu.');
       const response = await shieldFetch('/api/chat/openai/run', {
         method: 'POST', signal: controller.signal,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode, prompt: mode === 'transcribe' ? undefined : prompt, file: fileData }),
+        body: JSON.stringify({ mode, prompt: mode === 'transcribe' ? undefined : prompt, file: fileData, document,
+          ...(mode === 'chat' && useHistory ? { history } : {}),
+          ...(mode === 'chat' && useNotes ? { notes } : {}),
+        }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Nie udało się wykonać żądania.');
-      if (!controller.signal.aborted) setResult(data);
+      if (!controller.signal.aborted) {
+        setResult(data);
+        if (mode === 'chat' && useHistory && typeof data.text === 'string') {
+          setHistory(previous => sanitizeOpenAiHistory([...previous, { question: prompt, answer: data.text }]));
+        }
+      }
     } catch (e) {
       if (!controller.signal.aborted) setError(e instanceof Error ? e.message : 'Błąd połączenia.');
     } finally { request.current = null; setBusy(false); }
@@ -90,16 +123,37 @@ export function OpenAiChatTools() {
         }}>
           {Object.entries(labels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select></label>
-        {mode !== 'transcribe' && <label className="block">{mode === 'vision' ? 'Pytanie o obraz (opcjonalne)' : 'Treść'}
-          <textarea className="mt-1 block w-full rounded border border-zinc-700 bg-zinc-900 p-2" rows={2} value={prompt} required={mode !== 'vision'} maxLength={mode === 'speech' ? 4000 : 8000} disabled={busy} onChange={event => setPrompt(event.target.value)} />
+        {mode !== 'transcribe' && <label className="block">{mode === 'vision' ? 'Pytanie o obraz (opcjonalne)' : mode === 'document' ? 'Pytanie o dokument (opcjonalne)' : 'Treść'}
+          <textarea className="mt-1 block w-full rounded border border-zinc-700 bg-zinc-900 p-2" rows={2} value={prompt} required={mode !== 'vision' && mode !== 'document'} maxLength={mode === 'speech' ? 4000 : 8000} disabled={busy} onChange={event => setPrompt(event.target.value)} />
         </label>}
-        {fileMode && <label className="block">{mode === 'vision' ? 'Obraz PNG, JPEG lub WebP' : 'Nagranie MP3, WAV, M4A lub WebM'} (do 5 MiB)
-          <input key={mode} className="mt-1 block w-full" type="file" required disabled={busy} accept={mode === 'vision' ? '.png,.jpeg,.jpg,.webp' : '.mp3,.wav,.m4a,.webm'} onChange={event => {
+        {fileMode && <label className="block">{mode === 'vision' ? 'Obraz PNG, JPEG lub WebP (do 5 MiB)' : mode === 'document' ? 'Dokument tekstowy TXT, MD, CSV lub JSON (do 24 tys. znaków)' : 'Nagranie MP3, WAV, M4A lub WebM (do 5 MiB)'}
+          <input key={mode} className="mt-1 block w-full" type="file" required disabled={busy} accept={mode === 'vision' ? '.png,.jpeg,.jpg,.webp' : mode === 'document' ? '.txt,.md,.csv,.json' : '.mp3,.wav,.m4a,.webm'} onChange={event => {
             const picked = event.target.files?.[0] ?? null;
-            if (picked && picked.size > 5 * 1024 * 1024) { event.target.value = ''; setFile(null); setError('Plik przekracza 5 MiB.'); }
+            if (picked && mode === 'document' && (!/\.(txt|md|csv|json)$/i.test(picked.name) || picked.size > MAX_DOCUMENT_CHARS * 4)) {
+              event.target.value = ''; setFile(null); setError('Wybierz krótki plik TXT, MD, CSV lub JSON.');
+            } else if (picked && picked.size > 5 * 1024 * 1024) { event.target.value = ''; setFile(null); setError('Plik przekracza 5 MiB.'); }
             else { setFile(picked); setError(''); }
           }} />
         </label>}
+        {mode === 'chat' && <details className="space-y-2 rounded border border-zinc-700 p-2">
+          <summary className="cursor-pointer">Pamięć rozmowy i notatki</summary>
+          <label className="block"><input type="checkbox" checked={useHistory} disabled={busy} onChange={event => {
+            setUseHistory(event.target.checked);
+            if (!event.target.checked) { setHistory([]); }
+          }} /> Używaj ostatnich odpowiedzi w tej rozmowie ({history.length}/{MAX_TURNS})</label>
+          {history.length > 0 && <button className="underline" type="button" disabled={busy} onClick={() => { setHistory([]); setResult(null); }}>Wyczyść kontekst rozmowy</button>}
+          <label className="block"><input type="checkbox" checked={useNotes} disabled={busy || !notes.length} onChange={event => setUseNotes(event.target.checked)} /> Dołącz wyświetlone notatki do pytań wysyłanych do OpenAI</label>
+          <p className="text-xs text-zinc-400">Historia znika po odświeżeniu. Notatki zostają tylko w tej przeglądarce; nie wpisuj haseł ani kluczy.</p>
+          {notes.length > 0 && <ul className="list-disc space-y-1 pl-5">{notes.map(note => <li className="break-words" key={note}>{note} <button type="button" disabled={busy} className="underline" onClick={() => {
+            const remaining = notes.filter(item => item !== note);
+            if (saveNotes(remaining) && !remaining.length) setUseNotes(false);
+          }}>Usuń</button></li>)}</ul>}
+          <label className="block">Nowa notatka <input className="ml-1 rounded bg-zinc-900 p-2" value={noteDraft} maxLength={MAX_NOTE_CHARS} disabled={busy || notes.length >= MAX_NOTES} onChange={event => setNoteDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); }} /></label>
+          <button type="button" className="underline" disabled={busy || !noteDraft.trim() || notes.length >= MAX_NOTES} onClick={() => {
+            if (saveNotes(normalizeOpenAiNotes([...notes, noteDraft]))) setNoteDraft('');
+          }}>Zapisz w przeglądarce</button>
+          {noteError && <p role="alert" className="text-rose-300">{noteError}</p>}
+        </details>}
         {mode === 'speech' && <p className="text-xs text-zinc-400">Nagranie będzie miało głos syntetyczny.</p>}
         <button type="submit" className="rounded border border-cyan-600 px-3 py-2 disabled:opacity-40" disabled={busy || (fileMode && !file)}>{busy ? 'Przetwarzanie…' : 'Wyślij do OpenAI'}</button>
         {busy && <button className="ml-2 px-2 py-2 underline" type="button" onClick={() => request.current?.abort()}>Anuluj oczekiwanie</button>}
