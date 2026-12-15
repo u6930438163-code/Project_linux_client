@@ -1,3 +1,4 @@
+import { CodexCliPanel } from './components/CodexCliPanel';
 import React, { Suspense, lazy, startTransition, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Bell,
@@ -1722,6 +1723,8 @@ function AuthenticatedApp() {
                   </div>
 
                   {connectionSubTab === 'config' ? (
+                    <>
+                    <CodexCliPanel />
                     <EndpointConfigPanel
                       state={state}
                       clientId={clientId}
@@ -1740,6 +1743,7 @@ function AuthenticatedApp() {
                       onSyncRaidMirror={syncRaidMirror}
                       onVerifyRaidMirror={verifyRaidMirror}
                     />
+                    </>
                   ) : (
                     <SnapshotsLogPanel
                       state={state}
