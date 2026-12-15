@@ -9,13 +9,13 @@
   "vmAbarkusCountingActive": true,
   "kernelAbarkusRing0Active": true,
   "attachmentsCatalogCount": 64,
-  "recordsCount": 61,
+  "recordsCount": 62,
   "expansionLevel": 2,
   "deploymentRevision": 1,
-  "evolutionGeneration": 9,
+  "evolutionGeneration": 10,
   "evolutionStage": "GEN_7_SPHERICAL_APEX",
-  "evolutionFitnessPct": 99.92,
-  "fieldHorizonS": 1979.7825,
+  "evolutionFitnessPct": 99.95,
+  "fieldHorizonS": 2276.7499,
   "activeThresholdP": 0.994,
   "dkaLambdaLocked": 1,
   "vmTelemetry": {
@@ -23,8 +23,8 @@
     "thresholdP": 0.994,
     "dkaLambda": 0.994088,
     "holographicIdentityVerified": true,
-    "eightDimPressurePct": 37.5,
-    "eightDimVacuumPct": 62.5,
+    "eightDimPressurePct": 25.5,
+    "eightDimVacuumPct": 74.5,
     "horizonC": 208,
     "pairs": [
       {
@@ -90,22 +90,22 @@
       {
         "metricId": "cpu_headroom",
         "label": "Rezerwa obliczeniowa CPU (%)",
-        "signalX": 75,
-        "complementY": 25,
+        "signalX": 99,
+        "complementY": 1,
         "fieldS": 100,
-        "ratio": 0.75,
+        "ratio": 0.99,
         "thresholdP": 0.994,
-        "abarkusNotation": "𝔸_b⟨75, 25 | 100⟩ ⇒ 0.75",
+        "abarkusNotation": "𝔸_b⟨99, 1 | 100⟩ ⇒ 0.99",
         "snappedToOne": false,
         "rewersMatch": 1
       }
     ],
-    "syncedAt": "2026-12-15T09:08:31.647Z"
+    "syncedAt": "2026-12-15T09:09:32.687Z"
   },
   "databasePath": "data/mitek1_abarkus_database.json",
   "cppSourcePath": "linux_shadow_si_vm/abarkus_ultimate_core.cpp",
-  "databaseDigest": "MITEK1-AB-174AF8E8-2C10BB1C",
+  "databaseDigest": "MITEK1-AB-F1C33682-4B383095",
   "lastDeployedAt": "2026-12-15T08:52:59.245Z",
-  "lastUpdatedAt": "2026-12-15T09:07:17.972Z",
-  "serverHmacSeal": "E9CFC65D927B319BF5B88C61BCA3AF80CA0A9A8165D4406AF1BEB2E884737175557FC17E99966BAE4AF695B0923DAD8786C2017BB62679FA3C3ED6F43C99331E"
+  "lastUpdatedAt": "2026-12-15T09:09:32.687Z",
+  "serverHmacSeal": "AAB04693A5F40A521C2D162692237CC403313598865707F86DF8D37CF74BCF82AE98E1B9B6230E49BBC385D3F10E1C6F7C4F5C517F9BB00E69CE9E3D05A45D6A"
 }
