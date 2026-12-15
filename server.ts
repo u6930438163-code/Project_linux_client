@@ -1,3 +1,4 @@
+import { mountCodexCliRoutes } from './src/core/codexCliRoutes.ts';
 import crypto from 'node:crypto';
 import dns from 'node:dns/promises';
 import fs from 'node:fs';
@@ -4692,6 +4693,8 @@ async function startServer(): Promise<void> {
     }
     next();
   });
+
+  mountCodexCliRoutes(app, () => Boolean(vmState.localLockdown?.active));
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
