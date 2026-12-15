@@ -55,7 +55,7 @@ const METHODOLOGY_LABELS: Record<Mateusz1SystemState['evolution']['activeMethodo
 
 const SOURCE_CHANNEL_LABELS: Record<Mateusz1IncomingEvolutionEvent['sourceChannel'], string> = {
   OPERATOR_INPUT: 'Dane operatora',
-  CHAT_STREAM: 'Strumień czatu',
+  CONSOLE_STREAM: 'Strumień konsoli',
   SUBAGENT_COMMAND: 'Polecenie subagenta',
   TELEMETRY_FEED: 'Telemetria systemu',
   DATABASE_SYNTHESIS: 'Synteza bazy',
@@ -150,7 +150,7 @@ export const Mateusz1WorkbenchPanel: React.FC<Mateusz1WorkbenchPanelProps> = ({
   // Evolution tab state
   const [evoInputText, setEvoInputText] = useState('');
   const [evoChannel, setEvoChannel] = useState<
-    'OPERATOR_INPUT' | 'TELEMETRY_FEED' | 'CHAT_STREAM' | 'SUBAGENT_COMMAND'
+    'OPERATOR_INPUT' | 'TELEMETRY_FEED' | 'CONSOLE_STREAM' | 'SUBAGENT_COMMAND'
   >('OPERATOR_INPUT');
   const [evoNoiseHint, setEvoNoiseHint] = useState(8);
   const [evoPromote, setEvoPromote] = useState(true);
@@ -1202,7 +1202,7 @@ export const Mateusz1WorkbenchPanel: React.FC<Mateusz1WorkbenchPanelProps> = ({
                         e.target.value as
                           | 'OPERATOR_INPUT'
                           | 'TELEMETRY_FEED'
-                          | 'CHAT_STREAM'
+                          | 'CONSOLE_STREAM'
                           | 'SUBAGENT_COMMAND'
                       )
                     }
@@ -1210,7 +1210,7 @@ export const Mateusz1WorkbenchPanel: React.FC<Mateusz1WorkbenchPanelProps> = ({
                   >
                     <option value="OPERATOR_INPUT">Dane operatora (bezpośrednie)</option>
                     <option value="TELEMETRY_FEED">Telemetria Linux_Shadow_SI_VM</option>
-                    <option value="CHAT_STREAM">Strumień rozmowy AI</option>
+                    <option value="CONSOLE_STREAM">Strumień konsoli Linux_Shadow_SI_VM</option>
                     <option value="SUBAGENT_COMMAND">Polecenie subagenta AI Studio</option>
                   </select>
                 </div>
@@ -1318,7 +1318,7 @@ export const Mateusz1WorkbenchPanel: React.FC<Mateusz1WorkbenchPanelProps> = ({
                         : 'border-slate-800 bg-[#080c14] text-slate-400'
                     }`}
                   >
-                    <div className="font-medium">Strumień czatu i VM</div>
+                    <div className="font-medium">Strumień konsoli i VM</div>
                     <div className="font-mono text-[11px] mt-0.5">
                       {system.evolution.autoEvolveFromIncomingStreams ? 'AKTYWNA' : 'WYŁĄCZONA'}
                     </div>

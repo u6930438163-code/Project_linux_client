@@ -8,7 +8,6 @@ import {
   Database,
   GitBranch,
   Layers,
-  MessageSquare,
   Plus,
   RefreshCw,
   Search,
@@ -21,7 +20,7 @@ import {
   MITEK1_ABARKUS_PILLARS,
   createInitialMitek1AbarkusState,
 } from '../core/mitek1AbarkusSystem';
-import { MathFormulaView } from './ChatInteractiveLibrary';
+import { MathFormulaView } from './MathFormulaView';
 import { normalizePlainFormulaToLatex } from '../core/mathFormulaRenderer';
 import { shieldFetch } from '../core/clientShieldSession';
 import type {
@@ -43,7 +42,6 @@ export interface Mitek1AbarkusPanelProps {
     summary?: string;
     error?: string;
   }>;
-  onOpenChat: () => void;
   onOpenConsole: () => void;
 }
 
@@ -112,7 +110,6 @@ export const Mitek1AbarkusPanel: React.FC<Mitek1AbarkusPanelProps> = ({
   mitek1Abarkus,
   busy,
   onAction,
-  onOpenChat,
   onOpenConsole,
 }) => {
   const data = useMemo(
@@ -337,14 +334,6 @@ export const Mitek1AbarkusPanel: React.FC<Mitek1AbarkusPanelProps> = ({
             >
               <Zap className="w-3.5 h-3.5 text-cyan-300" />
               Wdróż na AI + VM
-            </button>
-            <button
-              type="button"
-              onClick={onOpenChat}
-              className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-slate-800 bg-slate-950 hover:bg-slate-900 text-xs text-slate-300 cursor-pointer transition-colors"
-            >
-              <MessageSquare className="w-3.5 h-3.5" />
-              Czat
             </button>
             <button
               type="button"

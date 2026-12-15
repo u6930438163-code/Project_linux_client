@@ -67,14 +67,13 @@ export const WorldRestorationPanel: React.FC<WorldRestorationPanelProps> = ({
   const [title, setTitle] = useState('');
   const [domain, setDomain] = useState<WorldRestorationDomain>('open-med-edu');
   const [summary, setSummary] = useState('');
-  const [postToChat, setPostToChat] = useState(true);
   const [formError, setFormError] = useState<string | null>(null);
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
 
   const handleActivateAll = async () => {
     setFormError(null);
     setFormSuccess(null);
-    const res = await onDispatch({ action: 'activate_all', postToChat });
+    const res = await onDispatch({ action: 'activate_all' });
     if (!res.ok && res.error) {
       setFormError(res.error);
     } else {
@@ -147,15 +146,6 @@ export const WorldRestorationPanel: React.FC<WorldRestorationPanelProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <label className="inline-flex items-center gap-1.5 text-xs font-mono text-slate-300 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={postToChat}
-              onChange={(e) => setPostToChat(e.target.checked)}
-              className="accent-emerald-400"
-            />
-            Raport do Czatu AEGIS-2
-          </label>
           <button
             type="button"
             data-testid="world-restoration-activate-all-btn"

@@ -11,7 +11,6 @@ interface SnapshotsLogPanelProps {
 const CATEGORIES: Array<{ id: 'all' | LogCategory; label: string }> = [
   { id: 'all', label: 'Wszystkie' },
   { id: 'fleet', label: 'Flota UE5' },
-  { id: 'chat', label: 'Czat VM & AEGIS-2' },
   { id: 'security', label: 'Double VPN' },
   { id: 'resources', label: 'Zasoby VM' },
   { id: 'vllm', label: 'vLLM SSH+MCP' },

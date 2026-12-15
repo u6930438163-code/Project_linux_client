@@ -12,7 +12,6 @@ import {
   LifeBuoy,
   Link2,
   Lock,
-  MessageSquare,
   Plus,
   Radio,
   RefreshCw,
@@ -21,7 +20,6 @@ import {
   ShieldAlert,
   ShieldCheck,
   Siren,
-  Sparkles,
   Terminal,
 } from 'lucide-react';
 import { createInitialRaidMirrorState } from '../core/githubRaidMirror';
@@ -80,7 +78,6 @@ interface HyperspaceChannelPanelProps {
     mode?: VmNexusAttachMode;
   }) => Promise<{ ok: boolean; error?: string }>;
   onSyncGithub?: () => Promise<{ ok: boolean; status?: string; message?: string; error?: string }>;
-  onAskNikola: (prompt: string) => void;
   onOpenFleetMap: () => void;
   onDisableAirGap: () => Promise<void>;
   worldRestorationBusy?: boolean;
@@ -99,7 +96,6 @@ interface HyperspaceChannelPanelProps {
     input: AddLocalKnowledgeInput
   ) => Promise<{ ok: boolean; deduplicated?: boolean; error?: string }>;
   onDeleteKnowledgeItem?: (id: string) => Promise<{ ok: boolean; error?: string }>;
-  onOpenChat?: () => void;
 }
 
 const PRIORITY_META: Record<
@@ -166,7 +162,6 @@ export const HyperspaceChannelPanel: React.FC<HyperspaceChannelPanelProps> = ({
   onVerifyRaidMirror,
   onUpdateRaidVmNode,
   onSyncGithub,
-  onAskNikola,
   onOpenFleetMap,
   onDisableAirGap,
   worldRestorationBusy = false,
@@ -178,7 +173,6 @@ export const HyperspaceChannelPanel: React.FC<HyperspaceChannelPanelProps> = ({
   onEmergencyAiAction,
   onImportKnowledgeItem,
   onDeleteKnowledgeItem,
-  onOpenChat,
 }) => {
   const channel = state.hyperspace;
   const hyperspaceNotifs = state.lucyNotifications;
@@ -907,8 +901,6 @@ export const HyperspaceChannelPanel: React.FC<HyperspaceChannelPanelProps> = ({
           onEmergencyAiAction={onEmergencyAiAction}
           onImportKnowledgeItem={onImportKnowledgeItem}
           onDeleteKnowledgeItem={onDeleteKnowledgeItem}
-          onAskVmChat={(prompt) => onAskNikola(prompt)}
-          onOpenChat={onOpenChat ?? (() => {})}
         />
       )}
 
@@ -934,19 +926,6 @@ export const HyperspaceChannelPanel: React.FC<HyperspaceChannelPanelProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {onUpdateLucyNotificationsConfig && (
-              <label className="inline-flex items-center gap-1.5 text-[11px] font-mono text-slate-300 mr-1 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={Boolean(hyperspaceNotifs?.autoPostToChat)}
-                  onChange={(e) =>
-                    void onUpdateLucyNotificationsConfig({ autoPostToChat: e.target.checked })
-                  }
-                  className="accent-cyan-500 w-3.5 h-3.5"
-                />
-                Auto-wpis w Czacie
-              </label>
-            )}
             {onPollLucyNotifications && (
               <button
                 type="button"
@@ -1014,17 +993,6 @@ export const HyperspaceChannelPanel: React.FC<HyperspaceChannelPanelProps> = ({
                         Potwierdź
                       </button>
                     )}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onAskNikola(
-                          `AEGIS-2, sprawdź to powiadomienie hiperprzestrzenne (${item.subsystemLabel}): "${item.title}".`
-                        )
-                      }
-                      className="text-cyan-300 hover:text-cyan-200 cursor-pointer"
-                    >
-                      Zapytaj AEGIS-2
-                    </button>
                   </div>
                 </div>
               </div>
@@ -1142,20 +1110,6 @@ export const HyperspaceChannelPanel: React.FC<HyperspaceChannelPanelProps> = ({
                       <span className="text-slate-300">{selectedTx.mcpTool}</span>
                     </p>
                   </div>
-
-                  <button
-                    type="button"
-                    data-testid="hyperspace-ask-nikola-btn"
-                    onClick={() =>
-                      onAskNikola(
-                        `AEGIS-2, przeanalizuj transmisję hiperprzestrzenną ${selectedTx.callsign} (${selectedTx.senderName}, sektor ${selectedTx.originSector}), nasz aktualny dialog i status misji ratunkowej.`
-                      )
-                    }
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono border border-cyan-500/50 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20 transition-colors cursor-pointer shrink-0"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    Zapytaj AEGIS-2
-                  </button>
                 </div>
 
                 {/* Rescue Mission Dispatch Toolbar */}

@@ -5,7 +5,6 @@ import {
   Cpu,
   FolderLock,
   Lock,
-  MessageSquare,
   Monitor,
   Network,
   Radio,
@@ -21,7 +20,7 @@ export interface CommandPaletteAction {
   description: string;
   group: 'Nawigacja' | 'Akcje systemu';
   shortcut?: string;
-  icon: 'chat' | 'subagent' | 'masha' | 'hyperspace' | 'fleet' | 'live' | 'console' | 'connection' | 'sync' | 'airgap' | 'vault';
+  icon: 'subagent' | 'masha' | 'hyperspace' | 'fleet' | 'live' | 'console' | 'connection' | 'sync' | 'airgap' | 'vault';
   onSelect: () => void;
 }
 
@@ -32,7 +31,6 @@ interface CommandPaletteModalProps {
 }
 
 const ICONS: Record<CommandPaletteAction['icon'], React.ComponentType<{ className?: string }>> = {
-  chat: MessageSquare,
   subagent: Bot,
   masha: Cpu,
   hyperspace: Radio,
@@ -120,7 +118,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Przejdź do widoku lub uruchom akcję (np. Czat, Konsola, Synchronizuj, Baza)..."
+            placeholder="Przejdź do widoku lub uruchom akcję (np. Konsola, Synchronizuj, Baza)..."
             className="flex-1 bg-transparent text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none"
           />
           <button

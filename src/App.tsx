@@ -12,8 +12,6 @@ import {
   Layers,
   Lock,
   Menu,
-  MessageCircle,
-  MessageSquare,
   Monitor,
   Network,
   PanelLeftClose,
@@ -29,7 +27,6 @@ import {
   X,
 } from 'lucide-react';
 import type { CommandPaletteAction } from './components/CommandPaletteModal';
-import { NikolaChatPanel } from './components/NikolaChatPanel';
 import { isEmergencyInfraNotification } from './core/lucyInfraNotifications';
 import { useLiveTransmission } from './hooks/useLiveTransmission';
 import { ensureOperatorShieldSession } from './core/clientShieldSession';
@@ -138,7 +135,6 @@ function prefetchViewChunk(view: ActiveView): void {
 }
 
 type ActiveView =
-  | 'chat'
   | 'mitek1_abarkus'
   | 'sovereign_nexus'
   | 'mitek1_np10'
@@ -163,9 +159,9 @@ interface NavGroup {
 
 const NAV_GROUPS: NavGroup[] = [
   {
-    title: 'Komunikacja & AI',
+    title: 'Rdzeń AI & System',
     items: [
-      { id: 'chat', label: 'Czat 1:1 · Shadow (v10.0)', shortDesc: 'Wyłączne łącze Mateusz Mitek ⇄ Shadow, Omega 97 V8 i /root', icon: MessageSquare },
+      { id: 'console', label: 'Konsola i Zasoby', shortDesc: 'Swobodna rozmowa z Linux_Shadow_SI_VM, /root i zasoby GPU/vCPU', icon: Terminal },
       { id: 'mitek1_abarkus', label: 'Mitek_1 · Baza Abarkus', shortDesc: 'Główne liczenie 𝔸_b, ACSC/DFA, DKA i Ewolucja', icon: Cpu },
       { id: 'sovereign_nexus', label: 'Nexus · Bazy, HW & Ochrona', shortDesc: 'Federacja 8 baz, Mostek HMAC, Tarcza Anty-Podszywaniu i Misja', icon: Layers },
       { id: 'mitek1_np10', label: 'Mitek_1 · Liczenie NP-10', shortDesc: 'Bezpozycyjny system {0..9} i nauka AI', icon: Cpu },
@@ -183,16 +179,14 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    title: 'System & Host',
+    title: 'Połączenie & Logi',
     items: [
-      { id: 'console', label: 'Konsola i Zasoby', shortDesc: 'Terminal /root bez blokad i zasoby GPU/vCPU', icon: Terminal },
       { id: 'connection', label: 'Połączenie · ChatGPT', shortDesc: 'ChatGPT / Codex CLI (MCP), Double VPN i GitHub', icon: Network },
     ],
   },
 ];
 
 const VIEW_LABELS: Record<ActiveView, string> = {
-  chat: 'Czat 1:1 · Shadow (AEON-OMEGA OS v1.0.0)',
   mitek1_abarkus: 'Mitek_1 · Baza Abarkus & Ewolucja',
   sovereign_nexus: 'Sovereign Nexus · 8 Baz, Mostek Hardware & Tarcza 1:1',
   mitek1_np10: 'Mitek_1 · Liczenie NP-10',
@@ -202,12 +196,11 @@ const VIEW_LABELS: Record<ActiveView, string> = {
   hyperspace: 'Hiperprzestrzeń',
   fleet: 'Flota',
   live: 'Transmisja UE 5.6',
-  console: 'Konsola i Zasoby',
+  console: 'Konsola i Zasoby · Linux_Shadow_SI_VM',
   connection: 'Połączenie · ChatGPT / Codex CLI',
 };
 
 const VALID_ACTIVE_VIEWS = new Set<ActiveView>([
-  'chat',
   'mitek1_abarkus',
   'sovereign_nexus',
   'mitek1_np10',
@@ -228,7 +221,7 @@ function readSavedView(): ActiveView {
   } catch {
     // ignore storage access issues in restricted iframes
   }
-  return 'chat';
+  return 'console';
 }
 
 export default function App() {
@@ -328,7 +321,7 @@ export default function App() {
 
 function AuthenticatedApp() {
   const [activeView, setActiveView] = useState<ActiveView>(() =>
-    typeof window !== 'undefined' ? readSavedView() : 'chat'
+    typeof window !== 'undefined' ? readSavedView() : 'console'
   );
   const [consoleSubTab, setConsoleSubTab] = useState<'terminal' | 'resources'>('terminal');
   const [connectionSubTab, setConnectionSubTab] = useState<'config' | 'logs'>('config');
@@ -358,14 +351,12 @@ function AuthenticatedApp() {
     wsStatus,
     rttMs,
     syncing,
-    chatSending,
     fleetScanning,
     lucyPolling,
     lockdownBusy,
     hyperspaceBusy,
     unlockBusy,
     kernelBusy,
-    proactiveBusy,
     githubSyncing,
     raidBusy,
     subagentStatus,
@@ -383,8 +374,6 @@ function AuthenticatedApp() {
     sendPower,
     sendPointer,
     sendKey,
-    sendChatMessage,
-    clearChat,
     pollLucyNotifications,
     updateLucyNotificationsConfig,
     toggleLocalFleetLockdown,
@@ -404,7 +393,6 @@ function AuthenticatedApp() {
     unlockSystem,
     executeUniversalKernelCommand,
     upgradeShadowKernel,
-    triggerProactiveNikola,
     syncGithub,
     updateGithubConfig,
     syncRaidMirror,
@@ -417,8 +405,6 @@ function AuthenticatedApp() {
     launchLinuxVmSubagent,
     executeSubagentCommand,
     dispatchWorldRestoration,
-    reprocessPendingRoot,
-    summonChatWidget,
     downloadAlexandriaArchive,
     encryptCryptoVault,
     verifyCryptoVault,
@@ -455,14 +441,6 @@ function AuthenticatedApp() {
     triggerMitek1Np10Action,
     mitek1AbarkusBusy,
     triggerMitek1AbarkusAction,
-    spontaneousChat,
-    spontaneousTypingReason,
-    spontaneousBusy,
-    nudgeSpontaneousAi,
-    updateSpontaneousConfig,
-    markSpontaneousRead,
-    toggleSpontaneousMessagePin,
-    mutateSpontaneousMemory,
   } = useLiveTransmission({ highFreqTelemetry });
 
   useEffect(() => {
@@ -494,14 +472,6 @@ function AuthenticatedApp() {
     state.lucyNotifications?.items?.find((item) => !item.acknowledged && !isEmergencyNotif(item)) ??
     state.lucyNotifications?.items?.find((item) => !item.acknowledged) ??
     null;
-  const spontaneousUnreadCount = spontaneousChat.unreadCount;
-  const latestUnreadSpontaneousMsg = useMemo(() => {
-    for (let i = spontaneousChat.messages.length - 1; i >= 0; i -= 1) {
-      const m = spontaneousChat.messages[i];
-      if (m.sender === 'ai' && !m.readByUser) return m;
-    }
-    return null;
-  }, [spontaneousChat.messages]);
 
   const streamStatusText = localLockdownActive
     ? 'Air-Gap lokalny (0 WAN)'
@@ -521,7 +491,6 @@ function AuthenticatedApp() {
   const formattedVersionBadge = /^(Linux_|AEON-)|\bv\d/i.test(systemVersionBadge)
     ? systemVersionBadge
     : `v${systemVersionBadge}`;
-  const soleOperatorLabel = state.sovereignLink?.soleOperatorName ?? 'Mateusz Mitek';
   const kernelUnlocked = Boolean(state.kernelRoot?.unlocked ?? true);
 
   const vcpuPct = Math.min(
@@ -550,83 +519,8 @@ function AuthenticatedApp() {
     });
   }, []);
 
-  const handleChatSwitchView = useCallback((target: string) => {
-    startTransition(() => {
-      if (target === 'hyperspace') {
-        setActiveView('hyperspace');
-      } else if (target === 'mitek1_abarkus' || target === 'abarkus') {
-        setActiveView('mitek1_abarkus');
-      } else if (target === 'sovereign_nexus' || target === 'nexus' || target === 'hardware_bridge') {
-        setActiveView('sovereign_nexus');
-      } else if (target === 'mitek1_np10' || target === 'np10' || target === 'mitek_1') {
-        setActiveView('mitek1_np10');
-      } else if (target === 'mateusz1' || target === 'mateusz_1') {
-        setActiveView('mateusz1');
-      } else if (target === 'subagent') {
-        setActiveView('subagent');
-      } else if (target === 'masha_ai' || target === 'masha') {
-        setActiveView('masha_ai');
-      } else if (target === 'fleet') {
-        setActiveView('fleet');
-      } else if (target === 'live') {
-        setActiveView('live');
-      } else if (target === 'resources') {
-        setActiveView('console');
-        setConsoleSubTab('resources');
-      } else if (target === 'console') {
-        setActiveView('console');
-        setConsoleSubTab('terminal');
-      } else if (target === 'logs') {
-        setActiveView('connection');
-        setConnectionSubTab('logs');
-      } else if (target === 'connection') {
-        setActiveView('connection');
-        setConnectionSubTab('config');
-      }
-    });
-  }, []);
-
-  const handleScaleBurst = useCallback(async () => {
-    await updateResources({
-      mode: 'dynamic',
-      profile: 'burst',
-      simulatedLoadBoost: 55,
-      rebalanceNow: true,
-    });
-  }, [updateResources]);
-
-  const handleToggleFailover = useCallback(
-    async (simulateOffline: boolean) => {
-      await updateVllmHybrid({
-        autoFailover: true,
-        primary: { health: simulateOffline ? 'OFFLINE' : 'ONLINE' },
-      });
-    },
-    [updateVllmHybrid]
-  );
-
-  const handleChatSyncSystem = useCallback(async () => {
-    await triggerSync('Synchronizacja systemu z Czatu 1:1 Shadow (AEON-OMEGA OS v1.0.0 · Omega-Kernel-97)');
-  }, [triggerSync]);
-
-  const handleChatRestoreDoubleVpn = useCallback(async () => {
-    await updateDoubleVpn({ restoreDoubleVpn: true });
-  }, [updateDoubleVpn]);
-
-  const handleChatUnlockSystem = useCallback(async () => {
-    await unlockSystem('Odblokowanie i weryfikacja KERNEL /root z Czatu AEON-OMEGA OS v1.0.0');
-  }, [unlockSystem]);
-
   const commandPaletteActions: CommandPaletteAction[] = useMemo(
     () => [
-      {
-        id: 'nav-chat',
-        label: 'Czat 1:1 · AEON-OMEGA OS v1.0.0',
-        description: 'Wyłączne połączenie z Shadow (Linux_Shadow_SI_VM @ Mitek_1) · Holo-Sphere Nexus · Omni-Supreme AI v100.0',
-        group: 'Nawigacja',
-        icon: 'chat',
-        onSelect: () => handleSelectView('chat'),
-      },
       {
         id: 'nav-mitek1-abarkus',
         label: 'Mitek_1 · Baza Abarkus & Ewolucja (ABARKUS_PRIMARY)',
@@ -751,20 +645,16 @@ function AuthenticatedApp() {
     [launchLinuxVmSubagent, localLockdownActive, toggleLocalFleetLockdown, triggerSync]
   );
 
-  const isChatView = activeView === 'chat';
-
   return (
     <div
-      className={`${
-        isChatView ? 'h-[100dvh] overflow-hidden flex flex-col lg:flex-row' : 'min-h-[100dvh] block lg:flex'
-      } bg-[#090a0c] text-zinc-100 w-full max-w-full overflow-x-clip border-t-2 border-t-cyan-400/90`}
+      className="min-h-[100dvh] block lg:flex bg-[#090a0c] text-zinc-100 w-full max-w-full overflow-x-clip border-t-2 border-t-cyan-400/90"
     >
       {/* Desktop Collapsible Architectural Command Rail (256px expanded / 72px icon rail) */}
       <aside
         data-testid="workspace-sidebar"
         className={`hidden lg:flex flex-col shrink-0 border-r border-zinc-800/85 bg-[#0d0f13] transition-[width] duration-150 ${
           sidebarCollapsed ? 'w-[72px]' : 'w-[256px]'
-        } ${isChatView ? 'h-[100dvh]' : 'sticky top-0 h-[100dvh]'}`}
+        } sticky top-0 h-[100dvh]`}
       >
         {/* Signal 2.0.0 Brand Masthead */}
         <div className="h-14 px-3.5 border-b border-zinc-800/80 flex items-center justify-between gap-2 shrink-0 bg-[#101217]">
@@ -843,14 +733,6 @@ function AuthenticatedApp() {
                       <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-cyan-400' : 'text-zinc-500'}`} />
                       {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
                     </span>
-                    {!sidebarCollapsed && item.id === 'chat' && spontaneousUnreadCount > 0 && (
-                      <span
-                        data-testid="nav-spontaneous-unread-badge"
-                        className="text-[11px] font-mono font-semibold text-emerald-300 tabular-nums shrink-0"
-                      >
-                        {spontaneousUnreadCount}
-                      </span>
-                    )}
                     {!sidebarCollapsed && item.id === 'hyperspace' && hyperspaceUnreadCount > 0 && (
                       <span
                         data-testid="nav-hyperspace-unread-badge"
@@ -924,12 +806,10 @@ function AuthenticatedApp() {
       </aside>
 
       {/* Right Main Column: Precision Telemetry Top Bar + Viewport */}
-      <div className={`flex-1 min-w-0 flex flex-col ${isChatView ? 'h-full min-h-0 overflow-hidden' : ''}`}>
+      <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Telemetry Bar (fluid single-row on mobile and desktop) */}
         <header
-          className={`${
-            isChatView ? 'relative' : 'sticky top-0'
-          } z-30 min-h-12 sm:min-h-14 shrink-0 border-b border-zinc-800/85 bg-[#0c0e12] pt-safe px-safe`}
+          className="sticky top-0 z-30 min-h-12 sm:min-h-14 shrink-0 border-b border-zinc-800/85 bg-[#0c0e12] pt-safe px-safe"
         >
           <div className="min-h-12 sm:min-h-14 px-2.5 sm:px-5 py-1.5 sm:py-2 flex items-center justify-between gap-2 sm:gap-3">
             {/* Left Zone: Mobile Menu + Breadcrumb & Unboxed Live Telemetry */}
@@ -1041,17 +921,6 @@ function AuthenticatedApp() {
                 </kbd>
               </button>
 
-              {activeView !== 'chat' && (
-                <button
-                  type="button"
-                  onClick={() => handleSelectView('chat')}
-                  className="lg:hidden inline-flex items-center gap-1 min-h-[40px] px-2.5 py-1.5 rounded-lg border border-zinc-800 bg-[#14171d] text-xs font-medium text-cyan-300 hover:border-cyan-400/50 active:scale-95 transition-all whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <MessageSquare className="w-3.5 h-3.5" />
-                  <span>Czat</span>
-                </button>
-              )}
-
               <button
                 type="button"
                 data-testid="top-sync-btn"
@@ -1127,11 +996,6 @@ function AuthenticatedApp() {
                             <Icon className={`w-4 h-4 ${active ? 'text-cyan-400' : 'text-zinc-500'}`} />
                             <span>{item.label}</span>
                           </span>
-                          {item.id === 'chat' && spontaneousUnreadCount > 0 && (
-                            <span className="text-xs font-mono text-emerald-300 tabular-nums">
-                              {spontaneousUnreadCount}
-                            </span>
-                          )}
                           {item.id === 'hyperspace' && hyperspaceUnreadCount > 0 && (
                             <span className="text-xs font-mono text-cyan-300 tabular-nums">
                               {hyperspaceUnreadCount}
@@ -1172,15 +1036,10 @@ function AuthenticatedApp() {
 
         {/* Main Content Workspace */}
         <main
-          className={`flex-1 w-full max-w-[1440px] mx-auto overflow-x-clip px-safe ${
-            isChatView
-              ? 'min-h-0 flex flex-col px-0 py-0 sm:px-5 lg:px-6 sm:py-3.5 gap-0 sm:gap-2.5'
-              : 'px-2.5 sm:px-5 lg:px-6 py-3.5 sm:py-6 pb-24 lg:pb-16 space-y-4 sm:space-y-5'
-          }`}
+          className="flex-1 w-full max-w-[1440px] mx-auto overflow-x-clip px-safe px-2.5 sm:px-5 lg:px-6 py-3.5 sm:py-6 pb-24 lg:pb-16 space-y-4 sm:space-y-5"
         >
-          {/* Compact Page Heading for non-chat views (Chat maximizes full viewport height) */}
-          {!isChatView && (
-            <div className="flex flex-wrap items-end justify-between gap-3 pb-3.5 border-b border-zinc-800/80">
+          {/* Compact Page Heading */}
+          <div className="flex flex-wrap items-end justify-between gap-3 pb-3.5 border-b border-zinc-800/80">
               <div className="space-y-1 min-w-0 max-w-full">
                 <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-cyan-400/90">
                   {formattedVersionBadge} · {state.endpoint.vmName}
@@ -1232,7 +1091,6 @@ function AuthenticatedApp() {
                 </p>
               </div>
             </div>
-          )}
 
           {/* Active Air-Gap Local Fleet Lockdown & Firewall Banner */}
           {localLockdownActive && (
@@ -1349,46 +1207,6 @@ function AuthenticatedApp() {
               >
                 <X className="w-4 h-4" />
               </button>
-            </div>
-          )}
-
-          {/* Live Spontaneous AI Arrival Strip on other tabs */}
-          {latestUnreadSpontaneousMsg && activeView !== 'chat' && (
-            <div
-              role="status"
-              data-testid="global-spontaneous-notif-banner"
-              className="shrink-0 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/40 bg-[#101614] px-4 py-2.5 text-xs text-zinc-200"
-            >
-              <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                <MessageCircle className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                <span className="min-w-0 break-words [overflow-wrap:anywhere]">
-                  <strong className="text-amber-300">
-                    Shadow (Linux_Shadow_SI_VM) napisał do Ciebie ({spontaneousUnreadCount}):
-                  </strong>{' '}
-                  {latestUnreadSpontaneousMsg.content.slice(0, 140)}
-                  {latestUnreadSpontaneousMsg.content.length > 140 ? '…' : ''}
-                </span>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  data-testid="global-spontaneous-open-btn"
-                  onClick={() => {
-                    setActiveView('chat');
-                    void markSpontaneousRead();
-                  }}
-                  className="px-2.5 py-1 rounded-lg border border-emerald-500/50 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25 cursor-pointer whitespace-nowrap"
-                >
-                  Otwórz i odpowiedz
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void markSpontaneousRead()}
-                  className="px-2.5 py-1 rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-300 hover:text-white cursor-pointer whitespace-nowrap"
-                >
-                  Przeczytane
-                </button>
-              </div>
             </div>
           )}
 
@@ -1524,7 +1342,6 @@ function AuthenticatedApp() {
                   onEmergencyAiAction={triggerEmergencyAiAction}
                   onImportKnowledgeItem={importKnowledgeItem}
                   onDeleteKnowledgeItem={deleteKnowledgeItem}
-                  onOpenChat={() => setActiveView('chat')}
                 />
               )}
 
@@ -1534,10 +1351,6 @@ function AuthenticatedApp() {
                   fleetScanning={fleetScanning}
                   onScanFleet={scanFleet}
                   onFleetCommand={sendFleetCommand}
-                  onSendScanToNikola={(prompt) => {
-                    setActiveView('chat');
-                    void sendChatMessage({ text: prompt, runAsRoot: true });
-                  }}
                   onRestoreDoubleVpn={async () => {
                     await updateDoubleVpn({ restoreDoubleVpn: true });
                   }}
@@ -1547,78 +1360,40 @@ function AuthenticatedApp() {
             </Suspense>
           )}
 
-          {activeView === 'chat' && (
-            <NikolaChatPanel
-              state={state}
-              aegis2SubagentStatus={aegis2SubagentStatus}
-              linuxVmSubagentStatus={linuxVmSubagentStatus}
-              chatSending={chatSending}
-              lucyPolling={lucyPolling}
-              proactiveBusy={proactiveBusy}
-              unlockBusy={unlockBusy}
-              infraActionBusy={infraActionBusy}
-              onSendChat={sendChatMessage}
-              onClearChat={clearChat}
-              onPollLucyNotifications={pollLucyNotifications}
-              onUpdateLucyNotificationsConfig={updateLucyNotificationsConfig}
-              onSwitchView={handleChatSwitchView}
-              onScaleBurst={handleScaleBurst}
-              onToggleFailover={handleToggleFailover}
-              onSyncSystem={handleChatSyncSystem}
-              onRestoreDoubleVpn={handleChatRestoreDoubleVpn}
-              onTriggerProactive={triggerProactiveNikola}
-              onUnlockSystem={handleChatUnlockSystem}
-              onUpdateVllmHybrid={updateVllmHybrid}
-              onReprocessPendingRoot={reprocessPendingRoot}
-              onSummonChatWidget={summonChatWidget}
-              spontaneousChat={spontaneousChat}
-              spontaneousTypingReason={spontaneousTypingReason}
-              spontaneousBusy={spontaneousBusy}
-              onNudgeSpontaneous={nudgeSpontaneousAi}
-              onUpdateSpontaneousConfig={updateSpontaneousConfig}
-              onMarkSpontaneousRead={markSpontaneousRead}
-              onToggleMessagePin={toggleSpontaneousMessagePin}
-              onMutateSpontaneousMemory={mutateSpontaneousMemory}
-            />
-          )}
+          <Suspense
+            fallback={
+              <div className="rounded-xl border border-slate-800/80 bg-[#0b1019] p-6 text-xs font-mono text-slate-400">
+                Ładowanie modułu {VIEW_LABELS[activeView]}...
+              </div>
+            }
+          >
+            {activeView === 'mitek1_abarkus' && (
+              <Mitek1AbarkusPanel
+                mitek1Abarkus={state.mitek1Abarkus}
+                busy={mitek1AbarkusBusy}
+                onAction={triggerMitek1AbarkusAction}
+                onOpenConsole={() => setActiveView('console')}
+              />
+            )}
 
-          {activeView !== 'chat' && (
-            <Suspense
-              fallback={
-                <div className="rounded-xl border border-slate-800/80 bg-[#0b1019] p-6 text-xs font-mono text-slate-400">
-                  Ładowanie modułu {VIEW_LABELS[activeView]}...
-                </div>
-              }
-            >
-              {activeView === 'mitek1_abarkus' && (
-                <Mitek1AbarkusPanel
-                  mitek1Abarkus={state.mitek1Abarkus}
-                  busy={mitek1AbarkusBusy}
-                  onAction={triggerMitek1AbarkusAction}
-                  onOpenChat={() => setActiveView('chat')}
-                  onOpenConsole={() => setActiveView('console')}
-                />
-              )}
+            {activeView === 'sovereign_nexus' && (
+              <SovereignNexusPanel
+                state={state}
+                onStateUpdated={(nextState) => {
+                  applyExternalState(nextState);
+                  void refreshSubagentStatus('linux_shadow_si_vm');
+                }}
+              />
+            )}
 
-              {activeView === 'sovereign_nexus' && (
-                <SovereignNexusPanel
-                  state={state}
-                  onStateUpdated={(nextState) => {
-                    applyExternalState(nextState);
-                    void refreshSubagentStatus('linux_shadow_si_vm');
-                  }}
-                />
-              )}
-
-              {activeView === 'mitek1_np10' && (
-                <Mitek1NonPositionalPanel
-                  mitek1NonPositional={state.mitek1NonPositional}
-                  busy={mitek1Np10Busy}
-                  onAction={triggerMitek1Np10Action}
-                  onOpenChat={() => setActiveView('chat')}
-                  onOpenConsole={() => setActiveView('console')}
-                />
-              )}
+            {activeView === 'mitek1_np10' && (
+              <Mitek1NonPositionalPanel
+                mitek1NonPositional={state.mitek1NonPositional}
+                busy={mitek1Np10Busy}
+                onAction={triggerMitek1Np10Action}
+                onOpenConsole={() => setActiveView('console')}
+              />
+            )}
 
               {activeView === 'mateusz1' && (
                 <Mateusz1WorkbenchPanel
@@ -1665,7 +1440,6 @@ function AuthenticatedApp() {
                   onStateMatrixAction={triggerStateMatrixAction}
                   onStructural8dAction={triggerStructural8dAction}
                   onMitekAsaAction={triggerMitekAsaAction}
-                  onOpenChat={() => setActiveView('chat')}
                   onOpenHyperspace={() => setActiveView('hyperspace')}
                 />
               )}
@@ -1743,7 +1517,6 @@ function AuthenticatedApp() {
                       onSendCommand={sendCommand}
                       onExecuteUniversalKernel={executeUniversalKernelCommand}
                       onUpgradeShadowKernel={upgradeShadowKernel}
-                      onReprocessAllRoot={reprocessPendingRoot}
                       onRunViaLinuxVmSubagent={async (cmd) => {
                         await sendCommand(`@linux_shadow_si_vm ${cmd}`);
                       }}
@@ -1815,68 +1588,49 @@ function AuthenticatedApp() {
                 </div>
               )}
             </Suspense>
-          )}
         </main>
       </div>
 
-      {/* Mobile Thumb-Zone Bottom Dock on secondary views (compact <= 56px, zero overlap with chat composer) */}
-      {!isChatView && (
-        <nav
-          aria-label="Szybka nawigacja mobilna"
-          className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-zinc-800/90 bg-[#0c0e12] pb-safe"
-        >
-          <div className="grid grid-cols-5 h-14 max-w-lg mx-auto px-1">
-            {(
-              [
-                { id: 'chat', label: 'Czat', icon: MessageSquare },
-                { id: 'mitek1_abarkus', label: 'Abarkus', icon: Cpu },
-                { id: 'sovereign_nexus', label: 'Nexus', icon: Layers },
-                { id: 'console', label: 'Konsola', icon: Terminal },
-              ] as const
-            ).map((tab) => {
-              const Icon = tab.icon;
-              const active = activeView === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onTouchStart={() => prefetchViewChunk(tab.id)}
-                  onClick={() => handleSelectView(tab.id)}
-                  className={`flex flex-col items-center justify-center gap-0.5 min-h-[44px] rounded-lg text-[10px] font-medium transition-colors cursor-pointer ${
-                    active ? 'text-cyan-300' : 'text-zinc-400 hover:text-zinc-200'
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                  <span className="truncate">{tab.label}</span>
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => setMobileNavOpen(true)}
-              className="flex flex-col items-center justify-center gap-0.5 min-h-[44px] rounded-lg text-[10px] font-medium text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
-            >
-              <Menu className="w-4 h-4" />
-              <span>Więcej</span>
-            </button>
-          </div>
-        </nav>
-      )}
-
-      {/* Quick Return to Chat Floating Action on desktop secondary views */}
-      {activeView !== 'chat' &&
-        activeView !== 'mateusz1' &&
-        activeView !== 'hyperspace' &&
-        activeView !== 'console' && (
-        <button
-          type="button"
-          onClick={() => handleSelectView('chat')}
-          className="hidden lg:inline-flex fixed bottom-5 right-5 z-40 items-center gap-2 px-4 py-2.5 rounded-xl border border-zinc-700/85 bg-[#12151b] text-zinc-100 hover:border-cyan-400/60 hover:bg-[#171a21] shadow-lg transition-colors cursor-pointer"
-        >
-          <Shield className="w-4 h-4 text-cyan-400" />
-          <span className="text-xs font-medium">Wróć do czatu</span>
-        </button>
-      )}
+      {/* Mobile Thumb-Zone Bottom Dock (compact <= 56px) */}
+      <nav
+        aria-label="Szybka nawigacja mobilna"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-zinc-800/90 bg-[#0c0e12] pb-safe"
+      >
+        <div className="grid grid-cols-4 h-14 max-w-lg mx-auto px-1">
+          {(
+            [
+              { id: 'console', label: 'Konsola', icon: Terminal },
+              { id: 'mitek1_abarkus', label: 'Abarkus', icon: Cpu },
+              { id: 'sovereign_nexus', label: 'Nexus', icon: Layers },
+            ] as const
+          ).map((tab) => {
+            const Icon = tab.icon;
+            const active = activeView === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onTouchStart={() => prefetchViewChunk(tab.id)}
+                onClick={() => handleSelectView(tab.id)}
+                className={`flex flex-col items-center justify-center gap-0.5 min-h-[44px] rounded-lg text-[10px] font-medium transition-colors cursor-pointer ${
+                  active ? 'text-cyan-300' : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span className="truncate">{tab.label}</span>
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(true)}
+            className="flex flex-col items-center justify-center gap-0.5 min-h-[44px] rounded-lg text-[10px] font-medium text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
+          >
+            <Menu className="w-4 h-4" />
+            <span>Więcej</span>
+          </button>
+        </div>
+      </nav>
 
       {/* Command Palette (Ctrl+K / ⌘K) */}
       {commandPaletteOpen && (

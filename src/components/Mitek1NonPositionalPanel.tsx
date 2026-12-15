@@ -35,7 +35,6 @@ interface Mitek1NonPositionalPanelProps {
     encodedNotation?: string;
     error?: string;
   }>;
-  onOpenChat: () => void;
   onOpenConsole: () => void;
 }
 
@@ -86,7 +85,6 @@ export const Mitek1NonPositionalPanel: React.FC<Mitek1NonPositionalPanelProps> =
   mitek1NonPositional,
   busy,
   onAction,
-  onOpenChat,
   onOpenConsole,
 }) => {
   const [calcInput, setCalcInput] = useState<string>('[0 1 2 3 4 5 6 7 8 9]');
@@ -223,13 +221,6 @@ export const Mitek1NonPositionalPanel: React.FC<Mitek1NonPositionalPanelProps> =
               className="px-3 py-2 rounded-lg border border-emerald-500/40 bg-emerald-500/12 hover:bg-emerald-500/20 text-xs font-medium text-emerald-200 disabled:opacity-50 cursor-pointer"
             >
               Rozwiń bazę maksymalnie
-            </button>
-            <button
-              type="button"
-              onClick={onOpenChat}
-              className="px-3 py-2 rounded-lg border border-slate-700 bg-slate-900 hover:bg-slate-800 text-xs font-medium text-slate-200 cursor-pointer"
-            >
-              Przejdź do Czatu AI
             </button>
             <button
               type="button"

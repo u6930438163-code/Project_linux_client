@@ -9,7 +9,6 @@ import {
   Image as ImageIcon,
   KeyRound,
   Lock,
-  MessageSquare,
   Plus,
   RefreshCw,
   ShieldAlert,
@@ -38,8 +37,6 @@ interface InfrastructureVaultAndAlexandriaPanelProps {
     input: AddLocalKnowledgeInput
   ) => Promise<{ ok: boolean; deduplicated?: boolean; error?: string }>;
   onDeleteKnowledgeItem?: (id: string) => Promise<{ ok: boolean; error?: string }>;
-  onAskVmChat?: (prompt: string) => void;
-  onOpenChat: () => void;
 }
 
 export const InfrastructureVaultAndAlexandriaPanel: React.FC<
@@ -53,8 +50,6 @@ export const InfrastructureVaultAndAlexandriaPanel: React.FC<
   onEmergencyAiAction,
   onImportKnowledgeItem,
   onDeleteKnowledgeItem,
-  onAskVmChat,
-  onOpenChat,
 }) => {
   const [localMsg, setLocalMsg] = useState<string | null>(null);
   const [localErr, setLocalErr] = useState<string | null>(null);
@@ -164,13 +159,6 @@ export const InfrastructureVaultAndAlexandriaPanel: React.FC<
           className="rounded-xl border border-emerald-500/35 bg-emerald-950/20 px-4 py-2.5 text-xs font-mono text-emerald-200 flex items-center justify-between gap-3"
         >
           <span>{localMsg}</span>
-          <button
-            type="button"
-            onClick={onOpenChat}
-            className="px-3 py-1 rounded-lg border border-emerald-400/40 text-emerald-100 hover:bg-emerald-500/15 cursor-pointer shrink-0"
-          >
-            Otwórz Czat VM & AEGIS-2
-          </button>
         </div>
       )}
       {localErr && (
@@ -220,13 +208,13 @@ export const InfrastructureVaultAndAlexandriaPanel: React.FC<
               onClick={() =>
                 void runAction(
                   () => onDownloadAlexandria(true),
-                  'Pobrano Archiwum Biblioteki Aleksandryjskiej (7 udokumentowanych dzieł) i otwarto czytnik w Czacie VM & AEGIS-2.'
+                  'Pobrano Archiwum Biblioteki Aleksandryjskiej (7 udokumentowanych dzieł) i zsynchronizowano lokalnie.'
                 )
               }
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-cyan-400 text-slate-950 text-xs font-semibold hover:bg-cyan-300 disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
             >
               <Sparkles className="w-3.5 h-3.5" />
-              {alexandria?.downloaded ? 'Odśwież i wyślij do czatu' : 'Nawiąż transmisję'}
+              {alexandria?.downloaded ? 'Odśwież archiwum' : 'Nawiąż transmisję'}
             </button>
           </div>
         </div>
@@ -512,21 +500,6 @@ export const InfrastructureVaultAndAlexandriaPanel: React.FC<
               >
                 <Upload className="w-3.5 h-3.5" />
                 Wgraj pliki projektów, notatki lub zdjęcia
-              </button>
-            )}
-            {onAskVmChat && (
-              <button
-                type="button"
-                data-testid="local-knowledge-analyze-chat-btn"
-                onClick={() =>
-                  onAskVmChat(
-                    'Przeanalizuj moje lokalnie zaimportowane projekty, notatki i zdjęcia w Skarbcu Materiałów i zaproponuj konkretne usprawnienia systemu Linux_Shadow_SI_VM.'
-                  )
-                }
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700/80 bg-[#0d1422] text-slate-200 text-xs font-mono hover:border-cyan-500/50 hover:text-cyan-200 transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <MessageSquare className="w-3.5 h-3.5 text-cyan-400" />
-                Przeanalizuj w Czacie VM
               </button>
             )}
           </div>

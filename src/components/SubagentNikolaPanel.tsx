@@ -4,7 +4,6 @@ import {
   Copy,
   Cpu,
   FolderTree,
-  MessageSquare,
   Play,
   Power,
   Radio,
@@ -169,7 +168,6 @@ interface SubagentNikolaPanelProps {
     execution?: SubagentCommandExecutionRecord;
     error?: string;
   }>;
-  onOpenChat: () => void;
   onOpenHyperspace: () => void;
 }
 
@@ -363,7 +361,6 @@ function formatTime(iso: string | null): string {
 
 const CHANNEL_LABELS: Record<SubagentExecutionChannel, string> = {
   subagent_api: 'API Subagenta',
-  chat: 'Czat AI',
   vm_console: 'Konsola VM',
   kernel_exec: 'Jądro Ring-0',
 };
@@ -376,7 +373,6 @@ interface SubagentComposerProps {
     command: string;
     mode: 'auto' | 'ai' | 'direct';
     runAsRoot: boolean;
-    postToChat: boolean;
   }) => Promise<void>;
 }
 
@@ -396,7 +392,6 @@ const SubagentCommandComposer: React.FC<SubagentComposerProps> = memo(
     const [commandText, setCommandText] = useState('');
     const [mode, setMode] = useState<'auto' | 'ai' | 'direct'>('auto');
     const [runAsRoot, setRunAsRoot] = useState(false);
-    const [postToChat, setPostToChat] = useState(false);
     const [history, setHistory] = useState<string[]>([]);
     const [historyIdx, setHistoryIdx] = useState<number>(-1);
     const [validationError, setValidationError] = useState<string | null>(null);
@@ -463,13 +458,12 @@ const SubagentCommandComposer: React.FC<SubagentComposerProps> = memo(
           command: raw,
           mode: overrideMode ?? mode,
           runAsRoot,
-          postToChat,
         });
         window.requestAnimationFrame(() => {
           textareaRef.current?.focus();
         });
       },
-      [commandText, mode, onExecute, postToChat, runAsRoot, subagentBusy]
+      [commandText, mode, onExecute, runAsRoot, subagentBusy]
     );
 
     return (
@@ -523,20 +517,6 @@ const SubagentCommandComposer: React.FC<SubagentComposerProps> = memo(
               <Terminal className="w-3.5 h-3.5" />
               {runAsRoot ? 'Tryb /root: AKTYWNY' : 'Tryb /root'}
             </button>
-
-            <label className="inline-flex items-center gap-2 text-xs font-mono text-slate-300 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={postToChat}
-                onChange={(e) => setPostToChat(e.target.checked)}
-                className={isAegis ? 'accent-emerald-400' : 'accent-cyan-400'}
-              />
-              {isLinuxVm
-                ? 'Wyślij kopię do Czatu (Linux_Shadow_SI_VM)'
-                : isAegis
-                  ? 'Wyślij kopię do Czatu (AEGIS-2)'
-                  : 'Wyślij kopię do Czatu Nikoli'}
-            </label>
           </div>
         </div>
 
@@ -693,7 +673,6 @@ export const SubagentNikolaPanel: React.FC<SubagentNikolaPanelProps> = ({
   onStructural8dAction,
   onMitekAsaAction,
   onExecuteCommand,
-  onOpenChat,
   onOpenHyperspace,
 }) => {
   const [activeAgent, setActiveAgent] = useState<SubagentAgentId>('linux_shadow_si_vm');
@@ -723,7 +702,6 @@ export const SubagentNikolaPanel: React.FC<SubagentNikolaPanelProps> = ({
       command: string;
       mode: 'auto' | 'ai' | 'direct';
       runAsRoot: boolean;
-      postToChat: boolean;
     }) => {
       setLocalError(null);
       const res = await onExecuteCommand({ ...payload, agentId: activeAgent });
@@ -1172,14 +1150,6 @@ export const SubagentNikolaPanel: React.FC<SubagentNikolaPanelProps> = ({
           )}
           <button
             type="button"
-            onClick={onOpenChat}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono border border-slate-700 bg-[#07090e] text-slate-200 hover:border-cyan-500 cursor-pointer"
-          >
-            <MessageSquare className="w-3.5 h-3.5 text-cyan-400" />
-            Czat AI
-          </button>
-          <button
-            type="button"
             onClick={onOpenHyperspace}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono border border-slate-700 bg-[#07090e] text-slate-200 hover:border-cyan-500 cursor-pointer"
           >
@@ -1224,20 +1194,13 @@ export const SubagentNikolaPanel: React.FC<SubagentNikolaPanelProps> = ({
               </code>
             </span>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             {(
               linuxVmSubagentStatus?.connectedChannels ?? [
                 {
                   id: 'subagent_api' as const,
                   label: 'API Subagenta',
                   endpoint: 'POST /api/subagent/linux-vm/execute',
-                  connected: true,
-                  executionsCount: 0,
-                },
-                {
-                  id: 'chat' as const,
-                  label: 'Czat AI',
-                  endpoint: 'POST /api/chat/send',
                   connected: true,
                   executionsCount: 0,
                 },
@@ -1256,7 +1219,9 @@ export const SubagentNikolaPanel: React.FC<SubagentNikolaPanelProps> = ({
                   executionsCount: 0,
                 },
               ]
-            ).map((channel) => (
+            )
+              .filter((channel) => (channel.id as string) !== 'chat')
+              .map((channel) => (
               <div
                 key={channel.id}
                 data-testid={`subagent-channel-${channel.id}`}

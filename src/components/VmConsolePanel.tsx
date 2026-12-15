@@ -34,7 +34,6 @@ interface VmConsolePanelProps {
   onUpgradeShadowKernel?: (
     reason?: string
   ) => Promise<{ ok: boolean; summary?: string; error?: string }>;
-  onReprocessAllRoot?: () => Promise<{ ok: boolean; processedCount?: number; error?: string }>;
   onRunViaLinuxVmSubagent?: (command: string) => Promise<void>;
   onUpdateVllmHybrid: (patch: VllmHybridPatch) => Promise<{ ok: boolean; error?: string }>;
   onUnlockSystem?: (reason?: string) => Promise<{ ok: boolean; error?: string }>;
@@ -75,7 +74,6 @@ export const VmConsolePanel: React.FC<VmConsolePanelProps> = ({
   onSendCommand,
   onExecuteUniversalKernel,
   onUpgradeShadowKernel,
-  onReprocessAllRoot,
   onRunViaLinuxVmSubagent,
   onUpdateVllmHybrid,
   onUnlockSystem,
@@ -85,11 +83,11 @@ export const VmConsolePanel: React.FC<VmConsolePanelProps> = ({
   const [historyIdx, setHistoryIdx] = useState(-1);
   const [copied, setCopied] = useState(false);
   const [togglingFailover, setTogglingFailover] = useState(false);
-  const [reprocessingRoot, setReprocessingRoot] = useState(false);
   const [selectedHistoryId, setSelectedHistoryId] = useState<string | null>(null);
   const [dispatchMode, setDispatchMode] = useState<ConsoleDispatchMode>('subagent');
   const [showModulesDrawer, setShowModulesDrawer] = useState(false);
   const [subagentInputHint, setSubagentInputHint] = useState<string | null>(null);
+  const [localSending, setLocalSending] = useState(false);
 
   const outputRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -112,42 +110,47 @@ export const VmConsolePanel: React.FC<VmConsolePanelProps> = ({
     (selectedHistoryId
       ? kernelHistory.find((rec) => rec.id === selectedHistoryId)
       : kernelHistory.find((rec) => Boolean(rec.report))) ?? kernelHistory[0];
-  const isBusy = kernelBusy || subagentBusy || reprocessingRoot;
+  const isBusy = kernelBusy || subagentBusy || localSending;
 
   useEffect(() => {
     if (outputRef.current) {
       outputRef.current.scrollTop = outputRef.current.scrollHeight;
     }
-  }, [state.consoleLines]);
+  }, [state.consoleLines, isBusy]);
 
   const dispatchConsoleCommand = async (rawCmd: string) => {
     const cmd = rawCmd.trim();
     if (!cmd) return;
-    if (cmd.toLowerCase() === 'clear') {
-      await onSendCommand('clear');
-      return;
-    }
-    if (
-      /^(?:@linux_shadow_si_vm|@linux[-_]vm|@shadow(?:_si_vm)?|@mitek_?1|\/subagent\b|subagent\s)/i.test(cmd)
-    ) {
+    setLocalSending(true);
+    try {
+      if (cmd.toLowerCase() === 'clear') {
+        await onSendCommand('clear');
+        return;
+      }
+      if (
+        /^(?:@linux_shadow_si_vm|@linux[-_]vm|@shadow(?:_si_vm)?|@mitek_?1|\/subagent\b|subagent\s)/i.test(cmd)
+      ) {
+        await onSendCommand(cmd);
+        return;
+      }
+      if (dispatchMode === 'kernel-universal' && onExecuteUniversalKernel) {
+        await onExecuteUniversalKernel(cmd);
+        return;
+      }
+      if (dispatchMode === 'subagent' && onRunViaLinuxVmSubagent) {
+        await onRunViaLinuxVmSubagent(cmd);
+        return;
+      }
       await onSendCommand(cmd);
-      return;
+    } finally {
+      setLocalSending(false);
     }
-    if (dispatchMode === 'kernel-universal' && onExecuteUniversalKernel) {
-      await onExecuteUniversalKernel(cmd);
-      return;
-    }
-    if (dispatchMode === 'subagent' && onRunViaLinuxVmSubagent) {
-      await onRunViaLinuxVmSubagent(cmd);
-      return;
-    }
-    await onSendCommand(cmd);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const cmd = input.trim();
-    if (!cmd) return;
+    if (!cmd || isBusy) return;
     setHistory((prev) => [cmd, ...prev.slice(0, 49)]);
     setHistoryIdx(-1);
     setInput('');
@@ -255,25 +258,6 @@ export const VmConsolePanel: React.FC<VmConsolePanelProps> = ({
                 <ChevronDown className="w-3.5 h-3.5" />
               )}
             </button>
-            {onReprocessAllRoot && (
-              <button
-                type="button"
-                data-testid="kernel-reprocess-root-btn"
-                disabled={isBusy}
-                onClick={async () => {
-                  setReprocessingRoot(true);
-                  try {
-                    await onReprocessAllRoot();
-                  } finally {
-                    setReprocessingRoot(false);
-                  }
-                }}
-                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold border border-cyan-400/50 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-50 transition-colors cursor-pointer"
-              >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                {reprocessingRoot ? 'Przetwarzam /root...' : 'Przetwórz wszystkie /root'}
-              </button>
-            )}
             {onUpgradeShadowKernel && (
               <button
                 type="button"
@@ -589,6 +573,14 @@ export const VmConsolePanel: React.FC<VmConsolePanelProps> = ({
               </div>
             );
           })}
+          {isBusy && (
+            <div
+              data-testid="console-pending-indicator"
+              className="whitespace-pre-wrap break-words text-cyan-300/90 animate-pulse pt-1"
+            >
+              [Linux_Shadow_SI_VM @ {state.endpoint.stationName}] Analizuję i przygotowuję odpowiedź...
+            </div>
+          )}
         </div>
 
         <form
@@ -608,9 +600,9 @@ export const VmConsolePanel: React.FC<VmConsolePanelProps> = ({
               if (subagentInputHint) setSubagentInputHint(null);
             }}
             onKeyDown={handleKeyDown}
-            placeholder="Wpisz dowolne polecenie: syscall (kstatus, kbench, calc), bash, /root lub opis w języku polskim..."
+            placeholder="Rozmawiaj swobodnie z Linux_Shadow_SI_VM @ Mitek_1 lub wpisz polecenie (kstatus, ls, calc, /root)..."
             className="flex-1 min-w-0 sm:min-w-[180px] bg-transparent text-sm font-mono text-slate-100 placeholder:text-slate-500 focus:outline-none"
-            aria-label="Polecenie konsoli VM"
+            aria-label="Polecenie lub rozmowa w konsoli VM"
           />
           <button
             type="button"
@@ -624,7 +616,7 @@ export const VmConsolePanel: React.FC<VmConsolePanelProps> = ({
                 ? 'border-emerald-400/70 bg-emerald-400/15 text-emerald-200 font-semibold'
                 : 'border-cyan-400/70 bg-cyan-400/15 text-cyan-200 font-semibold'
             }`}
-            title="Przełącz tryb między Uniwersalnym Kernelem SHADOW-OMEGA (6 warstw) a trybem bezpośrednim Subagenta AI Studio"
+            title="Przełącz tryb między Uniwersalnym Kernelem SHADOW-OMEGA (6 warstw) a trybem bezpośrednim Subagenta Linux_Shadow_SI_VM"
           >
             {dispatchMode === 'kernel-universal' ? (
               <>
@@ -642,11 +634,11 @@ export const VmConsolePanel: React.FC<VmConsolePanelProps> = ({
             <button
               type="button"
               data-testid="console-subagent-btn"
-              disabled={subagentBusy}
-              onClick={() => {
+              disabled={isBusy}
+              onClick={async () => {
                 const cmd = input.trim();
                 if (!cmd) {
-                  setSubagentInputHint('Wpisz polecenie dla Subagenta Linux_Shadow_SI_VM (np. ls src lub host_info).');
+                  setSubagentInputHint('Wpisz wiadomość lub polecenie dla Linux_Shadow_SI_VM @ Mitek_1.');
                   inputRef.current?.focus();
                   return;
                 }
@@ -654,10 +646,15 @@ export const VmConsolePanel: React.FC<VmConsolePanelProps> = ({
                 setHistory((prev) => [cmd, ...prev.slice(0, 49)]);
                 setHistoryIdx(-1);
                 setInput('');
-                void onRunViaLinuxVmSubagent(cmd);
+                setLocalSending(true);
+                try {
+                  await onRunViaLinuxVmSubagent(cmd);
+                } finally {
+                  setLocalSending(false);
+                }
               }}
               className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-mono font-semibold border border-cyan-500/50 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-50 transition-colors cursor-pointer shrink-0"
-              title="Przetwórz polecenie bezpośrednio przez Subagenta Linux_Shadow_SI_VM w projekcie AI Studio"
+              title="Wyślij bezpośrednio do Subagenta Linux_Shadow_SI_VM @ Mitek_1"
             >
               <Bot className="w-3.5 h-3.5" />
               Subagent

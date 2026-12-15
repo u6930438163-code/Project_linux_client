@@ -4,7 +4,6 @@ import {
   Compass,
   Crosshair,
   Eye,
-  MessageSquare,
   Radar,
   Radio,
   Scan,
@@ -29,7 +28,6 @@ interface FleetModulePanelProps {
   fleetScanning: boolean;
   onScanFleet: (req: FleetScanRequest) => Promise<{ ok: boolean; error?: string }>;
   onFleetCommand: (req: FleetCommandRequest) => Promise<{ ok: boolean; error?: string }>;
-  onSendScanToNikola: (prompt: string) => void;
   onRestoreDoubleVpn: () => Promise<void>;
   onCaptureSnapshot: (dataUrl: string, label?: string) => Promise<boolean>;
 }
@@ -58,7 +56,6 @@ export const FleetModulePanel: React.FC<FleetModulePanelProps> = ({
   fleetScanning,
   onScanFleet,
   onFleetCommand,
-  onSendScanToNikola,
   onRestoreDoubleVpn,
   onCaptureSnapshot,
 }) => {
@@ -418,20 +415,6 @@ export const FleetModulePanel: React.FC<FleetModulePanelProps> = ({
           >
             <Scan className="w-3.5 h-3.5 shrink-0" />
             Skan taktyczny całego układu
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              onSendScanToNikola(
-                activeTacticalContact
-                  ? `Shadow, przeanalizuj obiekt taktyczny ${activeTacticalContact.callsign} (${activeTacticalContact.name}, klasyfikacja: ${activeTacticalContact.vesselClass}, sektor: ${activeTacticalContact.sector}, termika ${activeTacticalContact.thermalSignatureK} K, anomalia grawimetryczna ${activeTacticalContact.gravityAnomalyG} g) wykryty po SSH+MCP przez ${activeTacticalContact.detectedByCallsign}.`
-                  : `Shadow, podaj pełny raport taktyczny z mapy Układu Słonecznego: stan naszych statków (${fleet.assets.length} po SSH+MCP), wykrytych wrogów (${hostileContacts.length}) i obiektów niezidentyfikowanych (${unknownContacts.length}).`
-              )
-            }
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-cyan-500/50 bg-[#131a27] text-cyan-300 hover:border-cyan-400 cursor-pointer max-w-full"
-          >
-            <MessageSquare className="w-3.5 h-3.5 shrink-0" />
-            Analizuj sytuację w Czacie
           </button>
         </div>
       </div>

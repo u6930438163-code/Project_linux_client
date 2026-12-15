@@ -53,17 +53,9 @@ interface BackgroundApiStatus {
     label: string;
     description: string;
     heartbeatIntervalSec: number;
-    rhythmMode: string;
   }>;
   communication: {
-    spontaneousEnabled: boolean;
-    rhythmMode: string;
-    quietHoursEnabled: boolean;
-    soundEnabled: boolean;
     aiName: string;
-    unreadCount: number;
-    nextCheckAt: string | null;
-    autonomousMessagesSent: number;
     connectedClients: number;
     autonomyEnabled: boolean;
     autonomyCycles: number;
@@ -854,27 +846,27 @@ export const SovereignNexusPanel: React.FC<SovereignNexusPanelProps> = ({
                     </div>
                   </div>
                   <div className="rounded-lg border border-slate-800 bg-[#070b12] p-2.5">
-                    <div className="text-[10px] text-slate-500">RYTM KOMUNIKACJI AI</div>
+                    <div className="text-[10px] text-slate-500">KLIENCI &amp; KEEPALIVE WS</div>
                     <div className="mt-1 text-base font-semibold uppercase text-slate-100">
-                      {bgStatus.communication.rhythmMode}
+                      {bgStatus.daemon.wsKeepaliveEnabled ? 'AKTYWNY' : 'WYŁĄCZONY'}
                     </div>
                     <div className="text-[11px] text-slate-400">
-                      Wysłane samodzielnie: {bgStatus.communication.autonomousMessagesSent}
+                      Połączeni klienci: {bgStatus.communication.connectedClients}
                     </div>
                   </div>
                   <div className="rounded-lg border border-slate-800 bg-[#070b12] p-2.5">
-                    <div className="text-[10px] text-slate-500">DŹWIĘK / CISZA NOCNA</div>
+                    <div className="text-[10px] text-slate-500">AUTONOMIA MITEK_1</div>
                     <div className="mt-1 text-base font-semibold text-slate-100">
-                      {bgStatus.communication.soundEnabled ? 'DŹWIĘK ON' : 'CICHO'}
+                      {bgStatus.communication.autonomyEnabled ? 'PEŁNA 1:1' : 'TRYB RĘCZNY'}
                     </div>
                     <div className="text-[11px] text-slate-400">
-                      Cisza nocna: {bgStatus.communication.quietHoursEnabled ? 'TAK' : 'WYŁĄCZONA'}
+                      Jądro /root: {bgStatus.daemon.autoProcessRootDirectives ? 'AUTO' : 'MANUAL'}
                     </div>
                   </div>
                 </div>
 
                 {/* Quick switches */}
-                <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   {[
                     {
                       label: 'Automatyczna praca w tle',
@@ -888,14 +880,6 @@ export const SovereignNexusPanel: React.FC<SovereignNexusPanelProps> = ({
                       onClick: () =>
                         void handleToggleBackgroundPatch({
                           runWithoutBrowserClients: !bgStatus.daemon.runWithoutBrowserClients,
-                        }),
-                    },
-                    {
-                      label: 'Samodzielne wiadomości AI',
-                      active: bgStatus.daemon.spontaneousAutonomyEnabled,
-                      onClick: () =>
-                        void handleToggleBackgroundPatch({
-                          spontaneousAutonomyEnabled: !bgStatus.daemon.spontaneousAutonomyEnabled,
                         }),
                     },
                     {
