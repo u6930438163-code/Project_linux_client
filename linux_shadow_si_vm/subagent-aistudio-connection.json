@@ -51,7 +51,7 @@
     }
   ],
   "totalExecutions": 2,
-  "lastExecutedAt": "2026-12-15T02:41:36.225Z",
+  "lastExecutedAt": "2026-12-15T02:47:20.529Z",
   "endpoints": {
     "status": "/api/subagent/linux-vm/status",
     "launch": "/api/subagent/linux-vm/launch",
@@ -65,5 +65,5 @@
     "@mitek_1",
     "/subagent"
   ],
-  "syncedAt": "2026-12-15T02:52:03.271Z"
+  "syncedAt": "2026-12-15T03:02:22.175Z"
 }
