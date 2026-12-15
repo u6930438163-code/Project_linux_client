@@ -19,17 +19,7 @@ import type {
   VmTransmissionState,
 } from '../types/transmission';
 import { createInitialDoubleVpnPolicy } from './doubleVpnGuard';
-import {
-  advanceFleetOrbits,
-  createInitialFleetState,
-  isCommissionedCruiserAsset,
-  syncCommissionedCruisersIntoFleet,
-} from './fleetSolarMap';
-import { syncEarthSolarDefensePlanIfPresent } from './earthSolarDefensePlan';
-import {
-  buildDualWorldMirrorSnapshot,
-  syncDualWorldMirrorIfPresent,
-} from './dualWorldMirror';
+import { advanceFleetOrbits, createInitialFleetState } from './fleetSolarMap';
 import {
   createInitialGithubSyncState,
   createInitialRaidMirrorState,
@@ -291,7 +281,7 @@ export function createInitialVmState(
     });
   }
 
-  const initialState: VmTransmissionState = {
+  return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     systemVersion: CURRENT_SYSTEM_VERSION,
     migrationHistory: [
@@ -465,10 +455,6 @@ export function createInitialVmState(
       ),
     ],
     operators: [],
-  };
-  return {
-    ...initialState,
-    dualWorldMirror: buildDualWorldMirrorSnapshot(initialState, { nowIso }),
   };
 }
 
@@ -1439,7 +1425,7 @@ export function synchronizeSystemState(
     ? recalculateGpuCpuLayerSplit(state.localVllmServer, state.resources)
     : state.localVllmServer;
 
-  const baseSyncedState: VmTransmissionState = {
+  return {
     ...state,
     syncRevision: nextRevision,
     lastSyncedAt: nowIso,
@@ -1508,15 +1494,6 @@ export function synchronizeSystemState(
     },
     eventLog: appendLog(state.eventLog, makeLogEntry('info', 'sync', msg, nowIso)),
   };
-
-  const hasCruiserOrDefense =
-    Boolean(baseSyncedState.defensePlan) ||
-    baseSyncedState.fleet.assets.some(isCommissionedCruiserAsset);
-  const withCruiser = hasCruiserOrDefense
-    ? syncCommissionedCruisersIntoFleet(baseSyncedState, nowIso)
-    : baseSyncedState;
-  const withDefense = syncEarthSolarDefensePlanIfPresent(withCruiser, nowIso);
-  return syncDualWorldMirrorIfPresent(withDefense, nowIso);
 }
 
 export function unlockSystemAndKernel(

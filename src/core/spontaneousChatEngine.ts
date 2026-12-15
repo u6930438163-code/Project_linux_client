@@ -576,8 +576,6 @@ export function generateOmega97SpontaneousDecision(
       usageCount: number;
       telemetryVcpuNp10: string;
     };
-    consoleLinesSummary?: string[];
-    airGapActive?: boolean;
   }
 ): { decision: SpontaneousAiDecision; modelUsed: string; latencyMs: number } {
   const startedAt = Date.now();
@@ -622,8 +620,6 @@ export function generateOmega97SpontaneousDecision(
       vmName: options.vmName ?? 'Linux_Shadow_SI_VM',
       conversationHistory,
       recentAssistantReplies,
-      consoleLinesSummary: options.consoleLinesSummary,
-      airGapActive: options.airGapActive,
       nowIso,
       mateusz1Summary: options.mateusz1Summary,
     });
