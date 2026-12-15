@@ -1,10 +1,10 @@
-import { mountCodexCliRoutes } from './src/core/codexCliRoutes.ts';
 import crypto from 'node:crypto';
 import dns from 'node:dns/promises';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import express from 'express';
+import { GoogleGenAI } from '@google/genai';
 import { createServer as createViteServer } from 'vite';
 import { WebSocket, WebSocketServer } from 'ws';
 import {
@@ -13,9 +13,12 @@ import {
   validateOmega97ModelSelection,
 } from './src/core/a97OmegaNonStatisticalModel.ts';
 import {
+  A97_NEURAL_BACKEND_MODELS,
   createA97OmegaServerChatGenerator,
   generateA97OmegaKernelCommandResolution,
   generateA97OmegaSpontaneousLiveDecision,
+  hasServerNeuralApiKey,
+  readServerNeuralApiKey,
 } from './src/core/a97OmegaLiveNeuralEngine.ts';
 import {
   SPONTANEOUS_CHAT_STORAGE_PATH,
@@ -333,6 +336,7 @@ import {
   processNikolaChatMessage,
   purgeChatAndSystemBuffers,
   reprocessPendingRootMessages,
+  type LiveLlmReplyGenerator,
   type SubagentDirectCommandExecutor,
 } from './src/core/nikolaChat.ts';
 import {
@@ -347,6 +351,7 @@ import {
   NIKOLA_SUBAGENT_MODEL_PRIMARY,
   NIKOLA_SUBAGENT_TOOL_NAMES,
   resolveSubagentIntentFallback,
+  runNikolaProjectSubagent,
   runNikolaSubagentDirectCommand,
 } from './src/core/nikolaProjectSubagent.ts';
 import {
@@ -458,6 +463,7 @@ import {
 } from './src/core/matrixTranspositionSystem.ts';
 import { buildDetailedCommandExecutionReport } from './src/core/commandExecutionReport.ts';
 import type {
+  ChatAttachment,
   ChatSendPayload,
   DoubleVpnPatch,
   FleetCommandRequest,
@@ -478,7 +484,80 @@ import type {
   WsServerMessage,
 } from './src/types/transmission.ts';
 
-const serverA97NeuralGenerator = createA97OmegaServerChatGenerator();
+const baseServerA97NeuralGenerator = createA97OmegaServerChatGenerator();
+
+async function runServerAiStudioSubagentWithTools(params: {
+  agentId: SubagentAgentId;
+  userText: string;
+  state: VmTransmissionState;
+  history?: NikolaChatMessage[];
+  attachments?: ChatAttachment[];
+  isFallback?: boolean;
+  forceTools?: boolean;
+}) {
+  const apiKey = readServerNeuralApiKey();
+  if (!apiKey || params.state.localLockdown?.active) {
+    return null;
+  }
+  const ai = new GoogleGenAI({
+    apiKey,
+    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+  });
+  return runNikolaProjectSubagent({
+    ai,
+    agentId: params.agentId,
+    workspaceRoot: process.cwd(),
+    state: params.state,
+    vaultMasterSecret: VAULT_MASTER_SECRET,
+    userText: params.userText,
+    rootCommand: null,
+    rootOutput: [],
+    attachments: params.attachments ?? [],
+    history: params.history ?? [],
+    isFallback: Boolean(params.isFallback),
+    getVllmEnv: readServerVllmEnv,
+    getHyperspaceMcpEnv: readRealHyperspaceMcpEnv,
+    getLucyMcpEnv: readRealLucyMcpEnv,
+    backendModels: A97_NEURAL_BACKEND_MODELS,
+    forceTools: params.forceTools ?? true,
+  });
+}
+
+const serverA97NeuralGenerator: LiveLlmReplyGenerator = async (input) => {
+  if (
+    input.forceTools &&
+    !input.rootCommand &&
+    !input.state.localLockdown?.active &&
+    hasServerNeuralApiKey(false)
+  ) {
+    const subRes = await runServerAiStudioSubagentWithTools({
+      agentId: input.agentId ?? 'linux_shadow_si_vm',
+      userText: input.userText,
+      state: input.state,
+      history: input.history,
+      attachments: input.attachments,
+      isFallback: input.isFallback,
+      forceTools: true,
+    });
+    if (subRes && subRes.ok) {
+      return {
+        ok: true,
+        text: subRes.text,
+        latencyMs: subRes.latencyMs,
+        modelUsed: BUILT_IN_CHAT_MODEL,
+        subagentMeta: {
+          ...subRes.subagentMeta,
+          model: BUILT_IN_CHAT_MODEL,
+        },
+        updatedState: subRes.updatedState,
+        didClearChat: subRes.didClearChat,
+        needsSpontaneousClear: subRes.needsSpontaneousClear,
+        needsGithubSync: subRes.needsGithubSync,
+      };
+    }
+  }
+  return baseServerA97NeuralGenerator(input);
+};
 let lastUserChatActivityMs = 0;
 let lastLiveAutonomousCallMs = 0;
 
@@ -1178,7 +1257,7 @@ function buildSubagentStatusPayload(state: VmTransmissionState): SubagentNikolaS
       : 'LEAST_PRIVILEGE · ENV_SECRETS_PROTECTED',
     revokedByAegis2: revoked,
     revocationReason: nikolaPriv?.revocationReason ?? null,
-    geminiConfigured: false,
+    geminiConfigured: hasServerNeuralApiKey(state.localLockdown.active),
     airGapBlocked: state.localLockdown.active,
     kernelUnlocked: !revoked && Boolean(state.kernelRoot?.unlocked),
     kernelMode: revoked ? 'RESTRICTED' : (state.kernelRoot?.mode ?? 'RESTRICTED'),
@@ -1211,7 +1290,7 @@ function buildAegis2SubagentStatusPayload(state: VmTransmissionState): SubagentN
       'AUDITED_BREAK_GLASS_ONLY · ZERO_HIDDEN_BACKDOORS',
     revokedByAegis2: false,
     revocationReason: null,
-    geminiConfigured: false,
+    geminiConfigured: hasServerNeuralApiKey(state.localLockdown.active),
     airGapBlocked: state.localLockdown.active,
     kernelUnlocked: Boolean(state.kernelRoot?.unlocked),
     kernelMode: state.kernelRoot?.mode ?? 'RESTRICTED',
@@ -1284,7 +1363,7 @@ function buildLinuxVmSubagentStatusPayload(state: VmTransmissionState): Subagent
       : 'OUROBOROS_YULONG_SHIELD_V1 · PEAK_IT_PIP_IS_DONE_O0 · MITEK1_NP10_AUTONOMOUS · SPHERICAL_STEP0_ABARKUS_V1 · O(0) · OMNIPOINT_SINGULAR_FILE_V1 · AUDITED_AI_STUDIO_TOOLS',
     revokedByAegis2: false,
     revocationReason: null,
-    geminiConfigured: false,
+    geminiConfigured: hasServerNeuralApiKey(state.localLockdown.active),
     airGapBlocked: state.localLockdown.active,
     kernelUnlocked,
     kernelMode: state.kernelRoot?.mode ?? 'RESTRICTED',
@@ -4694,8 +4773,6 @@ async function startServer(): Promise<void> {
     next();
   });
 
-  mountCodexCliRoutes(app, () => Boolean(vmState.localLockdown?.active));
-
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
   });
@@ -6081,7 +6158,11 @@ async function startServer(): Promise<void> {
             channel: 'chat',
             agentLabel: 'Subagent Linux_Shadow_SI_VM',
             command: typeof payload.text === 'string' ? payload.text.trim().slice(0, 240) : '',
-            mode: result.replyMessage.subagentMeta ? 'direct-tool' : 'ai-agent',
+            mode:
+              result.replyMessage.subagentMeta &&
+              result.replyMessage.subagentMeta.model === 'linux-vm-direct-tool-engine'
+                ? 'direct-tool'
+                : 'ai-agent',
             status: 'ok',
             model: result.replyMessage.vllmMeta?.model || BUILT_IN_CHAT_MODEL,
             rounds: result.replyMessage.subagentMeta?.rounds ?? 1,
@@ -7278,6 +7359,70 @@ async function startServer(): Promise<void> {
       }
     }
 
+    const executeViaAiStudioToolLoop = async () => {
+      const subRes = await runServerAiStudioSubagentWithTools({
+        agentId: targetAgentId,
+        userText: effectiveCommand,
+        state: vmState,
+        history: vmState.chatMessages.slice(-8),
+        forceTools: true,
+      });
+      if (!subRes || !subRes.ok) {
+        return false;
+      }
+      nextState = subRes.updatedState;
+      subagentClearedChat = Boolean(subRes.didClearChat);
+      subagentNeedsSpontaneousClear = Boolean(subRes.needsSpontaneousClear);
+      subagentNeedsGithubSync = Boolean(subRes.needsGithubSync);
+      const usedToolsSummary =
+        subRes.subagentMeta.toolCalls.map((t) => `${t.toolName}(${t.argsSummary})`).join('; ') ||
+        'omega97_reasoning';
+      const aiToolReport = buildDetailedCommandExecutionReport({
+        command: effectiveCommand,
+        processed: true,
+        status: 'EXECUTED',
+        layer: 'SUBAGENT_TOOL_BRIDGE',
+        handler: `Subagent ${agentDisplayName} · AI Studio Tool Loop (${subRes.modelUsed})`,
+        exitCode: 0,
+        durationMs: subRes.latencyMs,
+        howProcessed: `Wykonano wieloetapowo przez Subagenta ${agentDisplayName} z narzędziami projektu AI Studio (${subRes.subagentMeta.rounds} rund, ${subRes.subagentMeta.toolCalls.length} wywołań narzędzi).`,
+        steps: [
+          `Odebrano polecenie w kanale subagent_api (${targetAgentId}, tryb=${requestedMode}).`,
+          `Wywołano narzędzia AI Studio: ${usedToolsSummary}.`,
+          `Zsyntetyzowano odpowiedź końcową i zaktualizowano dziennik mostu AI Studio.`,
+        ],
+        stateChanges: [`Rewizja stanu VM: #${nextState.syncRevision}`],
+        outputPreview:
+          subRes.subagentMeta.toolCalls[0]?.outputPreview || subRes.text.slice(0, 220),
+        nowIso,
+      });
+      execution = {
+        id: `subexec-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+        ts: nowIso,
+        agentId: targetAgentId,
+        channel: 'subagent_api',
+        agentLabel: agentDisplayName,
+        command: effectiveCommand,
+        mode: 'ai-agent',
+        status: 'ok',
+        model: BUILT_IN_CHAT_MODEL,
+        rounds: subRes.subagentMeta.rounds,
+        latencyMs: subRes.latencyMs,
+        output: subRes.text,
+        toolCalls: subRes.subagentMeta.toolCalls,
+        executionReport: aiToolReport,
+      };
+      await finalizeAndRespond();
+      return true;
+    };
+
+    // 1b) In explicit 'ai' mode, prefer the full AI Studio multi-tool loop before intent heuristics
+    if (requestedMode === 'ai') {
+      if (await executeViaAiStudioToolLoop()) {
+        return;
+      }
+    }
+
     // 2) Intent-aware AI Studio project tool fallback
     const fb = await resolveSubagentIntentFallback(effectiveCommand, toolCtx);
     if (fb.matched) {
@@ -7320,6 +7465,13 @@ async function startServer(): Promise<void> {
       };
       await finalizeAndRespond();
       return;
+    }
+
+    // 2b) In 'auto' mode, escalate unmatched natural-language commands to the AI Studio tool loop
+    if (requestedMode === 'auto') {
+      if (await executeViaAiStudioToolLoop()) {
+        return;
+      }
     }
 
     // 3) Unified 6-layer SHADOW-KERNEL-OMEGA bridge for Subagent Linux_Shadow_SI_VM
@@ -13317,7 +13469,11 @@ export function injectQuery(url) {
                         typeof wsPayload?.text === 'string'
                           ? wsPayload.text.trim().slice(0, 240)
                           : '',
-                      mode: res.replyMessage.subagentMeta ? 'direct-tool' : 'ai-agent',
+                      mode:
+                        res.replyMessage.subagentMeta &&
+                        res.replyMessage.subagentMeta.model === 'linux-vm-direct-tool-engine'
+                          ? 'direct-tool'
+                          : 'ai-agent',
                       status: 'ok',
                       model: res.replyMessage.vllmMeta?.model || BUILT_IN_CHAT_MODEL,
                       rounds: res.replyMessage.subagentMeta?.rounds ?? 1,

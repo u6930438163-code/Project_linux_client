@@ -1,4 +1,3 @@
-import { CodexCliPanel } from './components/CodexCliPanel';
 import React, { Suspense, lazy, startTransition, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Bell,
@@ -1710,7 +1709,7 @@ function AuthenticatedApp() {
                           : 'text-slate-300 hover:text-white'
                       }`}
                     >
-                      ChatGPT / Codex · GitHub · RAID-1 · Double VPN
+                      Konfiguracja · GitHub · RAID-1 · Double VPN
                     </button>
                     <button
                       type="button"
@@ -1726,8 +1725,6 @@ function AuthenticatedApp() {
                   </div>
 
                   {connectionSubTab === 'config' ? (
-                    <>
-                    <CodexCliPanel />
                     <EndpointConfigPanel
                       state={state}
                       clientId={clientId}
@@ -1746,7 +1743,6 @@ function AuthenticatedApp() {
                       onSyncRaidMirror={syncRaidMirror}
                       onVerifyRaidMirror={verifyRaidMirror}
                     />
-                    </>
                   ) : (
                     <SnapshotsLogPanel
                       state={state}

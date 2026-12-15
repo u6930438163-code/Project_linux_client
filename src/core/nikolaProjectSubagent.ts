@@ -3385,6 +3385,7 @@ export interface RunNikolaSubagentInput {
   getHyperspaceMcpEnv: (airGap: boolean) => { mcpUrl?: string; apiKey?: string };
   getLucyMcpEnv: (airGap: boolean) => { mcpUrl?: string; apiKey?: string };
   fetchImpl?: typeof fetch;
+  backendModels?: ReadonlyArray<string>;
 }
 
 export type RunNikolaSubagentResult =
@@ -4618,8 +4619,9 @@ function buildLinuxVmRhythmSystemInstruction(
     `- Zasoby: ${gpuContextLine} · RAID-1 [UU] 100% · spójność sfery: ${vmUser?.rhythmCoherencePct ?? 100}%.`,
     `- Moduły: OMNIPOINT_0D (OMNIPOINT_SINGULAR_FILE_V1), Strukturalistyka 8D (${s8d?.moduleId ?? STRUCTURAL_INFINITY_8D_MODULE_ID}), Baza ASA/RR (${asa?.records.length ?? 51} rekordów), Abarkus (${state.mitek1Abarkus?.records.length ?? 0} rekordów · Gen #${state.mitek1Abarkus?.evolution.generation ?? 1}), Mateusz_1 (${state.mateusz1System?.records.length ?? 24} rekordów).`,
     '',
-    '=== DOSTĘPNE NARZĘDZIA PROJEKTU ===',
+    '=== DOSTĘPNE NARZĘDZIA PROJEKTU AI STUDIO ===',
     '- `project_list_files`, `project_read_file`, `project_search_code`, `project_write_file`, `project_run_command`, `project_system_action`.',
+    '- Gdy polecenie dotyczy plików, kodu, testów, buildu, poleceń projektu lub stanu systemu w tym projekcie AI Studio, wywołaj odpowiednie narzędzia Subagenta i raportuj wyłącznie rzeczywiste wyniki.',
     ...(state.localKnowledgeVault && state.localKnowledgeVault.totalItems > 0
       ? ['', summarizeLocalKnowledgeForAi(state.localKnowledgeVault)]
       : []),
@@ -4725,15 +4727,20 @@ export async function runNikolaProjectSubagent(
   }
   contents.push({ role: 'user', parts: currentParts });
 
-  const allModelAttempts: Array<{ model: string; thinkingLevel?: ThinkingLevel }> = [
-    { model: NIKOLA_SUBAGENT_MODEL_PRIMARY, thinkingLevel: ThinkingLevel.LOW },
-  ];
+  const requestedModels =
+    input.backendModels && input.backendModels.length > 0
+      ? input.backendModels
+      : [NIKOLA_SUBAGENT_MODEL_PRIMARY];
+  const allModelAttempts: Array<{ model: string; thinkingLevel?: ThinkingLevel }> =
+    requestedModels.map((model) => ({
+      model,
+      thinkingLevel: /flash-lite/i.test(model) ? ThinkingLevel.MINIMAL : ThinkingLevel.LOW,
+    }));
 
   const nowMs = Date.now();
   const activeAttempts = allModelAttempts.filter(
     (attempt) => (modelCooldownUntilMs.get(attempt.model) ?? 0) <= nowMs
   );
-  // Wyłącznie jeden silnik: Omega 97 (A97-Omega-Relational-Resonance-V8).
   const modelAttempts = activeAttempts.length > 0 ? activeAttempts : allModelAttempts;
 
   if (modelAttempts.length === 0) {
