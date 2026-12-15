@@ -44,7 +44,7 @@ const TRACKED_ROOT_FILES = [
   'vite.config.ts',
 ];
 
-const TRACKED_DIRECTORIES = ['src', 'linux_shadow_si_vm', '.github'];
+const TRACKED_DIRECTORIES = ['src', 'scripts', 'linux_shadow_si_vm', '.github'];
 
 const TRACKED_DATA_FILES = [
   'data/mitek_1_manifest.json',
@@ -57,6 +57,7 @@ const TEXT_EXTENSIONS = new Set([
   '.ts',
   '.tsx',
   '.js',
+  '.mjs',
   '.jsx',
   '.json',
   '.css',

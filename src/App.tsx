@@ -186,13 +186,13 @@ const NAV_GROUPS: NavGroup[] = [
     title: 'System & Host',
     items: [
       { id: 'console', label: 'Konsola i Zasoby', shortDesc: 'Terminal /root bez blokad i zasoby GPU/vCPU', icon: Terminal },
-      { id: 'connection', label: 'Połączenie', shortDesc: 'Double VPN, GitHub i zrzuty logów', icon: Network },
+      { id: 'connection', label: 'Połączenie · ChatGPT', shortDesc: 'ChatGPT / Codex CLI (MCP), Double VPN i GitHub', icon: Network },
     ],
   },
 ];
 
 const VIEW_LABELS: Record<ActiveView, string> = {
-  chat: 'Czat 1:1 · Shadow (v10.0 Sovereign)',
+  chat: 'Czat 1:1 · Shadow (Linux_shadow_signal 2.0.0)',
   mitek1_abarkus: 'Mitek_1 · Baza Abarkus & Ewolucja',
   sovereign_nexus: 'Sovereign Nexus · 8 Baz, Mostek Hardware & Tarcza 1:1',
   mitek1_np10: 'Mitek_1 · Liczenie NP-10',
@@ -203,7 +203,7 @@ const VIEW_LABELS: Record<ActiveView, string> = {
   fleet: 'Flota',
   live: 'Transmisja UE 5.6',
   console: 'Konsola i Zasoby',
-  connection: 'Połączenie',
+  connection: 'Połączenie · ChatGPT / Codex CLI',
 };
 
 const VALID_ACTIVE_VIEWS = new Set<ActiveView>([
@@ -651,11 +651,14 @@ function AuthenticatedApp() {
       },
       {
         id: 'nav-connection',
-        label: 'Połączenie, Double VPN i Logi',
-        description: 'Konfiguracja tunelu Double VPN, GitHub Project_linux_client i dziennik zdarzeń',
+        label: 'ChatGPT / Codex CLI · Połączenie, GitHub i VPN',
+        description: 'Logowanie ChatGPT / Codex CLI + lokalny MCP stdio, GitHub Project_linux_client i Double VPN',
         group: 'Nawigacja',
         icon: 'connection',
-        onSelect: () => handleSelectView('connection'),
+        onSelect: () => {
+          setConnectionSubTab('config');
+          handleSelectView('connection');
+        },
       },
       {
         id: 'act-sync',
@@ -1707,7 +1710,7 @@ function AuthenticatedApp() {
                           : 'text-slate-300 hover:text-white'
                       }`}
                     >
-                      GitHub · RAID-1 · Double VPN i vLLM
+                      ChatGPT / Codex · GitHub · RAID-1 · Double VPN
                     </button>
                     <button
                       type="button"
