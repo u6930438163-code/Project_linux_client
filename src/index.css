@@ -81,16 +81,10 @@
     overflow-wrap: anywhere;
   }
 
-  /* Fluid horizontal & vertical scroll containment for dense tables, code blocks, and chat feeds */
+  /* Fluid horizontal scroll containment for dense tables & code blocks on phones */
   .scroll-touch {
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-x: contain;
-  }
-
-  .scroll-touch-y {
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior-y: contain;
-    touch-action: pan-y;
   }
 
   h1,

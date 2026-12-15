@@ -30,56 +30,33 @@ export async function ensureOperatorShieldSession(
   if (current) return current;
   if (inflightSessionPromise) return inflightSessionPromise;
 
-  inflightSessionPromise = (async (): Promise<ShieldSessionState | null> => {
-    const maxAttempts = 3;
-    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-      try {
-        const res = await fetch('/api/security/shield/session', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
-          },
-          body: JSON.stringify({ label }),
-        });
-        if (res.status === 401) {
-          window.dispatchEvent(new Event('shadow:authentication-required'));
-          return null;
-        }
-        if (res.status === 403) {
-          return null;
-        }
-        if (!res.ok) {
-          if (attempt < maxAttempts) {
-            await new Promise((r) => window.setTimeout(r, 600 * attempt));
-            continue;
-          }
-          return null;
-        }
-        const data = await res.json();
-        if (data?.ok && typeof data.token === 'string' && typeof data.sessionId === 'string') {
-          const next: ShieldSessionState = {
-            sessionId: data.sessionId,
-            token: data.token,
-            keyEpoch: Number(data.keyEpoch) || 1,
-            expiresAtMs: Number(data.expiresAtMs) || Date.now() + 3_600_000,
-          };
-          activeSession = next;
-          return next;
-        }
-        return null;
-      } catch {
-        if (attempt < maxAttempts) {
-          await new Promise((r) => window.setTimeout(r, 600 * attempt));
-          continue;
-        }
+  inflightSessionPromise = fetch('/api/security/shield/session', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}) },
+    body: JSON.stringify({ label }),
+  })
+    .then(async (res) => {
+      if (!res.ok) {
+        if (res.status === 401) window.dispatchEvent(new Event('shadow:authentication-required'));
         return null;
       }
-    }
-    return null;
-  })().finally(() => {
-    inflightSessionPromise = null;
-  });
+      const data = await res.json();
+      if (data?.ok && typeof data.token === 'string' && typeof data.sessionId === 'string') {
+        const next: ShieldSessionState = {
+          sessionId: data.sessionId,
+          token: data.token,
+          keyEpoch: Number(data.keyEpoch) || 1,
+          expiresAtMs: Number(data.expiresAtMs) || Date.now() + 3_600_000,
+        };
+        activeSession = next;
+        return next;
+      }
+      return null;
+    })
+    .catch(() => null)
+    .finally(() => {
+      inflightSessionPromise = null;
+    });
 
   return inflightSessionPromise;
 }

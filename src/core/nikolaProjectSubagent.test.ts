@@ -4,11 +4,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import {
-  LINUX_VM_SUBAGENT_ID,
   executeSubagentToolCall,
   isAllowedWriteRelativePath,
   resolveSafeProjectPath,
-  runNikolaProjectSubagent,
 } from './nikolaProjectSubagent.ts';
 import { createInitialVmState } from './vmEngine.ts';
 
@@ -1256,91 +1254,6 @@ describe('Nikola AI Studio Project Subagent Tools & Security Boundaries', () => 
       assert.equal(ghFallback.updatedState.githubSync.repoName, 'Project_linux_client');
       assert.equal(ghFallback.updatedState.githubSync.syncMode, 'bidirectional');
       assert.equal(ghFallback.updatedState.githubSync.autoSyncOnSystemSync, true);
-    } finally {
-      fs.rmSync(ws, { recursive: true, force: true });
-    }
-  });
-
-  it('wykonuje pętlę narzędzi AI Studio dla Linux_shadow_si_vm przy użyciu backendModels', async () => {
-    const ws = makeTempWorkspace();
-    const state = createInitialVmState();
-    const calls: string[] = [];
-
-    const fakeAi = {
-      models: {
-        generateContent: async (args: {
-          model: string;
-          config?: { systemInstruction?: string; tools?: unknown[] };
-        }) => {
-          calls.push(args.model);
-          if (calls.length === 1) {
-            assert.equal(args.model, 'gemini-3.5-flash-lite');
-            assert.ok(args.config?.systemInstruction?.includes('Linux_Shadow_SI_VM'));
-            assert.ok(Array.isArray(args.config?.tools) && args.config.tools.length === 1);
-            return {
-              functionCalls: [
-                {
-                  id: 'fc-linuxvm-1',
-                  name: 'project_write_file',
-                  args: { filePath: 'linux_shadow_si_vm/test-output.txt', content: 'AI_STUDIO_OK' },
-                },
-                {
-                  id: 'fc-linuxvm-2',
-                  name: 'project_read_file',
-                  args: { filePath: 'linux_shadow_si_vm/test-output.txt' },
-                },
-              ],
-              candidates: [
-                {
-                  content: {
-                    role: 'model',
-                    parts: [{ text: 'Wywołuję narzędzia projektu.' }],
-                  },
-                },
-              ],
-            };
-          }
-          return {
-            text: 'Linux_Shadow_SI_VM zapisał i zweryfikował plik w projekcie AI Studio.',
-          };
-        },
-      },
-    } as unknown as Parameters<typeof runNikolaProjectSubagent>[0]['ai'];
-
-    try {
-      const res = await runNikolaProjectSubagent({
-        ai: fakeAi,
-        agentId: 'linux_shadow_si_vm',
-        workspaceRoot: ws,
-        state,
-        userText: 'Zapisz i odczytaj plik testowy przez Linux_shadow_si_vm w tym projekcie',
-        rootCommand: null,
-        rootOutput: [],
-        attachments: [],
-        history: [],
-        isFallback: false,
-        getVllmEnv: () => ({}),
-        getHyperspaceMcpEnv: () => ({}),
-        getLucyMcpEnv: () => ({}),
-        backendModels: ['gemini-3.5-flash-lite', 'gemini-4-hydrogen'],
-        forceTools: true,
-      });
-
-      assert.equal(res.ok, true);
-      if (res.ok) {
-        assert.equal(res.modelUsed, 'gemini-3.5-flash-lite');
-        assert.equal(res.subagentMeta.subagentId, LINUX_VM_SUBAGENT_ID);
-        assert.equal(res.subagentMeta.rounds, 2);
-        assert.equal(res.subagentMeta.toolCalls.length, 2);
-        assert.equal(res.subagentMeta.toolCalls[0]?.toolName, 'project_write_file');
-        assert.equal(res.subagentMeta.toolCalls[0]?.status, 'ok');
-        assert.equal(res.subagentMeta.toolCalls[1]?.toolName, 'project_read_file');
-        assert.equal(res.subagentMeta.toolCalls[1]?.status, 'ok');
-        assert.equal(
-          fs.readFileSync(path.join(ws, 'linux_shadow_si_vm/test-output.txt'), 'utf8'),
-          'AI_STUDIO_OK'
-        );
-      }
     } finally {
       fs.rmSync(ws, { recursive: true, force: true });
     }

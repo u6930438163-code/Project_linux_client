@@ -1,3 +1,4 @@
+import { CodexCliPanel } from './components/CodexCliPanel';
 import React, { Suspense, lazy, startTransition, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Bell,
@@ -1115,7 +1116,7 @@ function AuthenticatedApp() {
         <main
           className={`flex-1 w-full max-w-[1440px] mx-auto overflow-x-clip px-safe ${
             isChatView
-              ? 'min-h-0 overflow-hidden flex flex-col px-0 py-0 sm:px-5 lg:px-6 sm:py-3.5 gap-0 sm:gap-2.5'
+              ? 'min-h-0 flex flex-col px-0 py-0 sm:px-5 lg:px-6 sm:py-3.5 gap-0 sm:gap-2.5'
               : 'px-2.5 sm:px-5 lg:px-6 py-3.5 sm:py-6 pb-24 lg:pb-16 space-y-4 sm:space-y-5'
           }`}
         >
@@ -1709,7 +1710,7 @@ function AuthenticatedApp() {
                           : 'text-slate-300 hover:text-white'
                       }`}
                     >
-                      Konfiguracja · GitHub · RAID-1 · Double VPN
+                      ChatGPT / Codex · GitHub · RAID-1 · Double VPN
                     </button>
                     <button
                       type="button"
@@ -1725,6 +1726,8 @@ function AuthenticatedApp() {
                   </div>
 
                   {connectionSubTab === 'config' ? (
+                    <>
+                    <CodexCliPanel />
                     <EndpointConfigPanel
                       state={state}
                       clientId={clientId}
@@ -1743,6 +1746,7 @@ function AuthenticatedApp() {
                       onSyncRaidMirror={syncRaidMirror}
                       onVerifyRaidMirror={verifyRaidMirror}
                     />
+                    </>
                   ) : (
                     <SnapshotsLogPanel
                       state={state}

@@ -568,58 +568,27 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
     state.chatMessages[state.chatMessages.length - 1]?.id ?? null
   );
   const initialScrolledRef = useRef<boolean>(false);
-  const isNearBottomRef = useRef<boolean>(true);
-  const [showScrollToBottom, setShowScrollToBottom] = useState<boolean>(false);
 
   const vpnActive = state.doubleVpn.tunnelActive || Boolean(state.localLockdown?.active);
   const primaryOffline = state.vllmHybrid.primary.health === 'OFFLINE';
   const lastMsgId = state.chatMessages[state.chatMessages.length - 1]?.id ?? null;
-
-  const handleFeedScroll = useCallback(() => {
-    const container = feedContainerRef.current;
-    if (!container) return;
-    const distanceFromBottom =
-      container.scrollHeight - container.scrollTop - container.clientHeight;
-    const nearBottom = distanceFromBottom <= 100;
-    isNearBottomRef.current = nearBottom;
-    setShowScrollToBottom((prev) => (prev === !nearBottom ? prev : !nearBottom));
-  }, []);
-
-  const scrollToBottom = useCallback(() => {
-    const container = feedContainerRef.current;
-    if (!container) return;
-    isNearBottomRef.current = true;
-    setShowScrollToBottom(false);
-    container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
-  }, []);
 
   useEffect(() => {
     const container = feedContainerRef.current;
     if (!container) return;
     if (!initialScrolledRef.current && state.chatMessages.length > 0) {
       initialScrolledRef.current = true;
-      isNearBottomRef.current = true;
       container.scrollTop = container.scrollHeight;
-      window.requestAnimationFrame(() => {
-        if (feedContainerRef.current) {
-          feedContainerRef.current.scrollTop = feedContainerRef.current.scrollHeight;
-        }
-      });
       prevLastMsgIdRef.current = lastMsgId;
       return;
     }
-    const hasNewLastMsg = Boolean(lastMsgId && lastMsgId !== prevLastMsgIdRef.current);
-    if (chatSending || (hasNewLastMsg && isNearBottomRef.current)) {
+    if ((lastMsgId && lastMsgId !== prevLastMsgIdRef.current) || chatSending) {
       const isCompact = typeof window !== 'undefined' && window.innerWidth < 768;
       if (isCompact) {
         container.scrollTop = container.scrollHeight;
       } else {
         container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
       }
-      isNearBottomRef.current = true;
-      setShowScrollToBottom(false);
-    }
-    if (hasNewLastMsg) {
       prevLastMsgIdRef.current = lastMsgId;
     }
   }, [lastMsgId, chatSending, state.chatMessages.length]);
@@ -1642,7 +1611,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
           {showFreedomDrawer && (
             <div
               data-testid="chat-freedom-drawer"
-              className="mt-2 pt-3 border-t border-zinc-800/80 grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs max-h-[38dvh] overflow-y-auto overscroll-y-contain scroll-touch-y pr-1"
+              className="mt-2 pt-3 border-t border-zinc-800/80 grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs"
             >
               {/* Left: Pure Free Will & Full Autonomy Status */}
               <div className="space-y-3">
@@ -1762,7 +1731,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
       {showAuditBanner && (
         <div
           data-testid="chat-nikola-revoked-banner"
-          className="shrink-0 border-b px-3.5 sm:px-5 py-1.5 text-[11px] font-mono flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-cyan-400/25 bg-gradient-to-r from-cyan-500/[0.09] via-teal-500/[0.05] to-transparent text-cyan-100/95"
+          className="border-b px-3.5 sm:px-5 py-1.5 text-[11px] font-mono flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-cyan-400/25 bg-gradient-to-r from-cyan-500/[0.09] via-teal-500/[0.05] to-transparent text-cyan-100/95"
         >
           <div className="flex items-center gap-2 min-w-0">
             <Shield className="w-3.5 h-3.5 shrink-0 text-cyan-400" />
@@ -1792,14 +1761,11 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
         </div>
       )}
 
-      {/* Message Feed (bounded flex scroll viewport across all breakpoints) */}
-      <div className="relative flex-1 min-h-0 flex flex-col">
-        <div
-          ref={feedContainerRef}
-          data-testid="chat-message-feed"
-          onScroll={handleFeedScroll}
-          className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain scroll-touch-y bg-[#101216] px-3 sm:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5"
-        >
+      {/* Message Feed (isolated layout containment, flat matte carbon for zero repaint lag) */}
+      <div
+        ref={feedContainerRef}
+        className="flex-1 lg:min-h-0 lg:overflow-y-auto lg:overscroll-y-contain [contain:layout_style] bg-[#101216] px-3 sm:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5"
+      >
         {filteredChatMessages.length === 0 && (
           <div className="py-12 text-center space-y-2.5">
             <p className="text-sm text-zinc-400">
@@ -1820,31 +1786,20 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
           <div className="flex justify-center pb-2">
             <button
               type="button"
-              onClick={() => {
-                const container = feedContainerRef.current;
-                const prevHeight = container?.scrollHeight ?? 0;
-                const prevTop = container?.scrollTop ?? 0;
+              onClick={() =>
                 setMessageDisplayLimit((prev) =>
                   prev + (typeof window !== 'undefined' && window.innerWidth < 768 ? 10 : 25)
-                );
-                if (container) {
-                  window.requestAnimationFrame(() => {
-                    const added = container.scrollHeight - prevHeight;
-                    if (added > 0) {
-                      container.scrollTop = prevTop + added;
-                    }
-                  });
-                }
-              }}
+                )
+              }
               className="px-3.5 py-1.5 rounded-lg border border-zinc-800 bg-[#12151b] hover:border-amber-400/50 text-xs font-mono text-amber-300/90 transition-colors cursor-pointer"
             >
               Pokaż wcześniejsze wiadomości ({filteredChatMessages.length - messageDisplayLimit})
             </button>
           </div>
         )}
-        {filteredChatMessages.slice(-messageDisplayLimit).map((msg: NikolaChatMessage, idx: number, visibleArr: NikolaChatMessage[]) => {
+        {filteredChatMessages.slice(-messageDisplayLimit).map((msg: NikolaChatMessage, msgIdx: number, visibleArr) => {
           const isUser = msg.role === 'user';
-          const isRecentTurn = idx >= visibleArr.length - 2;
+          const isRecentTurn = msgIdx >= visibleArr.length - 2;
           const isLucyNotification = msg.role === 'system' && Boolean(msg.notificationMeta);
 
           if (isLucyNotification && msg.notificationMeta) {
@@ -1863,7 +1818,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                 key={msg.id}
                 data-testid="lucy-chat-notification-card"
                 data-report-category={meta.reportCategory ?? 'critical_ops'}
-                className="flex gap-2 sm:gap-3 items-start min-w-0"
+                className={`flex gap-2 sm:gap-3 items-start min-w-0 ${isRecentTurn ? '' : 'cv-auto'}`}
               >
                 <div className="hidden sm:block shrink-0">
                   <AvatarImg
@@ -1954,7 +1909,9 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                       ? 'chat-aegis2-message'
                       : undefined
               }
-              className={`flex gap-2.5 sm:gap-3 min-w-0 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}
+              className={`flex gap-2.5 sm:gap-3 min-w-0 ${isUser ? 'flex-row-reverse' : 'flex-row'} ${
+                isRecentTurn ? '' : 'cv-auto'
+              }`}
             >
               <div className="hidden sm:block shrink-0">
                 <AvatarImg
@@ -2345,24 +2302,10 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
             </span>
           </div>
         )}
-        </div>
-
-        {showScrollToBottom && (
-          <button
-            type="button"
-            data-testid="chat-scroll-to-bottom-btn"
-            onClick={scrollToBottom}
-            aria-label="Przewiń do najnowszych wiadomości"
-            className="absolute bottom-3 right-3 sm:right-5 z-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-cyan-400/50 bg-[#14171d]/95 text-xs font-mono text-cyan-200 hover:bg-[#1a1f28] hover:border-cyan-300 shadow-lg transition-colors cursor-pointer"
-          >
-            <ChevronDown className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Najnowsze</span>
-          </button>
-        )}
       </div>
 
-      {/* Docked Command Composer Footer — anchored with shrink-0 */}
-      <div className="shrink-0 border-t border-zinc-800/85 bg-[#12151b] px-3.5 sm:px-5 py-3 space-y-2.5 rounded-b-none sm:rounded-b-2xl">
+      {/* Docked Command Composer Footer — layout-isolated from message feed */}
+      <div className="border-t border-zinc-800/85 bg-[#12151b] px-3.5 sm:px-5 py-3 space-y-2.5 rounded-b-2xl [contain:layout_style]">
         {!vpnActive && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-rose-500/40 bg-rose-950/25 px-3.5 py-2 text-xs font-mono text-rose-200">
             <span className="flex items-center gap-2">
@@ -2381,7 +2324,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
 
         {/* On-Demand Quick Prompts & Interactive Widgets Drawer */}
         {showQuickTray && (
-          <div className="rounded-xl border border-zinc-800 bg-[#0b0d11] p-2.5 space-y-2 max-h-[34dvh] overflow-y-auto overscroll-y-contain scroll-touch-y">
+          <div className="rounded-xl border border-zinc-800 bg-[#0b0d11] p-2.5 space-y-2">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 mr-1">
                 Szybkie komendy:

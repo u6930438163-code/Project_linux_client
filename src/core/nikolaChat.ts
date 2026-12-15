@@ -171,9 +171,6 @@ export type LiveLlmReplyGenerator = (input: {
       modelUsed?: string;
       subagentMeta?: SubagentExecutionMeta;
       updatedState?: VmTransmissionState;
-      didClearChat?: boolean;
-      needsSpontaneousClear?: boolean;
-      needsGithubSync?: boolean;
     }
   | { ok: false; error: string }
 >;
@@ -3709,9 +3706,6 @@ export async function processNikolaChatMessage(
         if (generated.updatedState) {
           workingState = generated.updatedState;
         }
-        if (generated.didClearChat) didClearChat = true;
-        if (generated.needsSpontaneousClear) needsSpontaneousClear = true;
-        if (generated.needsGithubSync) needsGithubSync = true;
         if (rootExec && rootNeedsLiveLlmReport) {
           rootExec = {
             ...rootExec,

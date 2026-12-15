@@ -79,17 +79,12 @@ export function selectOrderedNeuralModels(
   );
 }
 
-export function readServerNeuralApiKey(overrideKey?: string): string {
+function readServerNeuralApiKey(overrideKey?: string): string {
   const key = (overrideKey ?? process.env.GEMINI_API_KEY ?? '').trim();
   if (!key || key === 'MY_GEMINI_API_KEY' || key.startsWith('YOUR_')) {
     return '';
   }
   return key;
-}
-
-export function hasServerNeuralApiKey(airGapLocalOnly = false, overrideKey?: string): boolean {
-  if (airGapLocalOnly) return false;
-  return Boolean(readServerNeuralApiKey(overrideKey));
 }
 
 function formatZoneSnapshot(dt: Date, timeZone: string): string {

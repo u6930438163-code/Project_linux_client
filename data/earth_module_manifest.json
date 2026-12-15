@@ -36,20 +36,6 @@
     "global_impact_score": 8,
     "last_dispatched_at": null
   },
-  "omega_shield_defense_plan": {
-    "plan_id": "OMEGA_SHIELD_SOL_DEFENSE_V1",
-    "codename": "OMEGA-SHIELD",
-    "readiness_level": "DEFCON_1_OMEGA_SHIELD",
-    "readiness_score_pct": 100,
-    "shield_integrity_pct": 100,
-    "active_fleet_count": 12,
-    "commissioned_cruisers": [
-      "MITEK-OMEGA-INFINITAS (MOI-01)"
-    ],
-    "rings_count": 3,
-    "contingency_plans_count": 6,
-    "manifest_file": "data/earth_defense_contingency_plan.json"
-  },
   "raid1_parity": "[UU] 100%",
-  "synced_at": "2026-12-15T05:34:51.106Z"
+  "synced_at": "2026-12-15T08:53:00.141Z"
 }
