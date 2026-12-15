@@ -1,4 +1,3 @@
-import { OpenAiChatTools } from './OpenAiChatTools';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
@@ -2262,8 +2261,6 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
             </article>
           );
         })}
-
-        <OpenAiChatTools />
 
         {/* Optimistic user message bubble while processing */}
         {chatSending && pendingUserText && (
