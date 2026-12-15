@@ -15,9 +15,8 @@
   "status": "CONNECTED_AND_ACTIVE",
   "workspaceName": "applet",
   "engine": "A97-Omega-Relational-Resonance-V8",
-  "geminiConfigured": false,
   "countingMode": "ABARKUS_PRIMARY",
-  "abarkusRecordsCount": 59,
+  "abarkusRecordsCount": 58,
   "kernelBridge": "SHADOW-KERNEL-OMEGA v10.0-SOVEREIGN (10.0.0-shadow-sovereign-unlocked)",
   "chatCommandPrefixes": [
     "@linux_shadow_si_vm",
@@ -65,6 +64,6 @@
     }
   ],
   "totalExecutions": 3,
-  "lastExecutedAt": "2026-12-15T02:37:17.834Z",
-  "syncedAt": "2026-12-15T02:45:06.098Z"
+  "lastExecutedAt": "2026-12-15T02:46:01.695Z",
+  "syncedAt": "2026-12-15T02:46:04.945Z"
 }
