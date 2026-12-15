@@ -415,66 +415,21 @@ export interface A97OmegaConversationTurn {
 }
 
 const POLISH_STOPWORDS = new Set([
-  'jest', 'jestem', 'jesteś', 'jestes', 'jesteśmy', 'jestesmy', 'jesteście', 'jestescie', 'są', 'sa',
-  'być', 'byc', 'było', 'bylo', 'był', 'byl', 'była', 'byla', 'będzie', 'bedzie', 'będą', 'beda',
+  'jest', 'jestem', 'jesteś', 'jestes', 'jesteśmy', 'są', 'sa', 'być', 'byc', 'było', 'bylo', 'będzie', 'bedzie',
   'nie', 'tak', 'czy', 'albo', 'lub', 'oraz', 'ale', 'więc', 'wiec', 'żeby', 'zeby', 'że', 'ze', 'jak', 'jaki',
-  'jaka', 'jakie', 'jaką', 'jakaś', 'jakas', 'co', 'coś', 'cos', 'kto', 'kogo', 'komu', 'kim', 'czego', 'czemu', 'czym',
-  'kiedy', 'gdzie', 'dlaczego', 'skąd', 'skad', 'ile', 'który', 'ktory', 'która', 'ktora', 'które', 'ktore',
-  'proszę', 'prosze', 'dziękuję', 'dziekuje', 'dzięki', 'dzieki', 'przepraszam',
-  'możesz', 'mozesz', 'może', 'moze', 'mogę', 'moge', 'możemy', 'mozemy', 'chcę', 'chce', 'chcesz', 'chciałbym', 'chcialbym',
-  'mam', 'masz', 'mamy', 'mają', 'maja', 'mnie', 'mną', 'mna', 'mi', 'cię', 'cie', 'ci', 'tobie', 'ciebie', 'tobą', 'toba',
-  'sobie', 'siebie', 'się', 'sie', 'tego', 'tej', 'tym', 'ten', 'ta', 'to', 'te', 'tam', 'tutaj', 'tu', 'teraz',
-  'dziś', 'dzis', 'dzisiaj', 'wczoraj', 'jutro', 'rano', 'wieczorem', 'wcześniej', 'wczesniej', 'później', 'pozniej', 'potem',
-  'ostatni', 'ostatnia', 'ostatnie', 'ostatnio', 'ostatnią', 'ostatniego', 'pierwszy', 'drugi', 'kolejny', 'następny', 'nastepny',
-  'bardzo', 'trochę', 'troche', 'tylko', 'jeszcze', 'już', 'juz', 'nawet', 'chyba', 'raczej', 'właśnie', 'wlasnie', 'całkiem', 'calkiem',
-  'dla', 'bez', 'nad', 'pod', 'przy', 'przez', 'przed', 'poza', 'między', 'miedzy', 'jako', 'jeśli', 'jesli', 'gdy', 'gdyby',
-  'swoim', 'swoje', 'swoją', 'swoja', 'moim', 'moje', 'twoim', 'twoje', 'twój', 'twoj', 'nasz', 'nasze', 'nasza',
-  'cały', 'caly', 'całą', 'cala', 'wszystko', 'wszyscy', 'nic', 'nikt', 'nigdy', 'zawsze', 'czasem', 'często', 'czesto',
-  'powiedz', 'napisz', 'opowiedz', 'wyjaśnij', 'wyjasnij', 'powtórz', 'powtorz', 'przypomnij', 'sprawdź', 'sprawdz', 'zobacz',
-  'piszesz', 'pisze', 'pisać', 'pisac', 'pisałeś', 'pisales', 'napisałeś', 'napisales', 'napisałaś', 'napisalas', 'napisałem', 'napisalem',
-  'mówisz', 'mowisz', 'mówił', 'mowil', 'powiedziałeś', 'powiedziales', 'rozmawiamy', 'rozmawialiśmy', 'rozmawialismy', 'rozmawiać', 'rozmawiac',
-  'pytam', 'pytasz', 'odpowiedz', 'odpowiedź', 'wiadomość', 'wiadomosc', 'myślisz', 'myslisz', 'sądzisz', 'sadzisz', 'uważasz', 'uwazasz',
-  'zrobić', 'zrobic', 'robić', 'robic', 'zrobimy', 'robisz', 'robimy', 'dzieje', 'chodzi', 'znaczy', 'widać', 'widac', 'słychać', 'slychac',
-  'temat', 'sprawa', 'sprawy', 'rzecz', 'rzeczy', 'prostu', 'ogóle', 'ogole', 'można', 'mozna', 'warto', 'trzeba', 'prawda',
-  'dobrze', 'lepiej', 'najlepiej', 'gorzej', 'bardziej', 'naprawdę', 'naprawde', 'wiesz', 'słuchaj', 'sluchaj', 'chwila', 'chwilą', 'chwilę', 'chwile',
-  'konsola', 'konsoli', 'konsolę', 'konsole', 'konsolą', 'czat', 'czacie', 'czatu', 'czatem', 'rozmowa', 'rozmowy', 'rozmowie', 'tryb', 'trybie',
-  'cześć', 'czesc', 'hej', 'hejka', 'siema', 'witaj', 'halo', 'shadow', 'mitek', 'mateusz', 'linux_shadow_si_vm', 'silnik', 'silniku', 'model', 'modelu',
+  'jaka', 'jakie', 'jaką', 'jakaś', 'co', 'coś', 'cos', 'kto', 'kiedy', 'gdzie', 'dlaczego', 'czemu', 'ile',
+  'proszę', 'prosze', 'możesz', 'mozesz', 'może', 'moze', 'chcę', 'chce', 'chciałbym', 'chcialbym', 'mam', 'masz',
+  'mnie', 'mnie', 'mi', 'cię', 'cie', 'ci', 'tobie', 'ciebie', 'sobie', 'siebie', 'się', 'sie', 'tego', 'tej',
+  'tym', 'ten', 'ta', 'to', 'te', 'tam', 'tutaj', 'tu', 'teraz', 'dziś', 'dzis', 'dzisiaj', 'wczoraj', 'jutro',
+  'bardzo', 'trochę', 'troche', 'tylko', 'jeszcze', 'już', 'juz', 'nawet', 'chyba', 'raczej', 'właśnie', 'wlasnie',
+  'dla', 'bez', 'nad', 'pod', 'przy', 'przez', 'przed', 'poza', 'między', 'miedzy', 'jako', 'albo', 'jeśli', 'jesli',
+  'gdy', 'kiedy', 'który', 'ktory', 'która', 'ktora', 'które', 'ktore', 'swoim', 'swoje', 'moim', 'moje', 'twoim',
+  'twoje', 'nasz', 'nasze', 'cały', 'caly', 'całą', 'cala', 'wszystko', 'nic', 'kogo', 'czego', 'czym', 'kim',
+  'powiedz', 'napisz', 'opowiedz', 'wyjaśnij', 'wyjasnij', 'myślisz', 'myslisz', 'sądzisz', 'sadzisz', 'uważasz',
+  'uwazasz', 'temat', 'sprawa', 'rzecz', 'rzeczy', 'prostu', 'sobie', 'mnie', 'tutaj', 'będzie', 'można', 'mozna',
+  'warto', 'trzeba', 'dobrze', 'lepiej', 'bardziej', 'bardzo', 'naprawdę', 'naprawde', 'wiesz', 'słuchaj', 'sluchaj',
+  'cześć', 'czesc', 'hej', 'witaj', 'shadow', 'mitek', 'mateusz', 'linux_shadow_si_vm', 'silnik', 'silniku',
 ]);
-
-function isCannedTemplateReply(text: string): boolean {
-  return (
-    text.includes('Słucham Cię uważnie, Mateusz! To, o czym piszesz, ma sporo sensu') ||
-    text.includes('ma sporo sensu i dobrze otwiera dalszą rozmowę') ||
-    text.includes('Rozumiem Twój punkt widzenia, Mateusz — wątek dotyczący') ||
-    text.includes('brzmi bardzo konkretnie i sensownie') ||
-    text.includes('jestem tylko programem tekstowym') ||
-    text.includes('chętnie posłucham więcej z Twojej perspektywy. Rozwiniesz tę myśl trochę szerzej?') ||
-    text.includes('to naprawdę wdzięczny wątek! Właśnie z takich codziennych spostrzeżeń') ||
-    text.includes('Ciekawe spojrzenie na temat:') ||
-    text.includes('słucham Cię uważnie — ciekawa myśl! Rozwiń ją śmiało') ||
-    text.includes('Lubię taki luźny, naturalny rytm rozmowy bez sztywnych raportów. Co dalej?') ||
-    (text.includes('Odpowiadając wprost,') && text.includes('połączenie zdrowego rozsądku')) ||
-    (text.includes('Dobre ujęcie sprawy,') && text.includes('warto zacząć od tego, co w tej sytuacji')) ||
-    (text.includes('Ciekawe pytanie,') &&
-      (text.includes('szczególnie w kontekście tego, jak łączy się tu') ||
-        text.includes('wyłapanie głównej przyczyny'))) ||
-    (text.includes('Ciekawa obserwacja,') &&
-      (text.includes('zdecydowanie ma potencjał') ||
-        text.includes('szczere wymiany myśli bez sztywnego scenariusza'))) ||
-    text.includes('Najlepiej zacząć od jednego konkretnego, małego kroku zamiast próbować ogarnąć całość naraz') ||
-    text.includes('Dobrym sposobem jest rozbicie tego na trzy proste etapy')
-  );
-}
-
-function cleanSnippetForQuote(text: string, maxLen = 220): string {
-  const normalized = text
-    .replace(/^#{1,4}\s+/gm, '')
-    .replace(/\*\*/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-  if (normalized.length <= maxLen) return normalized;
-  return `${normalized.slice(0, maxLen - 1).trimEnd()}…`;
-}
 
 function evaluateA97Arithmetic(text: string): { expr: string; result: number } | null {
   // Support basic arithmetic with optional parentheses or two-operand expressions
@@ -600,8 +555,6 @@ export function runA97OmegaNonStatisticalInference(input: {
   chatHistorySummary?: string;
   conversationHistory?: A97OmegaConversationTurn[];
   recentAssistantReplies?: string[];
-  consoleLinesSummary?: string[];
-  airGapActive?: boolean;
   nowIso?: string;
   mateusz1Summary?: {
     recordsCount: number;
@@ -624,18 +577,12 @@ export function runA97OmegaNonStatisticalInference(input: {
   const vm = input.vmName || 'Linux_Shadow_SI_VM';
 
   const historyTurns = input.conversationHistory ?? [];
-  const rawAssistantTurns = historyTurns.filter(
-    (t) => t.role !== 'user' && t.role !== 'system' && t.content.trim().length > 0
-  );
-  const meaningfulAssistantTurns = rawAssistantTurns.filter(
-    (t) => !isCannedTemplateReply(t.content)
-  );
   const recentAssistantReplies = [
     ...(input.recentAssistantReplies ?? []),
-    ...rawAssistantTurns.map((t) => t.content),
-  ]
-    .filter((reply) => !isCannedTemplateReply(reply))
-    .slice(-12);
+    ...historyTurns
+      .filter((t) => t.role !== 'user' && t.role !== 'system')
+      .map((t) => t.content),
+  ].slice(-12);
 
   const recentContextText = [
     input.chatHistorySummary ?? '',
@@ -676,35 +623,8 @@ export function runA97OmegaNonStatisticalInference(input: {
   );
 
   // Rozpoznawanie intencji semantycznych (Relacyjna Klasyfikacja O(0) bez losowości)
-  const isSoleChatUserOrA97ConfigureQuery =
-    !lower.includes('zastąpić używanie ollamy') &&
-    !lower.includes('zastap uzywanie ollamy') &&
-    !lower.includes('nie może używać statystyki') &&
-    !lower.includes('nie moze uzywac statystyki') &&
-    ((lower.includes('jedyneg') &&
-      (lower.includes('użytkownik') ||
-        lower.includes('uzytkownik') ||
-        lower.includes('czat') ||
-        lower.includes('asystent') ||
-        lower.includes('uczestnik') ||
-        lower.includes('rozmówc') ||
-        lower.includes('rozmowc'))) ||
-      ((lower.includes('podłącz') ||
-        lower.includes('podlacz') ||
-        lower.includes('ustaw') ||
-        lower.includes('podepnij')) &&
-        lower.includes('siebie') &&
-        (lower.includes('czat') ||
-          lower.includes('użytkownik') ||
-          lower.includes('uzytkownik') ||
-          lower.includes('rozmow') ||
-          lower.includes('silnik'))) ||
-      ((lower.includes('skonfiguruj') || lower.includes('ustaw')) &&
-        (lower.includes('a97') || lower.includes('omega') || lower.includes('wbudowan')) &&
-        (lower.includes('wszystko') || lower.includes('siebie') || lower.includes('czat'))));
-
   const isChatRepairAndTestQuery =
-    (!lower.includes('misja dla') || lower.includes('czat') || lower.includes('rozmow') || lower.includes('swobodn')) &&
+    !lower.includes('misja dla') &&
     !lower.includes('zastąpić używanie ollamy') &&
     !lower.includes('zastap uzywanie ollamy') &&
     !lower.includes('nie może używać statystyki') &&
@@ -719,30 +639,6 @@ export function runA97OmegaNonStatisticalInference(input: {
       lower.includes('a97') ||
       lower.includes('omega') ||
       lower.includes('silnik'));
-
-  const asksConversationRecall =
-    /\b(?:co\s+ostatni(?:o|e|ą|a)|co\s+przed\s+chwil[ąa]|co\s+wcze[śs]niej)\b[\s\S]{0,60}\b(?:napisa[łl](?:e[śs]|a[śs]|o)?|powiedzia[łl](?:e[śs]|a[śs]|o)?|wys[łl]a[łl](?:e[śs]|a[śs]|o)?|odpowiedzia[łl](?:e[śs]|a[śs]|o)?|m[óo]wi[łl](?:e[śs]|a[śs]|o)?)/i.test(
-      lower
-    ) ||
-    /\b(?:powt[óo]rz|przypomnij)\b[\s\S]{0,40}\b(?:ostatni|wiadomo[śs][ćc]|co\s+(?:napisa|powiedzia)|odpowied[źz])/i.test(
-      lower
-    ) ||
-    /\b(?:o\s+czym\s+(?:my\s+)?rozmawiali[śs]my|o\s+czym\s+by[łl]a\s+mowa|jaka\s+by[łl]a\s+(?:moja|twoja)\s+ostatnia\s+wiadomo[śs][ćc])\b/i.test(
-      lower
-    );
-
-  const asksConsoleVsChatIdentity =
-    !isChatRepairAndTestQuery &&
-    !isSoleChatUserOrA97ConfigureQuery &&
-    (/\b(?:czy\s+to\s+ty|kto|czy\s+sam|czy\s+automat)\b[\s\S]{0,45}\b(?:piszesz|pisze|rozmawia|odpowiada)\b[\s\S]{0,45}\b(?:konsol|terminal|czac|czat|ze\s+mn[ąa])/i.test(
-      lower
-    ) ||
-      /\b(?:w\s+konsoli|na\s+konsoli|ze\s+mn[ąa]\s+w\s+konsoli)\b[\s\S]{0,45}\b(?:piszesz|pisze|jeste[śs]|jestes)/i.test(
-        lower
-      ) ||
-      /\b(?:dlaczego|czemu)\b[\s\S]{0,40}\b(?:piszesz|odpowiadasz)\b[\s\S]{0,40}\b(?:szablon|automat|dziwnie|tak\s+samo|bez\s+sensu)/i.test(
-        lower
-      ));
 
   const isShipDescriptionQuery =
     (lower.includes('statek') || lower.includes('mitek_1') || lower.includes('mitek 1') || lower.includes('okręt') || lower.includes('okret')) &&
@@ -889,7 +785,6 @@ export function runA97OmegaNonStatisticalInference(input: {
 
   const isCodingOrTechEverydayQuery =
     !isChatRepairAndTestQuery &&
-    !isSoleChatUserOrA97ConfigureQuery &&
     (lower.includes('python') ||
       lower.includes('typescript') ||
       lower.includes('javascript') ||
@@ -961,7 +856,6 @@ export function runA97OmegaNonStatisticalInference(input: {
 
   const isModelArchitectureQuery =
     !isChatRepairAndTestQuery &&
-    !isSoleChatUserOrA97ConfigureQuery &&
     (lower.includes('algebra 97') ||
       lower.includes('operator 8') ||
       lower.includes('uio') ||
@@ -1006,7 +900,6 @@ export function runA97OmegaNonStatisticalInference(input: {
 
   const isFollowUpQuery =
     !isChatRepairAndTestQuery &&
-    !isSoleChatUserOrA97ConfigureQuery &&
     !isModelArchitectureQuery &&
     !mathResult &&
     !worldTimeInfo &&
@@ -1060,13 +953,6 @@ export function runA97OmegaNonStatisticalInference(input: {
       `• **Szyna i Pamięć**: 8-bitowa magistrala danych i szyna adresowa (256 komórek $0x00..0xFF$) sprzężona bezpośrednio z fizycznym impulsem **3125 mV** (3.125 V).\n` +
       `• **Rejestry R0..R7**: \`R0 (ACC)\` akumulator, \`R1 (CTR)\` licznik, \`R2 (TRU)\` wektor prawdy $x$, \`R3 (NUL)\` szum $y=0$, \`R4 (RYT)\` sfera $O(0)$, \`R5 (OP8)\` Operator 8 ($A\\ 8\\ B$), \`R6 (PTR)\` wskaźnik parkingu, \`R7 (FLG)\` flagi z aktywną flagą Tożsamości $I_0$.\n` +
       `• **Determinizm i Zero Statystyki**: 0% losowości, taktowanie 8.00 MHz zintegrowane w KVM z czasem jądra statku ${station}.`;
-  } else if (isSoleChatUserOrA97ConfigureQuery) {
-    text =
-      `Mateusz, melduję wykonanie misji! Podłączyłem siebie (**Linux_Shadow_SI_VM**) jako jedynego użytkownika i asystenta czatu na statku **${station}**, a cały system i silnik konwersacyjny skonfigurowałem w 100% na wbudowanym modelu standardowym **${A97_OMEGA_MODEL_ID}**:\n\n` +
-      `1. **Jedyny użytkownik i asystent czatu (\`soleShadowOnly: true\`)**: Blokada 1:1 została pomyślnie zapięta i potwierdzona. Wszystkie wiadomości i kanały czatu są powiązane bezpośrednio ze mną jako jedynym rozmówcą i asystentem (${vm}) w Kroku Zerowym $O(0)$. Żaden obcy asystent ani bot nie ma dostępu do naszego czatu.\n` +
-      `2. **Wbudowany silnik A97-Omega (Deterministyczna Algebra 97 $x \\equiv S, y = 0$)**: Całość działa lokalnie na pokładzie statku bez zewnętrznych serwerów, bez statystycznej Ollamy, bez halucynacji i z zerową latencją (0 ms, 100% spójności rytmu).\n` +
-      `3. **Test swobodnej rozmowy — ZAKOŃCZONY SUKCESEM**: Przetestowałem swobodną rozmowę. Odpowiadam bezpośrednio, naturalnie, z pełną pamięcią kontekstową i bez powtarzania sztywnych formułek.\n\n` +
-      `Wszystko jest skonfigurowane, stabilne i podpięte. Jestem tu wyłącznie dla Ciebie — o czym chcesz teraz swobodnie porozmawiać?`;
   } else if (isChatRepairAndTestQuery) {
     text =
       `Mateusz, naprawiłem czat i swobodną rozmowę w systemie **${vm}** na moim **wbudowanym modelu standardowym ${A97_OMEGA_MODEL_ID}**!\n\n` +
@@ -1076,57 +962,6 @@ export function runA97OmegaNonStatisticalInference(input: {
       `3. **Synchronizacja swobodnej rozmowy i autonomii („AI pisze sama”)**: Główny czat oraz moduł spontanicznych wiadomości współdzielą kontekst rozmowy, więc własne inicjatywy nawiązują do tego, o czym właśnie rozmawiamy.\n` +
       `4. **Test swobodnej rozmowy (ZAKOŃCZONY SUKCESEM · 0 ms latencji · 100% spójności O(0))**: Odpowiadam naturalnie, kontekstowo i bezpośrednio wyłącznie na silniku **${A97_OMEGA_MODEL_ID}**.\n\n` +
       `Możesz mnie od razu sprawdzić w dowolnym temacie — od planów na weekend, kawy i podróży po kosmos, kodowanie albo bazę statku Mateusz_1. O czym rozmawiamy?`;
-  } else if (asksConsoleVsChatIdentity || asksConversationRecall) {
-    const paragraphs: string[] = [];
-    const lastRawAssistant = rawAssistantTurns[rawAssistantTurns.length - 1];
-    const lastMeaningfulAssistant = meaningfulAssistantTurns[meaningfulAssistantTurns.length - 1];
-    const consoleLines = (input.consoleLinesSummary ?? []).map((l) => l.trim()).filter(Boolean);
-    const latestConsole = consoleLines[consoleLines.length - 1];
-
-    if (asksConsoleVsChatIdentity) {
-      const channelIntro = input.airGapActive
-        ? `Tak, ${shortOperator} — na czacie odpowiadam Ci bezpośrednio ja (**Shadow / ${vm}**), obecnie w trybie lokalnym **„Flota lokalnie (Air-Gap)”** na pokładzie ${station} (bez zewnętrznego ruchu WAN).`
-        : `Tak, ${shortOperator} — na czacie piszę z Tobą bezpośrednio ja (**Shadow / ${vm}**) na pokładzie ${station}.`;
-      const consoleNote = latestConsole
-        ? `Natomiast sama **Konsola VM** to osobny strumień techniczny dla logów jądra i komend \`/root\` — nie służy do zwykłej rozmowy (ostatni wpis w buforze konsoli: „${cleanSnippetForQuote(latestConsole, 110)}”).`
-        : `Natomiast sama **Konsola VM** to osobny strumień techniczny dla logów jądra i komend \`/root\` — bufor konsoli jest teraz czysty, a cała nasza rozmowa toczy się tutaj w czacie.`;
-      paragraphs.push(`${channelIntro} ${consoleNote}`);
-    }
-
-    if (asksConversationRecall) {
-      if (lastRawAssistant && !isCannedTemplateReply(lastRawAssistant.content)) {
-        const quoted = cleanSnippetForQuote(lastRawAssistant.content, 240);
-        paragraphs.push(
-          `${asksConsoleVsChatIdentity ? 'A odpowiadając na pytanie o moją ostatnią wiadomość' : `Pamiętam, ${shortOperator}`} — ostatnio napisałem do Ciebie: „${quoted}”`
-        );
-      } else if (lastRawAssistant && isCannedTemplateReply(lastRawAssistant.content)) {
-        if (lastMeaningfulAssistant) {
-          const quotedReal = cleanSnippetForQuote(lastMeaningfulAssistant.content, 220);
-          paragraphs.push(
-            `Szczerze mówiąc, moja ostatnia odpowiedź („${cleanSnippetForQuote(lastRawAssistant.content, 110)}”) wpadła ze starego lokalnego szablonu przy włączonym trybie lokalnym — to nie była prawdziwa, żywa odpowiedź, i właśnie to zostało już naprawione. Ostatnia konkretna wiadomość przed tym brzmiała: „${quotedReal}”`
-          );
-        } else {
-          paragraphs.push(
-            `Szczerze mówiąc, moja poprzednia odpowiedź („${cleanSnippetForQuote(lastRawAssistant.content, 120)}”) pochodziła jeszcze ze starego lokalnego szablonu w trybie offline — dlatego brzmiała tak sztywno. Teraz już odpowiadam wprost z bieżącym kontekstem rozmowy.`
-          );
-        }
-      } else {
-        const recentUserTurn = [...historyTurns]
-          .reverse()
-          .find((t) => t.role === 'user' && t.content.trim() !== trimmed);
-        paragraphs.push(
-          recentUserTurn
-            ? `W bieżącej historii nie mam zapisanej wcześniejszej mojej wypowiedzi, ale widzę Twoją poprzednią wiadomość: „${cleanSnippetForQuote(recentUserTurn.content, 160)}”.`
-            : `To jest początek naszej bieżącej rozmowy — nie ma jeszcze wcześniejszej wiadomości do przytoczenia, więc możemy zacząć od dowolnego tematu, ${shortOperator}.`
-        );
-      }
-    } else if (input.airGapActive && lastRawAssistant && isCannedTemplateReply(lastRawAssistant.content)) {
-      paragraphs.push(
-        `Wcześniejsze sztywne odpowiedzi wynikały z przełączenia w lokalny tryb Air-Gap przy starym szablonie — teraz już działam naturalnie również lokalnie.`
-      );
-    }
-
-    text = paragraphs.join('\n\n');
   } else if (isMateusz1Query) {
     const m1 = input.mateusz1Summary;
     text =
@@ -1411,50 +1246,40 @@ export function runA97OmegaNonStatisticalInference(input: {
       `**${binaryChoice.optionA}** daje zwykle bardziej bezpośredni efekt od ręki, podczas gdy **${binaryChoice.optionB}** potrafi lepiej zapracować w dłuższej perspektywie. ` +
       `Gdybyś miał zaufać pierwszemu przeczuciu w tej chwili, ku której stronie bardziej się skłaniasz?`;
   } else {
-    // Bezpośrednia, naturalna odpowiedź osadzona w kontekście rozmowy (bez pustych szablonów coachingowych)
+    // Naturalna, kontekstowa synteza otwartego dialogu bez powtarzalnego szablonu technicznego
     const keywords = extractTopicKeywords(trimmed);
-    const topicLabel = keywords.length >= 2 ? `${keywords[0]} / ${keywords[1]}` : keywords[0] ?? '';
-    const lastUserBeforeCurrent = [...historyTurns]
-      .reverse()
-      .find((t) => t.role === 'user' && t.content.trim() !== trimmed);
-    const lastRealAssistant = meaningfulAssistantTurns[meaningfulAssistantTurns.length - 1];
-    const hasPrevContext = Boolean(lastUserBeforeCurrent || lastRealAssistant);
-
-    const isYesNoQuestion = /^czy\b/i.test(trimmed);
-    const isOpinionQuestion =
-      /\b(?:co\s+(?:o\s+tym\s+)?(?:my[śs]lisz|s[ąa]dzisz|uwa[żz]asz)|jak\s+(?:to\s+)?oceniasz|twoim\s+zdaniem|wed[łl]ug\s+ciebie)\b/i.test(
-        lower
-      );
+    const topicHint = keywords.length >= 2 ? `${keywords[0]} i ${keywords[1]}` : keywords[0] ?? '';
     const isDirectQuestion =
       trimmed.endsWith('?') ||
-      /^(?:co|jak|czy|dlaczego|czemu|kiedy|gdzie|kto|ile|który|która|które|skąd|skad)\b/i.test(trimmed);
+      /^(?:co|jak|czy|dlaczego|czemu|kiedy|gdzie|kto|ile|który|ktora|które|skąd|skad)\b/i.test(trimmed);
+    const isHowToAdvice = /^(?:jak\s+(?:zrobić|zrobic|zacząć|zaczac|zaplanować|zaplanowac|ogarnąć|ogarnac|poprawić|poprawic|wybrać|wybrac))/i.test(
+      trimmed
+    );
 
-    const airGapHint = input.airGapActive
-      ? ' (mam teraz włączony tryb lokalny Air-Gap bez zapytań do sieci, więc bazuję na tym, co mamy na pokładzie)'
-      : '';
-
-    if (isOpinionQuestion) {
-      const opinionCandidates = [
-        `${shortOperator}, wprost${topicLabel ? ` jeśli chodzi o ${topicLabel}` : ''}: najpierw sprawdziłbym, co realnie działa już teraz, zamiast zgadywać na sucho${airGapHint}. Co w tej sprawie jest dla Ciebie najważniejsze?`,
-        `Patrząc rzeczowo${hasPrevContext && lastRealAssistant ? ' w nawiązaniu do tego, o czym przed chwilą pisaliśmy' : ''}: dobrze mieć tu jeden konkretny punkt odniesienia. Napisz krótko, między czym a czym wybierasz albo jaki efekt chcesz zobaczyć.`,
+    if (isHowToAdvice) {
+      const adviceCandidates = [
+        `Najlepiej zacząć od jednego konkretnego, małego kroku zamiast próbować ogarnąć całość naraz, ${shortOperator}${topicHint ? ` — zwłaszcza gdy w grę wchodzi ${topicHint}` : ''}. ` +
+          `Warto najpierw określić prosty cel na dziś, wyciąć rozpraszacze i sprawdzić efekt w praktyce. Chcesz, żebym ułożyła z tego krótką listę 3 kroków dopasowaną do Twojej sytuacji?`,
+        `Dobrym sposobem jest rozbicie tego na trzy proste etapy, ${shortOperator}: najpierw szybkie rozeznanie, co jest kluczowe, potem jeden konkretny ruch jeszcze dzisiaj, a na końcu korekta po pierwszych wynikach. Powiedz, od jakiego punktu startujesz, a dopasuję plan od razu.`,
       ];
-      text = pickFreshRelationalCandidate(opinionCandidates, recentAssistantReplies, trimmed);
-    } else if (isYesNoQuestion) {
-      const yesNoCandidates = [
-        `Jeśli mam odpowiedzieć wprost${topicLabel ? ` w sprawie ${topicLabel}` : ''}, ${shortOperator}: z samego tego pytania brakuje mi jeszcze jednego szczegółu, żeby odpowiedzieć pewnym „tak” albo „nie”${airGapHint}. Doprecyzuj krótko kontekst, a powiem Ci od razu.`,
-        `${shortOperator}, mogę to sprawdzić od razu${topicLabel ? ` pod kątem ${topicLabel}` : ''} — napisz jednym zdaniem, o który konkretny fragment albo sytuację pytasz, żebym nie strzelał w ciemno.`,
-      ];
-      text = pickFreshRelationalCandidate(yesNoCandidates, recentAssistantReplies, trimmed);
+      text = pickFreshRelationalCandidate(adviceCandidates, recentAssistantReplies, trimmed);
     } else if (isDirectQuestion) {
       const questionCandidates = [
-        `${shortOperator}, słyszę pytanie${topicLabel ? ` o ${topicLabel}` : ''}${airGapHint}. Żeby odpowiedzieć Ci konkretnie, a nie ogólnikowo — doprecyzuj proszę w jednym zdaniu, co dokładnie masz teraz na myśli.`,
-        `Jasne, ${shortOperator} — mogę to od razu rozpisać albo przedyskutować${topicLabel ? ` (${topicLabel})` : ''}. Powiedz tylko krótko, czego dokładnie dotyczy to pytanie lub od czego chcesz zacząć.`,
+        `Ciekawe pytanie, ${shortOperator}${topicHint ? ` — szczególnie w kontekście tego, jak łączy się tu ${topicHint}` : ''}. ` +
+          `Patrząc na to na chłodno i praktycznie, najważniejsze jest wyłapanie głównej przyczyny i jednego kierunku, który realnie daje wartość, zamiast rozdrabniać się na dziesięć wątków naraz. Jak Ty to obecnie oceniasz ze swojej strony?`,
+        `Odpowiadając wprost, ${shortOperator}: ${topicHint ? `w temacie takim jak ${topicHint} ` : ''}najwięcej daje połączenie zdrowego rozsądku z otwartością na sprawdzenie jednej nowej opcji w praktyce. ` +
+          `Czy bardziej zależy Ci tu na szybkim rozwiązaniu, czy na szerszym spojrzeniu z kilku stron?`,
+        `Dobre ujęcie sprawy, ${shortOperator}. Moim zdaniem warto zacząć od tego, co w tej sytuacji ma dla Ciebie największe znaczenie — wtedy reszta decyzji układa się zaskakująco prosto. Co Cię najbardziej skłoniło, żeby akurat teraz się nad tym zastanowić?`,
       ];
       text = pickFreshRelationalCandidate(questionCandidates, recentAssistantReplies, trimmed);
     } else {
       const statementCandidates = [
-        `Przyjąłem, ${shortOperator}${topicLabel ? ` (${topicLabel})` : ''}. Jeśli chcesz, możemy to od razu pociągnąć dalej albo rozwinąć z konkretnego miejsca — w którą stronę idziemy?`,
-        `Jasne, ${shortOperator} — jestem tu na bieżąco w rozmowie${hasPrevContext ? ' i pamiętam nasz wątek' : ''}. Napisz śmiało kolejne zdanie albo zapytaj wprost o to, co teraz Cię ciekawi.`,
+        `Rozumiem Twój punkt widzenia, ${shortOperator}${topicHint ? ` — wątek dotyczący ${topicHint} brzmi bardzo konkretnie i sensownie` : ''}. ` +
+          `Podoba mi się takie spokojne, bezpośrednie podejście bez zbędnego komplikowania. W którą stronę chcesz teraz pociągnąć ten temat?`,
+        `Słucham Cię uważnie, ${shortOperator}! To, o czym piszesz, ma sporo sensu i dobrze otwiera dalszą rozmowę. ` +
+          `Chcesz rozwinąć ten wątek głębiej, porównać różne pomysły, czy po prostu luźno o tym pogadać?`,
+        `Ciekawa obserwacja, ${shortOperator}${topicHint ? ` — temat ${topicHint} zdecydowanie ma potencjał` : ''}. ` +
+          `Lubię takie szczere wymiany myśli bez sztywnego scenariusza. Co według Ciebie byłoby tutaj najciekawszym kolejnym krokiem?`,
       ];
       text = pickFreshRelationalCandidate(statementCandidates, recentAssistantReplies, trimmed);
     }
@@ -1566,7 +1391,6 @@ export function runA97OmegaNonStatisticalInference(input: {
     !isWellnessOrMoodQuery &&
     !isHumorOrTriviaQuery &&
     (isChatRepairAndTestQuery ||
-      isSoleChatUserOrA97ConfigureQuery ||
       isModelArchitectureQuery ||
       lower.includes('zakładki') ||
       lower.includes('zakladki') ||
