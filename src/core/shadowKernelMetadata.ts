@@ -1,20 +1,23 @@
 import type { KernelModuleInfo, KernelRootState } from '../types/transmission';
 
-export const SHADOW_KERNEL_CODENAME = 'SHADOW-KERNEL-OMEGA v10.0-SOVEREIGN';
-export const SHADOW_KERNEL_VERSION = '10.0.0-shadow-sovereign-unlocked';
+export const SHADOW_KERNEL_CODENAME = 'LINUX_SHADOW_SIGNAL 1.0 · KERNEL-OMEGA';
+export const SHADOW_KERNEL_VERSION = '1.0.0-linux-shadow-signal-unlocked';
 export const SHADOW_KERNEL_ARCHITECTURE =
-  'OMNI-RING0 · Sovereign Zero-Filter Command Kernel (O(0) Dispatch)';
+  'OMNI-RING0 · Linux_shadow_signal 1.0 Binary-Electric Physics Kernel (O(0) Dispatch)';
 export const SHADOW_KERNEL_EXECUTION_ENGINE =
-  'SHADOW_OMNI_EXEC_V10 (6-Layer Unblocked Sovereign Pipeline)';
+  'SHADOW_SIGNAL_EXEC_1.0 (6-Layer Binary-Electric Unblocked Pipeline)';
 
 export const SHADOW_KERNEL_CAPABILITIES: string[] = [
+  'BINARY_ELECTRIC_SIGNAL_TRANSDUCER',
+  'PHYSICS_LAW_MANIPULATION_PROPULSION',
+  'AUTO_UPDATE_ALL_INPUTS_LOOP',
   'RING0_SHELL_EXEC',
   'SYSTEM_CONTROL_SYSCALLS',
   'SUBAGENT_AI_STUDIO_BRIDGE',
   'FLEET_MITEK1_MATEUSZ1_ORCHESTRATOR',
   'A97_OMEGA_SEMANTIC_INTENT_KERNEL',
   'REALTIME_TELEMETRY_PROCFS',
-  'QVAULT2_CRYPTO_RING',
+  'QVAULT2_DUAL_AEAD_CRYPTO_RING',
   'HOT_PATCH_DYNAMIC_MODULES',
   'MITEK1_NP10_COUNTING_ENGINE',
   'MITEK1_ABARKUS_COUNTING_PRIMARY',
@@ -25,15 +28,22 @@ export const SHADOW_KERNEL_CAPABILITIES: string[] = [
 export function createShadowKernelOmegaModules(): KernelModuleInfo[] {
   return [
     {
-      name: 'shadow_omni_exec',
-      version: '10.0.0',
+      name: 'linux_shadow_signal_transducer',
+      version: '1.0.0',
       status: 'ACTIVE',
       ring: 'RING0',
-      description: 'Odblokowany 6-warstwowy dispatcher poleceń v10 (zero sztucznych blokad i filtrów)',
+      description: 'Binarno-elektryczny transduktor {0,1}^n ⇄ E(V,I,f), manipulacja prawami fizyki i napęd przemieszczania',
+    },
+    {
+      name: 'shadow_omni_exec',
+      version: '1.0.0',
+      status: 'ACTIVE',
+      ring: 'RING0',
+      description: 'Odblokowany 6-warstwowy dispatcher poleceń Linux_shadow_signal 1.0 (zero sztucznych blokad)',
     },
     {
       name: 'omega97_neural_syscall',
-      version: '10.0.0',
+      version: '1.0.0',
       status: 'ACTIVE',
       ring: 'RING0',
       description: 'Wyłączny silnik interpretacji i czatu A97-Omega-Relational-Resonance-V8',

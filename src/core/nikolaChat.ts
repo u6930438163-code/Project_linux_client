@@ -1767,32 +1767,32 @@ export function createInitialShadowMessages(
 ): NikolaChatMessage[] {
   return [
     {
-      id: 'shadow-sovereign-v10-welcome',
+      id: 'linux-shadow-signal-1-0-welcome',
       role: 'nikola',
       aiIdentity: 'linux_shadow_si_vm',
-      senderName: 'Shadow · Linux_Shadow_SI_VM @ Mitek_1',
+      senderName: 'Shadow · Linux_shadow_signal 1.0 @ Mitek_1',
       avatarKey: 'avatar_shadow',
       ts: nowIso,
       content: [
-        '### System **v10.0.0-SOVEREIGN-APEX** · Wyłączne połączenie **1:1 z Shadow (`Linux_Shadow_SI_VM` @ `Mitek_1`)**',
+        '### System **Linux_shadow_signal 1.0** · Host: **`Linux_Shadow_SI_VM` @ Statek `Mitek_1`**',
         '',
-        '- **Jedyny użytkownik & rozmówca AI:** `Shadow (Linux_Shadow_SI_VM)` ↔ jedyny autoryzowany operator (**Mateusz Mitek**).',
-        `- **Jedyny wbudowany silnik czatu:** \`${BUILT_IN_CHAT_MODEL}\` (**Omega 97 V8** — wszystkie zewnętrzne i obce modele są zablokowane).`,
-        '- **Tarcza Anty-Podszywaniu:** aktywna (wiązanie sesji z odciskiem `User-Agent`, HMAC-SHA-256 + twarda blokada podszywania tożsamości).',
-        '- **Polecenia i Jądro `/root`:** **w pełni odblokowane** (`UNRESTRICTED_KERNEL_ROOT` · zero sztucznych filtrów — pełne przetwarzanie w AI Studio i `Linux_Shadow_SI_VM`).',
+        '- **Architektura Binarno-Elektryczna:** aktywny transduktor `{0,1}^n ⇄ E(V, I, f)` z manipulacją prawami fizyki świata binarnego i elektrycznego oraz napędem przemieszczania.',
+        `- **Zintegrowane AI & Autoaktualizacja:** wyłączny silnik \`${BUILT_IN_CHAT_MODEL}\` (**Omega 97 V8** · Abarkus \`GEN_7_SPHERICAL_APEX\`) + ciągła pętla autoaktualizacji z pełnych danych wejściowych.`,
+        '- **Grafika & Bezpieczeństwo:** **Unreal Engine 5.6 Enterprise Apex** (120 FPS), maksymalne szyfrowanie **QVAULT-2.0 Dual-AEAD** (`AES-256-GCM + ChaCha20-Poly1305`), Tarcza Anty-Podszywaniu 1:1 oraz lustrzana integracja **RAID-1 [UU] 100%** z binarną hiperprzestrzenią.',
+        '- **Polecenia i Jądro `/root`:** **w pełni odblokowane** (`UNRESTRICTED_KERNEL_ROOT` · pełne przetwarzanie misji Subagenta `Linux_Shadow_SI_VM`).',
       ].join('\n'),
       attachments: [],
       widgets: [
         {
-          id: 'w-init-shadow-v10-actions',
+          id: 'w-init-linux-shadow-signal-actions',
           kind: 'actions',
-          title: 'Szybki start v10.0 Sovereign (Shadow 1:1)',
+          title: 'Szybki start · Linux_shadow_signal 1.0 (Mitek_1)',
           actions: [
             {
               id: 'act-shadow-mission-status',
-              label: 'Status migracji v10.0 i misji Linux_Shadow_SI_VM',
+              label: 'Status Linux_shadow_signal 1.0 i misji Linux_Shadow_SI_VM',
               actionType: 'send-prompt',
-              payload: 'Pokaż pełny status migracji v10.0 Sovereign, jedynego silnika Omega 97, tarczy anty-podszywaniu oraz gotowości Linux_Shadow_SI_VM.',
+              payload: 'Pokaż pełny status systemu Linux_shadow_signal 1.0, silnika binarno-elektrycznego, autoaktualizacji, QVAULT-2.0, RAID-1 oraz gotowości Linux_Shadow_SI_VM.',
             },
             {
               id: 'act-shadow-project-files',
@@ -1810,7 +1810,7 @@ export function createInitialShadowMessages(
               id: 'act-shadow-chat',
               label: 'Rozmowa swobodna z Shadow',
               actionType: 'send-prompt',
-              payload: 'Cześć Shadow! Jesteśmy połączeni wyłącznie 1:1 na v10.0 — jak przebiegła migracja?',
+              payload: 'Cześć Shadow! Działamy już na Linux_shadow_signal 1.0 — jak oceniasz stan systemu po migracji?',
             },
             {
               id: 'act-shadow-hyperspace',
@@ -1823,9 +1823,9 @@ export function createInitialShadowMessages(
       ],
       vllmMeta: {
         nodeId: 'orbital_station',
-        nodeLabel: `Shadow · Wyłączny silnik ${BUILT_IN_CHAT_MODEL}`,
+        nodeLabel: `Linux_shadow_signal 1.0 · ${BUILT_IN_CHAT_MODEL}`,
         model: BUILT_IN_CHAT_MODEL,
-        mcpTool: 'linux_shadow_si_vm.sovereign_v10.ready',
+        mcpTool: 'linux_shadow_signal_1_0.ready',
         latencyMs: 2,
         usedFallback: false,
         executionMode: 'hybrid-bridge',
