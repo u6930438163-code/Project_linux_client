@@ -60,10 +60,10 @@
       "label": "Jądro Ring-0 SHADOW-KERNEL-OMEGA",
       "endpoint": "POST /api/kernel/exec",
       "connected": true,
-      "executionsCount": 5
+      "executionsCount": 6
     }
   ],
-  "totalExecutions": 18,
-  "lastExecutedAt": "2026-12-15T14:42:59.851Z",
-  "syncedAt": "2026-12-15T14:43:00.148Z"
+  "totalExecutions": 19,
+  "lastExecutedAt": "2026-12-15T14:44:30.779Z",
+  "syncedAt": "2026-12-15T14:44:31.045Z"
 }
