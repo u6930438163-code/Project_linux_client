@@ -238,7 +238,20 @@ export default function App() {
   const [loginError, setLoginError] = useState('');
   useEffect(() => {
     let active = true;
-    const requireAuth = () => { if (active) setAuthorized(false); };
+    let reauthInFlight = false;
+    const requireAuth = () => {
+      if (!active || reauthInFlight) return;
+      reauthInFlight = true;
+      void ensureOperatorShieldSession('Mateusz Mitek')
+        .then((session) => {
+          if (active && !session) {
+            setAuthorized(false);
+          }
+        })
+        .finally(() => {
+          reauthInFlight = false;
+        });
+    };
     window.addEventListener('shadow:authentication-required', requireAuth);
     void ensureOperatorShieldSession().then((session) => {
       if (active) { setAuthorized(Boolean(session)); setChecking(false); }

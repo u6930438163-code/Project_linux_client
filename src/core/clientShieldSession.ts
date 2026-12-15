@@ -95,20 +95,31 @@ export async function shieldFetch(input: RequestInfo | URL, init?: RequestInit):
   if (res.status === 403) {
     try {
       const cloned = res.clone();
-      const body = (await cloned.json()) as { lockedByOperator?: boolean; reasonCode?: string; authRequired?: boolean };
-      if (body.authRequired) {
+      const body = (await cloned.json()) as {
+        lockedByOperator?: boolean;
+        reasonCode?: string;
+        authRequired?: boolean;
+        blocked?: boolean;
+      };
+      const isRecoverableSessionFailure =
+        Boolean(body?.authRequired) ||
+        (Boolean(body?.lockedByOperator) &&
+          !body?.blocked &&
+          (body.reasonCode !== 'IMPERSONATION' || body.reasonCode === 'SESSION_EXPIRED'));
+      if (isRecoverableSessionFailure) {
         activeSession = null;
-        window.dispatchEvent(new Event('shadow:authentication-required'));
+        const renewed = await ensureOperatorShieldSession('Mateusz Mitek');
+        if (renewed?.token) {
+          const retryHeaders = buildShieldHeaders(init?.headers);
+          return fetch(input, {
+            ...init,
+            headers: retryHeaders,
+          });
+        }
+        if (body.authRequired) {
+          window.dispatchEvent(new Event('shadow:authentication-required'));
+        }
         return res;
-      }
-      if (body?.lockedByOperator && body.reasonCode !== 'IMPERSONATION') {
-        activeSession = null;
-        await ensureOperatorShieldSession('Mateusz Mitek');
-        const retryHeaders = buildShieldHeaders(init?.headers);
-        return fetch(input, {
-          ...init,
-          headers: retryHeaders,
-        });
       }
     } catch {
       // keep original 403 response

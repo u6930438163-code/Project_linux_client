@@ -16,7 +16,7 @@
   "workspaceName": "applet",
   "engine": "A97-Omega-Relational-Resonance-V8",
   "countingMode": "ABARKUS_PRIMARY",
-  "abarkusRecordsCount": 65,
+  "abarkusRecordsCount": 60,
   "kernelBridge": "AEON-OMEGA OS v1.0.0 · OMEGA-KERNEL-97 (1.0.0-aeon-omega-unlocked)",
   "chatCommandPrefixes": [
     "@linux_shadow_si_vm",
@@ -39,31 +39,31 @@
       "label": "API Subagenta AI Studio",
       "endpoint": "POST /api/subagent/linux-vm/execute",
       "connected": true,
-      "executionsCount": 8
+      "executionsCount": 3
     },
     {
       "id": "chat",
       "label": "Czat AI (Shadow · Omega 97)",
       "endpoint": "POST /api/chat/send",
       "connected": true,
-      "executionsCount": 26
+      "executionsCount": 0
     },
     {
       "id": "vm_console",
       "label": "Konsola Linux_Shadow_SI_VM",
       "endpoint": "POST /api/vm/command",
       "connected": true,
-      "executionsCount": 7
+      "executionsCount": 0
     },
     {
       "id": "kernel_exec",
       "label": "Jądro Ring-0 SHADOW-KERNEL-OMEGA",
       "endpoint": "POST /api/kernel/exec",
       "connected": true,
-      "executionsCount": 21
+      "executionsCount": 2
     }
   ],
-  "totalExecutions": 68,
-  "lastExecutedAt": "2026-12-15T12:08:00.959Z",
-  "syncedAt": "2026-12-15T12:08:03.521Z"
+  "totalExecutions": 11,
+  "lastExecutedAt": "2026-12-15T12:58:49.835Z",
+  "syncedAt": "2026-12-15T12:58:50.130Z"
 }

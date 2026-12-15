@@ -4367,7 +4367,14 @@ async function startServer(): Promise<void> {
   const app = express();
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
-  const securityTracker = createRuntimeSecurityTracker();
+  const sessionSecretSeed =
+    process.env.SHADOW_SESSION_SECRET?.trim() ||
+    process.env.SHADOW_ADMIN_TOKEN?.trim() ||
+    process.env.VAULT_MASTER_KEY?.trim() ||
+    undefined;
+  const securityTracker = createRuntimeSecurityTracker(undefined, {
+    channelSecretSeed: sessionSecretSeed,
+  });
   const hwBridgeVerifier = new HardwareAntiReplayVerifier(60_000);
   let hwBridgeHmacSecret = crypto
     .createHash('sha256')
@@ -4577,6 +4584,19 @@ async function startServer(): Promise<void> {
         { userAgent: reqUa }
       );
       if (verified.impersonationDetected) {
+        if (
+          verified.signatureMismatch &&
+          !verified.userAgentMismatch &&
+          isAuthorizedAdminRequest(req)
+        ) {
+          res.status(403).json({
+            ok: false,
+            lockedByOperator: true,
+            reasonCode: 'SESSION_EXPIRED',
+            error: 'Sesja wygasła po restarcie serwera — trwa automatyczne odnawianie.',
+          });
+          return;
+        }
         securityTracker.metrics.impersonationAttemptsBlocked += 1;
         securityTracker.metrics.unauthorizedConnectionsBlocked += 1;
         securityTracker.antiEavesdropShield.recordBlockedAttempt(
@@ -11826,7 +11846,7 @@ async function startServer(): Promise<void> {
           nextDelaySeconds,
           new Date().toISOString()
         );
-        persistSpontaneousChat();
+        // Keep silent idle checks strictly in memory (avoid unnecessary disk writes on idle)
         return { ok: true, wrote: false };
       } finally {
         spontaneousTurnInFlight = false;
@@ -12388,22 +12408,18 @@ async function startServer(): Promise<void> {
       }
     }
 
-    // 2. Periodic background Abarkus evolution every 6th cycle (or on forced optimization)
+    // 2. Abarkus evolution & disk persistence run only on explicit/forced triggers
+    // (never rewrite workspace manifests during idle background timer ticks, which would disturb preview file watchers)
     const nextCycleNum = linuxVmBackgroundDaemon.cyclesCompleted + 1;
-    let evolvedCycle = false;
-    if (
-      linuxVmBackgroundDaemon.autoEvolveAbarkusAndMateusz1 &&
-      (nextCycleNum % 6 === 0 || options?.force)
-    ) {
-      evolvedCycle = true;
+    if (linuxVmBackgroundDaemon.autoEvolveAbarkusAndMateusz1 && options?.force) {
       const baseAb = ensureHydratedMitek1AbarkusState(vmState.mitek1Abarkus, vmState, nowIso).state;
       const evolvedAb = runAbarkusEvolutionCycle(baseAb, vmState, {
-        trigger: `Automatyczny cykl w tle Linux_Shadow_SI_VM #${nextCycleNum}`,
+        trigger: `Cykl Linux_Shadow_SI_VM #${nextCycleNum}`,
         nowIso,
       });
       const sealedAb = commitMitek1AbarkusMutation(
         evolvedAb.state,
-        `Cykl w tle #${nextCycleNum} (Abarkus Gen #${evolvedAb.state.evolution.generation})`,
+        `Cykl #${nextCycleNum} (Abarkus Gen #${evolvedAb.state.evolution.generation})`,
         nowIso
       );
       parts.push(`Abarkus Gen #${sealedAb.evolution.generation} (${sealedAb.evolution.fitnessPct}%)`);
@@ -12415,11 +12431,9 @@ async function startServer(): Promise<void> {
 
     const summary = `Cykl tła #${nextCycleNum}: ${parts.join(' · ')}`;
     linuxVmBackgroundDaemon = recordBackgroundDaemonCycle(linuxVmBackgroundDaemon, summary, nowIso);
-    if (options?.force || evolvedCycle) {
+    if (options?.force) {
       persistBackgroundDaemon();
       schedulePersist();
-    }
-    if (options?.force) {
       persistAuxiliaryInfrastructureBundles(vmState);
     }
 
@@ -12794,6 +12808,10 @@ export function injectQuery(url) {
               { userAgent: wsUa }
             );
             if (verified.impersonationDetected) {
+              if (verified.signatureMismatch && !verified.userAgentMismatch) {
+                securityTracker.metrics.wsUnauthorizedClosed += 1;
+                return false;
+              }
               securityTracker.metrics.impersonationAttemptsBlocked += 1;
               securityTracker.metrics.wsUnauthorizedClosed += 1;
               securityTracker.antiEavesdropShield.recordBlockedAttempt(
@@ -13633,13 +13651,10 @@ export function injectQuery(url) {
   // or when powerState changes — zero radio/CPU wakeups for mobile browsers idling in Chat.
   setInterval(() => {
     const prevPowerState = vmState.powerState;
-    const prevScaleCount = vmState.resources.scaleEventsCount;
     const realHost = readRealHostTelemetry();
     const ticked = tickVmFrame(vmState, new Date().toISOString(), realHost);
     vmState = ticked.state;
-    if (vmState.resources.scaleEventsCount !== prevScaleCount) {
-      schedulePersist();
-    }
+    // Do not write full vm-transmission-state.json to disk on idle auto-balloon telemetry ticks
     if (clients.size > 0) {
       const powerChanged = vmState.powerState !== prevPowerState;
       let framePayload: string | null = null;
@@ -13928,9 +13943,15 @@ export function injectQuery(url) {
     }, delayMs);
   };
 
+  // Avoid periodic idle GitHub sync writes/git spawns that churn workspace files while the app is open.
+  // Manual sync (/api/system/sync, /api/github/sync) and debounced post-action scheduleLiveGithubAutoSync remain active.
+  let lastPeriodicGithubCheckActivityMs = lastUserChatActivityMs;
   setInterval(() => {
-    void runAutonomousGithubProjectLinuxClientSync('Linux_Shadow_SI_VM · 180s', false);
-  }, 180_000);
+    if (vmState.localLockdown?.active || !vmState.githubSync?.enabled) return;
+    if (lastUserChatActivityMs <= lastPeriodicGithubCheckActivityMs) return;
+    lastPeriodicGithubCheckActivityMs = lastUserChatActivityMs;
+    void runAutonomousGithubProjectLinuxClientSync('Linux_Shadow_SI_VM · auto', false);
+  }, 900_000);
 
   // Real filesystem watcher on data/: if an operator drops a new local DB/file (e.g. svl-364),
   // Nikola can proactively speak up first with factual metadata (never fabricating absent files).

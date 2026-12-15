@@ -215,8 +215,16 @@ export class AntiEavesdropShield {
   private readonly blockedAttempts: BlockedConnectionAttempt[] = [];
   private readonly sessionTtlMs: number;
 
-  constructor(sessionTtlMs = 12 * 60 * 60 * 1000) {
-    this.channelSecret = crypto.randomBytes(32);
+  constructor(sessionTtlMs = 12 * 60 * 60 * 1000, channelSecretSeed?: Buffer | string) {
+    if (channelSecretSeed && channelSecretSeed.length > 0) {
+      this.channelSecret = crypto
+        .createHash('sha256')
+        .update(channelSecretSeed)
+        .update(':shadow-anti-eavesdrop-v1')
+        .digest();
+    } else {
+      this.channelSecret = crypto.randomBytes(32);
+    }
     this.sessionTtlMs = Math.max(60_000, sessionTtlMs);
   }
 
@@ -308,7 +316,14 @@ export class AntiEavesdropShield {
     rawToken: string | undefined | null,
     nowMs = Date.now(),
     options?: { userAgent?: string }
-  ): { valid: boolean; session: OperatorShieldSession | null; reason: string; impersonationDetected?: boolean } {
+  ): {
+    valid: boolean;
+    session: OperatorShieldSession | null;
+    reason: string;
+    impersonationDetected?: boolean;
+    signatureMismatch?: boolean;
+    userAgentMismatch?: boolean;
+  } {
     this.pruneExpired(nowMs);
     if (!rawToken || typeof rawToken !== 'string') {
       return { valid: false, session: null, reason: 'Brak tokenu sesji operatora.' };
@@ -337,6 +352,7 @@ export class AntiEavesdropShield {
         valid: false,
         session: null,
         impersonationDetected: true,
+        signatureMismatch: true,
         reason: 'Odrzucono sfałszowany podpis tokenu sesji.',
       };
     }
@@ -375,6 +391,7 @@ export class AntiEavesdropShield {
           valid: false,
           session: null,
           impersonationDetected: true,
+          userAgentMismatch: true,
           reason: 'Wykryto próbę podszycia (niezgodny odcisk klienta User-Agent dla przejętego tokenu).',
         };
       }
@@ -576,12 +593,15 @@ export class WebSocketMessageGuard {
 export const WS_MAX_PAYLOAD_BYTES = 256 * 1024; // 256 KiB anti-exhaustion limit
 export const WS_MAX_MESSAGES_PER_SEC = 45;
 
-export function createRuntimeSecurityTracker(startedAt = new Date().toISOString()) {
+export function createRuntimeSecurityTracker(
+  startedAt = new Date().toISOString(),
+  options?: { channelSecretSeed?: Buffer | string }
+) {
   const apiGeneralLimiter = new SlidingWindowRateLimiter(60_000, 300);
   const apiStateReadLimiter = new SlidingWindowRateLimiter(60_000, 600);
   const apiSensitiveLimiter = new SlidingWindowRateLimiter(60_000, 60);
   const wsGuard = new WebSocketMessageGuard(WS_MAX_MESSAGES_PER_SEC, 1_000);
-  const antiEavesdropShield = new AntiEavesdropShield();
+  const antiEavesdropShield = new AntiEavesdropShield(undefined, options?.channelSecretSeed);
 
   const metrics: SecurityHardeningMetrics = {
     startedAt,
