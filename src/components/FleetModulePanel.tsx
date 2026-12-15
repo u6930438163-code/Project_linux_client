@@ -9,11 +9,14 @@ import {
   Radio,
   Scan,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
   Target,
 } from 'lucide-react';
 import { TACTICAL_SOLAR_CONTACTS } from '../core/fleetSolarMap';
 import type {
+  EarthSolarDefensePlanState,
+  EmergencyPlanId,
   FleetCommandRequest,
   FleetScanRequest,
   TacticalSolarContact,
@@ -27,8 +30,18 @@ import {
 interface FleetModulePanelProps {
   state: VmTransmissionState;
   fleetScanning: boolean;
+  defenseBusy?: boolean;
   onScanFleet: (req: FleetScanRequest) => Promise<{ ok: boolean; error?: string }>;
   onFleetCommand: (req: FleetCommandRequest) => Promise<{ ok: boolean; error?: string }>;
+  onDeployDefensePlan?: (payload?: {
+    reason?: string;
+    callsign?: string;
+    vesselName?: string;
+  }) => Promise<{ ok: boolean; summary?: string; defensePlan?: EarthSolarDefensePlanState; error?: string }>;
+  onEmergencyPlanAction?: (
+    planId: EmergencyPlanId | string,
+    mode?: 'drill' | 'activate' | 'stand_down'
+  ) => Promise<{ ok: boolean; summary?: string; defensePlan?: EarthSolarDefensePlanState; error?: string }>;
   onSendScanToNikola: (prompt: string) => void;
   onRestoreDoubleVpn: () => Promise<void>;
   onCaptureSnapshot: (dataUrl: string, label?: string) => Promise<boolean>;
@@ -56,13 +69,17 @@ function formatShortTime(iso: string): string {
 export const FleetModulePanel: React.FC<FleetModulePanelProps> = ({
   state,
   fleetScanning,
+  defenseBusy = false,
   onScanFleet,
   onFleetCommand,
+  onDeployDefensePlan,
+  onEmergencyPlanAction,
   onSendScanToNikola,
   onRestoreDoubleVpn,
   onCaptureSnapshot,
 }) => {
   const { fleet } = state;
+  const defensePlan = state.defensePlan;
   const vpnActive = state.doubleVpn.tunnelActive || Boolean(state.localLockdown?.active);
   const [scanPulseNonce, setScanPulseNonce] = useState(0);
   const [scanPulseScope, setScanPulseScope] = useState<'single' | 'system'>('single');
@@ -991,6 +1008,230 @@ export const FleetModulePanel: React.FC<FleetModulePanelProps> = ({
           </div>
         </aside>
       </div>
+
+      {/* Plan Obronny Ziemi i Układu Słonecznego (OMEGA-SHIELD) + Plany Awaryjne A-F */}
+      <section
+        data-testid="omega-shield-defense-panel"
+        className="border border-amber-500/40 bg-[#0b101a] p-5 space-y-5"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800 pb-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-amber-300">
+              <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />
+              <span className="font-semibold uppercase tracking-wide">
+                Plan Obronny Ziemi i Układu Słonecznego (OMEGA-SHIELD)
+              </span>
+            </div>
+            <h2 className="font-display text-lg font-semibold text-slate-100">
+              Tarcza Orbitalna 3 Pierścieni i Plany Awaryjne A–F
+            </h2>
+            <p className="text-xs font-mono text-slate-400">
+              {defensePlan
+                ? `Gotowość: ${defensePlan.readinessLevel} · Pokrycie: ${defensePlan.readinessScorePct}% · Krążownik: ${defensePlan.commissionedCruisers.join(', ') || 'MOI-01'} · Węzły: ${defensePlan.activeFleetCount} · RAID-1: ${defensePlan.raid1MirrorVerified ? '100%' : 'SYNC'}`
+                : 'Zsynchronizuj plan obronny OMEGA-SHIELD oraz krążownik MITEK-OMEGA-INFINITAS (MOI-01) z subagentem Linux_Shadow_SI_VM.'}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {onDeployDefensePlan && (
+              <button
+                type="button"
+                data-testid="deploy-omega-shield-btn"
+                disabled={defenseBusy}
+                onClick={async () => {
+                  setFeedback(null);
+                  const res = await onDeployDefensePlan({
+                    reason: 'Ręczne wdrożenie i synchronizacja OMEGA-SHIELD + MOI-01 z panelu Flota',
+                  });
+                  setFeedback({
+                    kind: res.ok ? 'ok' : 'err',
+                    text: res.ok
+                      ? 'Plan Obronny OMEGA-SHIELD i krążownik MITEK-OMEGA-INFINITAS (MOI-01) zsynchronizowane w całej infrastrukturze.'
+                      : res.error || 'Błąd wdrożenia planu OMEGA-SHIELD.',
+                  });
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-amber-500 text-slate-950 hover:bg-amber-400 disabled:opacity-50 cursor-pointer"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                {defenseBusy
+                  ? 'Synchronizacja OMEGA-SHIELD...'
+                  : 'Wdróż / Synchronizuj Tarczę OMEGA-SHIELD + Krążownik MOI-01'}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() =>
+                onSendScanToNikola(
+                  'Shadow (Linux_Shadow_SI_VM), podaj aktualny raport gotowości Planu Obronnego Ziemi i Układu Słonecznego (OMEGA-SHIELD), krążownika MOI-01 oraz status Planów Awaryjnych A-F.'
+                )
+              }
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border border-amber-500/40 bg-[#121826] text-amber-200 hover:border-amber-400 cursor-pointer"
+            >
+              <MessageSquare className="w-3.5 h-3.5 shrink-0" />
+              Raport obronny w Czacie
+            </button>
+          </div>
+        </div>
+
+        {defensePlan && (
+          <>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+              {defensePlan.rings.map((ring) => (
+                <div
+                  key={ring.ringId}
+                  className="border border-slate-800 bg-[#070a12] p-4 space-y-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2 text-xs font-mono">
+                    <span className="font-semibold text-amber-300">{ring.codeName}</span>
+                    <span className="text-emerald-300 tabular-nums">
+                      {ring.readinessPct}% · {ring.shieldStatus}
+                    </span>
+                  </div>
+                  <div className="text-sm font-medium text-slate-100">{ring.orbitRangeLabel}</div>
+                  <div className="text-[11px] font-mono text-slate-400 space-y-1">
+                    <div>
+                      Zakres: <span className="text-slate-200">{ring.radiusAuLabel}</span> · Dowódca:{' '}
+                      <span className="text-cyan-300">{ring.leadVesselCallsign}</span>
+                    </div>
+                    <div className="truncate">
+                      Jednostki ({ring.assignedCallsigns.length}):{' '}
+                      <span className="text-slate-200">
+                        {ring.assignedCallsigns.slice(0, 6).join(', ')}
+                        {ring.assignedCallsigns.length > 6
+                          ? ` +${ring.assignedCallsigns.length - 6}`
+                          : ''}
+                      </span>
+                    </div>
+                    <div>
+                      Monitorowane cele: <span className="text-rose-300">{ring.monitoredContacts.length}</span> ·{' '}
+                      <span className="text-slate-300">{ring.protocolSummary}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                <span className="text-slate-200 font-semibold uppercase">
+                  Plany Awaryjne Infrastruktury i Floty (Plan A–F)
+                </span>
+                <span className="text-slate-400 tabular-nums">
+                  Aktywne:{' '}
+                  {defensePlan.contingencyPlans
+                    .filter((p) => p.targetState === 'ACTIVE_ENGAGED')
+                    .map((p) => p.code)
+                    .join(', ') || 'STANDBY'}{' '}
+                  · Ostatnia synchronizacja: {formatShortTime(defensePlan.lastSynchronizedAt)}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                {defensePlan.contingencyPlans.map((plan) => {
+                  const isActive = plan.targetState === 'ACTIVE_ENGAGED';
+                  const isDrilled = plan.targetState === 'DRILL_VERIFIED';
+                  return (
+                    <div
+                      key={plan.id}
+                      data-testid={`emergency-plan-card-${plan.id}`}
+                      className={`border p-3.5 flex flex-col justify-between gap-3 ${
+                        isActive
+                          ? 'border-rose-500/70 bg-rose-950/20'
+                          : isDrilled
+                            ? 'border-emerald-500/45 bg-[#071012]'
+                            : 'border-slate-800 bg-[#070a12]'
+                      }`}
+                    >
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
+                          <span className="font-bold text-amber-300">{plan.code}</span>
+                          <span
+                            className={
+                              isActive
+                                ? 'text-rose-300 font-semibold'
+                                : isDrilled
+                                  ? 'text-emerald-300'
+                                  : 'text-cyan-300'
+                            }
+                          >
+                            {plan.targetState} · RTO {plan.rtoSeconds}s
+                          </span>
+                        </div>
+                        <div className="text-xs font-semibold text-slate-100">{plan.title}</div>
+                        <p className="text-[11px] font-mono text-slate-400">
+                          Wyzwalacz: <span className="text-slate-300">{plan.triggerCondition}</span>
+                        </p>
+                        <p className="text-[11px] font-mono text-slate-400">
+                          Wykonawcy:{' '}
+                          <span className="text-cyan-300">{plan.primaryExecutors.join(', ')}</span>
+                        </p>
+                      </div>
+
+                      {onEmergencyPlanAction && (
+                        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-800/80">
+                          <button
+                            type="button"
+                            disabled={defenseBusy}
+                            onClick={async () => {
+                              setFeedback(null);
+                              const res = await onEmergencyPlanAction(plan.id, 'drill');
+                              setFeedback({
+                                kind: res.ok ? 'ok' : 'err',
+                                text: res.ok
+                                  ? `Przetestowano ${plan.code} (${plan.title}).`
+                                  : res.error || 'Błąd testu planu awaryjnego.',
+                              });
+                            }}
+                            className="px-2.5 py-1 text-[11px] font-mono border border-cyan-500/40 bg-[#0e1525] text-cyan-200 hover:border-cyan-400 disabled:opacity-50 cursor-pointer"
+                          >
+                            Test (Drill)
+                          </button>
+                          <button
+                            type="button"
+                            disabled={defenseBusy || isActive}
+                            onClick={async () => {
+                              setFeedback(null);
+                              const res = await onEmergencyPlanAction(plan.id, 'activate');
+                              setFeedback({
+                                kind: res.ok ? 'ok' : 'err',
+                                text: res.ok
+                                  ? `Aktywowano ${plan.code} (${plan.title}).`
+                                  : res.error || 'Błąd aktywacji planu awaryjnego.',
+                              });
+                            }}
+                            className="px-2.5 py-1 text-[11px] font-mono border border-rose-500/50 bg-rose-950/30 text-rose-200 hover:border-rose-400 disabled:opacity-45 cursor-pointer"
+                          >
+                            Aktywuj
+                          </button>
+                          {isActive && (
+                            <button
+                              type="button"
+                              disabled={defenseBusy}
+                              onClick={async () => {
+                                setFeedback(null);
+                                const res = await onEmergencyPlanAction(plan.id, 'stand_down');
+                                setFeedback({
+                                  kind: res.ok ? 'ok' : 'err',
+                                  text: res.ok
+                                    ? `Przywrócono gotowość ${plan.code}.`
+                                    : res.error || 'Błąd zmiany statusu planu.',
+                                });
+                              }}
+                              className="px-2.5 py-1 text-[11px] font-mono border border-emerald-500/40 bg-emerald-950/30 text-emerald-200 hover:border-emerald-400 disabled:opacity-50 cursor-pointer"
+                            >
+                              Gotowość
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </>
+        )}
+      </section>
     </div>
   );
 };
