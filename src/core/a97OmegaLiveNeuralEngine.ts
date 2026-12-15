@@ -1,4 +1,3 @@
-import { GENERATED_UI_INSTRUCTION } from './generatedUi';
 import { GoogleGenAI, ThinkingLevel, type Content, type Part } from '@google/genai';
 import type { ChatAttachment, NikolaChatMessage, SpontaneousChatState, SubagentAgentId, VmTransmissionState } from '../types/transmission';
 import type { LiveLlmReplyGenerator } from './nikolaChat';
@@ -163,7 +162,7 @@ function buildCompactShipContext(state: VmTransmissionState): string {
     `[REALNA TELEMETRIA KONTENERA LINUX HOST]: vCPU=${r.allocatedVcpu}/${r.hostTotalVcpu}, RAM=${m.memUsedGb}/${m.memTotalGb} GiB (alokacja VM=${r.allocatedRamGb}/${r.hostTotalRamGb} GiB), CPU=${m.cpuPercent}%, Dysk=${m.diskUsedGb}/${r.hostTotalStorageGb} GiB · GPU (profil wirtualny UE5): ${r.gpuDeviceName ?? 'VFIO GPU'} (${r.allocatedVramGb}/${r.hostTotalVramGb} GiB VRAM), strumień UE5 ${m.fps} FPS (${vllmLatencyMs} ms, ${m.bitrateMbps} Mbps)`,
     `[MOSTEK INFRASTRUKTURY] Stacja orbital_station (węzeł vLLM/SSH+MCP): host=${primary?.label ?? 'orbital_station'}, status=${primary?.health ?? 'ONLINE'}, SSH=${primary?.sshTarget ?? 'shadow@orbital_station'}, MCP=${primary?.mcpEndpoint ?? 'mcp://orbital_station:8000'}, model=${primary?.vllmModel ?? BUILT_IN_CHAT_MODEL}, latencja=${vllmLatencyMs} ms${orbitalAsset ? ` · Jednostka Floty: ${orbitalAsset.name} (${orbitalAsset.callsign}), status=${orbitalAsset.status}, kadłub=${orbitalAsset.hullIntegrity}%, reaktor=${orbitalAsset.reactorOutputPct}%, sektor=${orbitalAsset.orbitBodyId}` : ''} · Węzeł zapasowy: ${fallback?.label ?? 'Lucy_01'} (${fallback?.health ?? 'ONLINE'})`,
     `[POLITYKA SIECIOWA / SYMULACJA TOPOLOGII]: Double VPN (stan polityki aplikacji)=${vpn.tunnelActive ? 'AKTYWNY' : 'ZABLOKOWANY'} (Hop1=${vpn.hop1?.name ?? 'N/A'} [${vpn.hop1?.endpoint ?? 'N/A'}], Hop2=${vpn.hop2?.name ?? 'N/A'} [${vpn.hop2?.endpoint ?? 'N/A'}], szyfr=${vpn.hop1?.cipher ?? 'ChaCha20-Poly1305'}, KillSwitch=${vpn.killSwitchEngaged ? 'ON' : 'OFF'}; uwaga: w kontenerze bez fizycznych interfejsów tun0/wg0 jest to brama polityki aplikacji) · Air-Gap lokalny=${state.localLockdown?.active ? 'AKTYWNY (0 WAN)' : 'WYŁĄCZONY'} · Tarcza 1:1=${state.sovereignLink?.soleOperatorName ?? 'Mateusz Mitek'} · KERNEL /root=${state.kernelRoot?.unlocked ? 'ODBLOKOWANY (powłoka kontenera AI Studio, nie fizyczny bare-metal)' : 'ZABLOKOWANY'} (${state.kernelRoot?.executedCount ?? 0} wykonań)`,
-    `[LUSTRO PLIKÓW / MANIFESTY]: Programowy mirror plikowy RAID-1 (JSON/SHA-256 na dysku, nie fizyczne urządzenie blokowe /dev/md0)=${raid?.syncPercent ?? 100}% (${raid?.status ?? 'ACTIVE_SYNCED'}, ${raid?.mirroredFilesCount ?? 0} plików, SHA-256=${raid?.systemChecksumSha256?.slice(0, 12) ?? 'n/a'}) · Skarbiec QVAULT-2.0 (prawdziwy zapis AES-256-GCM + ChaCha20-Poly1305 na dysku)=${vault?.encrypted ? `ZASZYFROWANY (${vault.encryptedFilesCount} plików, ${vault.algorithmSuite})` : 'GOTOWY'}`,
+    `[LUSTRO PLIKÓW / MANIFESTY]: Programowy mirror plikowy RAID-1 (JSON/SHA-256 na dysku, nie fizyczne urządzenie blokowe /dev/md0)=${raid?.syncPercent ?? 100}% (${raid?.status ?? 'ACTIVE_SYNCED'}, ${raid?.mirroredFilesCount ?? 0} plików, SHA-256=${raid?.systemChecksumSha256?.slice(0, 12) ?? 'n/a'}) · Skarbiec QVAULT-2.0 (prawdziwy zapis AES-256-GCM + ChaCha20-Poly1305 na dysku)=${vault?.encrypted ? `ZASZYFROWANY (${vault.encryptedFilesCount} plików, ${vault.algorithmSuite})` : 'GOTOWY'}${state.dualWorldMirror ? ` · Lustro Dwóch Światów (${state.dualWorldMirror.status}, Kod≡Materia SHA-256=${state.dualWorldMirror.canonicalObjectDigestSha256.slice(0, 12)}, bramka=${state.dualWorldMirror.safetyGate.approved ? 'ZATWIERDZONA' : 'HOLD'})` : ''}`,
     `[FLOTA SOL · DANE SYSTEMOWE] (${fleetAssets.length} jednostek, układ=${state.fleet?.systemName ?? 'Układ Słoneczny'}, trasa=${state.fleet?.activeMcpRoute ?? 'SSH+MCP'}): ${keyShipsSummary || 'brak'}`,
     `Hiperprzestrzeń: ${state.hyperspace?.transmissions?.length ?? 0} transmisji, Moduł Ziemia EARTH-MOD-01=${state.hyperspace?.earthModule?.deployed ? 'AKTYWNY' : 'GOTOWY'} · Światy / Odnowa Ziemi: ${state.hyperspace?.earthModule?.worldRestoration?.activeCount ?? 0}/${state.hyperspace?.earthModule?.worldRestoration?.initiatives?.length ?? 0}`,
   ];
@@ -198,6 +197,16 @@ function buildCompactShipContext(state: VmTransmissionState): string {
       .join(', ');
     parts.push(`Lokalna baza materiałów (${vaultItems.length}): ${titles}`);
   }
+  const recentConsole = (state.consoleLines ?? [])
+    .map((line) => line.text.trim())
+    .filter(Boolean)
+    .slice(-4)
+    .map((line) => line.slice(0, 140));
+  parts.push(
+    recentConsole.length > 0
+      ? `[KONSOLA VM / LOGI JĄDRA (oddzielny strumień techniczny od czatu, ${state.consoleLines?.length ?? recentConsole.length} linii)]: ${recentConsole.join(' | ')}`
+      : '[KONSOLA VM / LOGI JĄDRA]: Bufor konsoli jest obecnie pusty (konsola pokazuje logi terminala i narzędzi, a rozmowa z użytkownikiem toczy się na czacie).'
+  );
   return parts.join('\n');
 }
 
@@ -221,7 +230,6 @@ function buildSystemInstruction(
     '',
     'BIEŻĄCY STAN ŚRODOWISKA I WIEDZY:',
     buildCompactShipContext(state),
-    GENERATED_UI_INSTRUCTION,
   ].join('\n');
 }
 
@@ -244,13 +252,25 @@ function attachmentToInlinePart(att: ChatAttachment): Part | null {
 export function isLegacyCannedFillerMessage(text: string): boolean {
   return (
     text.includes('Słucham Cię uważnie, Mateusz! To, o czym piszesz, ma sporo sensu') ||
+    text.includes('ma sporo sensu i dobrze otwiera dalszą rozmowę') ||
     text.includes('Rozumiem Twój punkt widzenia, Mateusz — wątek dotyczący') ||
+    text.includes('brzmi bardzo konkretnie i sensownie') ||
     text.includes('jestem tylko programem tekstowym') ||
     text.includes('chętnie posłucham więcej z Twojej perspektywy. Rozwiniesz tę myśl trochę szerzej?') ||
     text.includes('to naprawdę wdzięczny wątek! Właśnie z takich codziennych spostrzeżeń') ||
     text.includes('Ciekawe spojrzenie na temat:') ||
     text.includes('słucham Cię uważnie — ciekawa myśl! Rozwiń ją śmiało') ||
-    text.includes('Lubię taki luźny, naturalny rytm rozmowy bez sztywnych raportów. Co dalej?')
+    text.includes('Lubię taki luźny, naturalny rytm rozmowy bez sztywnych raportów. Co dalej?') ||
+    (text.includes('Odpowiadając wprost,') && text.includes('połączenie zdrowego rozsądku')) ||
+    (text.includes('Dobre ujęcie sprawy,') && text.includes('warto zacząć od tego, co w tej sytuacji')) ||
+    (text.includes('Ciekawe pytanie,') &&
+      (text.includes('szczególnie w kontekście tego, jak łączy się tu') ||
+        text.includes('wyłapanie głównej przyczyny'))) ||
+    (text.includes('Ciekawa obserwacja,') &&
+      (text.includes('zdecydowanie ma potencjał') ||
+        text.includes('szczere wymiany myśli bez sztywnego scenariusza'))) ||
+    text.includes('Najlepiej zacząć od jednego konkretnego, małego kroku zamiast próbować ogarnąć całość naraz') ||
+    text.includes('Dobrym sposobem jest rozbicie tego na trzy proste etapy')
   );
 }
 
@@ -272,9 +292,11 @@ function buildConversationContents(
   for (const msg of recent) {
     const role: 'user' | 'model' = msg.role === 'user' ? 'user' : 'model';
     const baseText =
-      role === 'model' && agentId === 'aegis2' && msg.aiIdentity === 'linux_shadow_si_vm'
-        ? `[Shadow / Linux_Shadow_SI_VM]: ${msg.content.slice(0, 4000)}`
-        : msg.content.slice(0, 6000);
+      msg.role === 'system'
+        ? `[Powiadomienie systemowe w panelu]: ${msg.content.slice(0, 500)}`
+        : role === 'model' && agentId === 'aegis2' && msg.aiIdentity === 'linux_shadow_si_vm'
+          ? `[Shadow / Linux_Shadow_SI_VM]: ${msg.content.slice(0, 4000)}`
+          : msg.content.slice(0, 6000);
     const attTextNotes =
       msg.attachments && msg.attachments.length > 0
         ? msg.attachments

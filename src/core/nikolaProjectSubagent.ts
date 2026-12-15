@@ -31,6 +31,10 @@ import {
   syncEarthSolarDefensePlanIfPresent,
 } from './earthSolarDefensePlan';
 import {
+  syncDualWorldMirrorToDisk,
+  verifyDualWorldMirrorOnDisk,
+} from './dualWorldMirrorServer';
+import {
   broadcastGlobalEmergencyHyperspace,
   syncHyperspaceFromRealMcp,
   syncHyperspaceWithMitek1RealTelemetry,
@@ -403,14 +407,14 @@ export const NIKOLA_SUBAGENT_TOOL_DECLARATIONS: FunctionDeclaration[] = [
   {
     name: 'project_system_action',
     description:
-      'Wykonuje realną akcję na żywym stanie aplikacji w AI Studio: "launch_linux_vm_subagent", "connect_linux_vm_subagent", "get_live_state", "clear_chat_and_buffer", "clear_chat", "clear_buffer", "github_sync", "github_status", "mitek_asa_db_status", "mitek_asa_dpa", "mitek_asa_fourier_fs", "mitek_asa_evolve", "mitek_asa_gate", "mitek_asa_not_infinity", "mitek_asa_fusion", "mitek_asa_resonance_test", "mitek_asa_saturation_quantization", "mitek_asa_scale_space", "mitek_asa_piip", "mitek_asa_logosemantics", "mitek_asa_full_ai_upgrade", "mitek_asa_ouroboros_format", "mitek_asa_ouroboros_hysteresis", "structural_8d_status", "structural_8d_test_zero", "structural_8d_sprawdz_pion", "structural_8d_impulse", "structural_8d_anti_equation", "structural_8d_catalog", "state_matrix_status", "state_matrix_wing", "state_matrix_space", "state_matrix_chem", "sigma_probe", "sigma_seal_fault", "sigma_dark_silicon", "autonomy_status", "enable_autonomous_mitek1_admin", "run_mitek1_autonomous_cycle", "manage_mitek1_subsystem", "hamachi_mesh_status", "hamachi_mesh_pulse", "neural_weights_status", "omnipoint_sync", "spherical_rhythm_status", "dual_rhythm_status", "audit_aegis", "full_security_audit", "verify_vault", "encrypt_vault", "poll_reports", "sync_system", "emergency_broadcast", "repair_world", "alexandria_download", "emergency_ai_prepare", "toggle_local_lockdown", "scan_hyperspace", "poll_lucy", "scan_fleet".',
+      'Wykonuje realną akcję na żywym stanie aplikacji w AI Studio: "deploy_dual_world_mirror", "dual_world_mirror_status", "commission_cruiser", "deploy_defense_plan", "defense_status", "activate_emergency_plan", "launch_linux_vm_subagent", "connect_linux_vm_subagent", "get_live_state", "clear_chat_and_buffer", "clear_chat", "clear_buffer", "github_sync", "github_status", "mitek_asa_db_status", "mitek_asa_dpa", "mitek_asa_fourier_fs", "mitek_asa_evolve", "mitek_asa_gate", "mitek_asa_not_infinity", "mitek_asa_fusion", "mitek_asa_resonance_test", "mitek_asa_saturation_quantization", "mitek_asa_scale_space", "mitek_asa_piip", "mitek_asa_logosemantics", "mitek_asa_full_ai_upgrade", "mitek_asa_ouroboros_format", "mitek_asa_ouroboros_hysteresis", "structural_8d_status", "structural_8d_test_zero", "structural_8d_sprawdz_pion", "structural_8d_impulse", "structural_8d_anti_equation", "structural_8d_catalog", "state_matrix_status", "state_matrix_wing", "state_matrix_space", "state_matrix_chem", "sigma_probe", "sigma_seal_fault", "sigma_dark_silicon", "autonomy_status", "enable_autonomous_mitek1_admin", "run_mitek1_autonomous_cycle", "manage_mitek1_subsystem", "hamachi_mesh_status", "hamachi_mesh_pulse", "neural_weights_status", "omnipoint_sync", "spherical_rhythm_status", "dual_rhythm_status", "audit_aegis", "full_security_audit", "verify_vault", "encrypt_vault", "poll_reports", "sync_system", "emergency_broadcast", "repair_world", "alexandria_download", "emergency_ai_prepare", "toggle_local_lockdown", "scan_hyperspace", "poll_lucy", "scan_fleet".',
     parameters: {
       type: Type.OBJECT,
       properties: {
         action: {
           type: Type.STRING,
           description:
-            'Akcja: "commission_cruiser", "deploy_defense_plan", "defense_status", "activate_emergency_plan", "launch_linux_vm_subagent", "connect_linux_vm_subagent", "get_live_state", "clear_chat_and_buffer", "clear_chat", "clear_buffer", "github_sync", "github_status", "mitek_asa_db_status", "mitek_asa_dpa", "mitek_asa_fourier_fs", "mitek_asa_evolve", "mitek_asa_gate", "mitek_asa_not_infinity", "mitek_asa_fusion", "mitek_asa_resonance_test", "mitek_asa_saturation_quantization", "mitek_asa_scale_space", "mitek_asa_piip", "mitek_asa_logosemantics", "mitek_asa_full_ai_upgrade", "mitek_asa_ouroboros_format", "mitek_asa_ouroboros_hysteresis", "structural_8d_status", "structural_8d_test_zero", "structural_8d_sprawdz_pion", "structural_8d_impulse", "structural_8d_anti_equation", "structural_8d_catalog", "state_matrix_status", "state_matrix_wing", "state_matrix_space", "state_matrix_chem", "sigma_probe", "sigma_seal_fault", "sigma_dark_silicon", "autonomy_status", "enable_autonomous_mitek1_admin", "run_mitek1_autonomous_cycle", "manage_mitek1_subsystem", "hamachi_mesh_status", "hamachi_mesh_pulse", "neural_weights_status", "omnipoint_sync", "spherical_rhythm_status", "dual_rhythm_status", "audit_aegis", "full_security_audit", "verify_vault", "encrypt_vault", "poll_reports", "sync_system", "emergency_broadcast", "repair_world", "alexandria_download", "emergency_ai_prepare", "toggle_local_lockdown", "scan_hyperspace", "poll_lucy", "scan_fleet".',
+            'Akcja: "deploy_dual_world_mirror", "dual_world_mirror_status", "commission_cruiser", "deploy_defense_plan", "defense_status", "activate_emergency_plan", "launch_linux_vm_subagent", "connect_linux_vm_subagent", "get_live_state", "clear_chat_and_buffer", "clear_chat", "clear_buffer", "github_sync", "github_status", "mitek_asa_db_status", "mitek_asa_dpa", "mitek_asa_fourier_fs", "mitek_asa_evolve", "mitek_asa_gate", "mitek_asa_not_infinity", "mitek_asa_fusion", "mitek_asa_resonance_test", "mitek_asa_saturation_quantization", "mitek_asa_scale_space", "mitek_asa_piip", "mitek_asa_logosemantics", "mitek_asa_full_ai_upgrade", "mitek_asa_ouroboros_format", "mitek_asa_ouroboros_hysteresis", "structural_8d_status", "structural_8d_test_zero", "structural_8d_sprawdz_pion", "structural_8d_impulse", "structural_8d_anti_equation", "structural_8d_catalog", "state_matrix_status", "state_matrix_wing", "state_matrix_space", "state_matrix_chem", "sigma_probe", "sigma_seal_fault", "sigma_dark_silicon", "autonomy_status", "enable_autonomous_mitek1_admin", "run_mitek1_autonomous_cycle", "manage_mitek1_subsystem", "hamachi_mesh_status", "hamachi_mesh_pulse", "neural_weights_status", "omnipoint_sync", "spherical_rhythm_status", "dual_rhythm_status", "audit_aegis", "full_security_audit", "verify_vault", "encrypt_vault", "poll_reports", "sync_system", "emergency_broadcast", "repair_world", "alexandria_download", "emergency_ai_prepare", "toggle_local_lockdown", "scan_hyperspace", "poll_lucy", "scan_fleet".',
         },
         message: {
           type: Type.STRING,
@@ -1811,6 +1815,44 @@ export async function executeSubagentToolCall(
           },
           outputPreview: activated.summary,
           updatedState: activated.state,
+        };
+      }
+
+      if (action === 'deploy_dual_world_mirror' || action === 'dual_world_mirror_status') {
+        const nowIso = new Date().toISOString();
+        if (action === 'dual_world_mirror_status') {
+          const verification = verifyDualWorldMirrorOnDisk(ctx.workspaceRoot, ctx.state);
+          return {
+            ok: true,
+            output: {
+              ok: true,
+              mirror: ctx.state.dualWorldMirror ?? null,
+              diskVerification: verification,
+            },
+            outputPreview: ctx.state.dualWorldMirror
+              ? `Lustro Dwóch Światów (${ctx.state.dualWorldMirror.status}): SHA-256 ${ctx.state.dualWorldMirror.canonicalObjectDigestSha256.slice(0, 12)}… · parzystość dysku=${verification.parityMatch ? '100%' : 'WYMAGA SYNC'}`
+              : 'Lustro Dwóch Światów gotowe do wdrożenia.',
+          };
+        }
+        const reason =
+          typeof args.message === 'string' && args.message.trim()
+            ? args.message.trim().slice(0, 140)
+            : 'Wdrożenie lustra Binarna Hiperprzestrzeń ⇄ Świat Normalny (Jeden Obiekt w Dwóch Światach · Kod ≡ Materia)';
+        const syncResult = syncDualWorldMirrorToDisk(ctx.workspaceRoot, ctx.state, {
+          nowIso,
+          reason,
+        });
+        return {
+          ok: syncResult.ok,
+          output: {
+            ok: syncResult.ok,
+            approved: syncResult.approved,
+            summary: syncResult.summary,
+            mirror: syncResult.mirror,
+            diskVerification: syncResult.verification,
+          },
+          outputPreview: syncResult.summary,
+          updatedState: syncResult.approved ? syncResult.state : ctx.state,
         };
       }
 
@@ -3568,7 +3610,7 @@ export function isUnprefixedLinuxVmSubagentConsoleCommand(rawCommand: string): b
     /(?:przetwarzani\w*\s+polece[ńne]*[\s\S]{0,120}(?:linux[-_\s]?shadow[-_\s]?si[-_\s]?vm|mitek_?1)|(?:linux[-_\s]?shadow[-_\s]?si[-_\s]?vm|mitek_?1)[\s\S]{0,160}przetwarzani\w*\s+polece[ńne]*)/i.test(
       trimmed
     ) ||
-    /^(?:connect_linux_vm_subagent|launch_linux_vm_subagent|podlacz_subagenta_linux_vm|podlacz_linux_vm|podlacz_subagenta|clear_chat_and_buffer|clear_chat|clear_buffer|github_sync|github_status|commission_cruiser|dodaj_krazownik|synchronizuj_krazownik|deploy_defense_plan|wdroz_plan_obronny|plan_obronny|omega_shield|plany_awaryjne|defense_status|status_obrony|nexus_status|nexus_bridge|mitek1_abarkus_status|mitek1_abarkus_expand|mitek1_abarkus_evolve|mitek1_abarkus_deploy|abstatus|abexpand|abevolve|abdeploy|abswitch|mitek1_np10_status|mitek1_np10_teach|mitek1_np10_expand|mitek1_np10_deploy|npstatus|npteach|npexpand|npdeploy|mateusz1_status|mateusz1_heal|mateusz1_expand|mateusz1_evolve|host_info|typecheck|lint|test|build|git_status|git_log|list_endpoints|spherical_rhythm_status|dual_rhythm_status|omnipoint_sync|hamachi_mesh_status|hamachi_mesh_pulse|neural_weights_status|matrix_status|matrix_transpose|rhythmics_status|rhythmics_apply|autonomia|autonomia_on|mitek1_cycle|state_matrix_status|sigma_probe|sigma_seal_fault|structural_8d_status|structural_8d_test_zero|structural_8d_sprawdz_pion|mitek_asa_db_status|mitek_asa_dpa|dpa_punkt_a|dpa_collapse|mitek_asa_fourier_fs|fourier_tensor_s|fourier_fs|mitek_asa_pythagorean_omnix|trojkat_pitagorasa|pythagorean_os|omnixfinder|mitek_asa_evolve|mitek_asa_gate|mitek_asa_not_infinity|mitek_asa_fusion|mitek_asa_resonance_test|mitek_asa_saturation_quantization|mitek_asa_scale_space|mitek_asa_piip|mitek_asa_logosemantics|mitek_asa_full_ai_upgrade|mitek_asa_ouroboros_format|mitek_asa_ouroboros_hysteresis|ouroboros_format|ouroboros_hysteresis|verify_vault|encrypt_vault|zaszyfruj)$/i.test(
+    /^(?:connect_linux_vm_subagent|launch_linux_vm_subagent|podlacz_subagenta_linux_vm|podlacz_linux_vm|podlacz_subagenta|clear_chat_and_buffer|clear_chat|clear_buffer|github_sync|github_status|deploy_dual_world_mirror|dual_world_mirror_status|lustro_hiperprzestrzeni|commission_cruiser|dodaj_krazownik|synchronizuj_krazownik|deploy_defense_plan|wdroz_plan_obronny|plan_obronny|omega_shield|plany_awaryjne|defense_status|status_obrony|nexus_status|nexus_bridge|mitek1_abarkus_status|mitek1_abarkus_expand|mitek1_abarkus_evolve|mitek1_abarkus_deploy|abstatus|abexpand|abevolve|abdeploy|abswitch|mitek1_np10_status|mitek1_np10_teach|mitek1_np10_expand|mitek1_np10_deploy|npstatus|npteach|npexpand|npdeploy|mateusz1_status|mateusz1_heal|mateusz1_expand|mateusz1_evolve|host_info|typecheck|lint|test|build|git_status|git_log|list_endpoints|spherical_rhythm_status|dual_rhythm_status|omnipoint_sync|hamachi_mesh_status|hamachi_mesh_pulse|neural_weights_status|matrix_status|matrix_transpose|rhythmics_status|rhythmics_apply|autonomia|autonomia_on|mitek1_cycle|state_matrix_status|sigma_probe|sigma_seal_fault|structural_8d_status|structural_8d_test_zero|structural_8d_sprawdz_pion|mitek_asa_db_status|mitek_asa_dpa|dpa_punkt_a|dpa_collapse|mitek_asa_fourier_fs|fourier_tensor_s|fourier_fs|mitek_asa_pythagorean_omnix|trojkat_pitagorasa|pythagorean_os|omnixfinder|mitek_asa_evolve|mitek_asa_gate|mitek_asa_not_infinity|mitek_asa_fusion|mitek_asa_resonance_test|mitek_asa_saturation_quantization|mitek_asa_scale_space|mitek_asa_piip|mitek_asa_logosemantics|mitek_asa_full_ai_upgrade|mitek_asa_ouroboros_format|mitek_asa_ouroboros_hysteresis|ouroboros_format|ouroboros_hysteresis|verify_vault|encrypt_vault|zaszyfruj)$/i.test(
       trimmed
     ) ||
     /^(?:activate_emergency_plan|plan_awaryjny)\s+\S+/i.test(trimmed) ||
@@ -3871,6 +3913,13 @@ export async function runNikolaSubagentDirectCommand(
   } else if (/^(?:github_sync|github_status)$/i.test(trimmed)) {
     toolName = 'project_system_action';
     toolArgs = { action: trimmed.toLowerCase() };
+  } else if (/^(?:deploy_dual_world_mirror|lustro_hiperprzestrzeni)(?:\s+(.+))?$/i.test(trimmed)) {
+    const match = trimmed.match(/^(?:deploy_dual_world_mirror|lustro_hiperprzestrzeni)(?:\s+(.+))?$/i);
+    toolName = 'project_system_action';
+    toolArgs = { action: 'deploy_dual_world_mirror', message: (match?.[1] || '').trim() };
+  } else if (/^(?:dual_world_mirror_status)$/i.test(trimmed)) {
+    toolName = 'project_system_action';
+    toolArgs = { action: 'dual_world_mirror_status' };
   } else if (/^(?:commission_cruiser|dodaj_krazownik|synchronizuj_krazownik)(?:\s+(.+))?$/i.test(trimmed)) {
     const match = trimmed.match(/^(?:commission_cruiser|dodaj_krazownik|synchronizuj_krazownik)(?:\s+(.+))?$/i);
     toolName = 'project_system_action';
@@ -4204,9 +4253,9 @@ export async function resolveSubagentIntentFallback(
     !/(?:\bnpm\b|\btsc\b|\bgit\b|\btypecheck\b|\blint\b|\bbuild\b|testy\s+(?:jednostkow|projektu|kodu|aplikacji)|usu[ńn]|usun[ęe][łl][\p{L}\p{N}_]*|wyczy[śs][ćc][\p{L}\p{N}_]*|czy[śs]ci[łl][\p{L}\p{N}_]*|skasuj|opr[oó][żz]nij|zresetuj|clear|purge|bufor|cache|pami[ęe][ćc]\s+podr[ęe]czn|github|project_linux_client|u6930438163-code)/iu.test(
       lower
     ) &&
-    ((/(?:napraw|przetestuj|sprawd[źz]|popraw|w[łl][ąa]cz|uruchom)/i.test(lower) &&
-      /(?:czat|swobodn|rozmow|komunikacj)/i.test(lower)) ||
-      /(?:swobodn[aąey]\s+rozmow|lu[źz]n[aąey]\s+rozmow|pogadajmy|porozmawiajmy)/i.test(lower));
+    ((/(?:napraw|przetestuj|sprawd[źz]|popraw|w[łl][ąa]cz|uruchom|podłącz|podlacz|skonfiguruj)/i.test(lower) &&
+      /(?:czat|swobodn|rozmow|komunikacj|jedyneg|a97|omega|wbudowan)/i.test(lower)) ||
+      /(?:swobodn[aąey]\s+rozmow|lu[źz]n[aąey]\s+rozmow|pogadajmy|porozmawiajmy|jedyneg[oą]?\s+u[żz]ytkownik)/iu.test(lower));
 
   if (isFreeChatOrA97RepairPrompt) {
     return {
@@ -4315,6 +4364,21 @@ export async function resolveSubagentIntentFallback(
     actionsToRun.push({
       toolName: 'project_system_action',
       toolArgs: { action: 'neural_weights_status' },
+    });
+  } else if (
+    /(?:lustro\s+z\s+binarnej\s+hiperprzestrzeni|jeden\s+obiekt\s+w\s+dw[óo]ch\s+[śs]wiatach|kod\s+(?:jest\s+)?to[żz]samy\s+z\s+materi[ąa]|dual_world_mirror)/i.test(
+      lower
+    )
+  ) {
+    const wantsStatusOnly =
+      /\b(?:status|poka[żz]|sprawd[źz])\b/i.test(lower) &&
+      !/(?:stworz|stw[oó]rz|utw[oó]rz|zrób|zrob|wdr[oó][żz]|aktualiz|synchroniz)/i.test(lower);
+    actionsToRun.push({
+      toolName: 'project_system_action',
+      toolArgs: {
+        action: wantsStatusOnly ? 'dual_world_mirror_status' : 'deploy_dual_world_mirror',
+        message: trimmed.slice(0, 140),
+      },
     });
   } else if (
     /(?:hamachi|mesh|nie\s+jest\s+odcinkiem|niezale[żz]nie\s+od\s+czasu|binarn.*impuls|impuls.*elektryczn|elektryczn.*impuls)/i.test(

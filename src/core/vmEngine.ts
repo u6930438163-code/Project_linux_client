@@ -27,6 +27,10 @@ import {
 } from './fleetSolarMap';
 import { syncEarthSolarDefensePlanIfPresent } from './earthSolarDefensePlan';
 import {
+  buildDualWorldMirrorSnapshot,
+  syncDualWorldMirrorIfPresent,
+} from './dualWorldMirror';
+import {
   createInitialGithubSyncState,
   createInitialRaidMirrorState,
 } from './githubRaidMirror';
@@ -287,7 +291,7 @@ export function createInitialVmState(
     });
   }
 
-  return {
+  const initialState: VmTransmissionState = {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     systemVersion: CURRENT_SYSTEM_VERSION,
     migrationHistory: [
@@ -461,6 +465,10 @@ export function createInitialVmState(
       ),
     ],
     operators: [],
+  };
+  return {
+    ...initialState,
+    dualWorldMirror: buildDualWorldMirrorSnapshot(initialState, { nowIso }),
   };
 }
 
@@ -1507,7 +1515,8 @@ export function synchronizeSystemState(
   const withCruiser = hasCruiserOrDefense
     ? syncCommissionedCruisersIntoFleet(baseSyncedState, nowIso)
     : baseSyncedState;
-  return syncEarthSolarDefensePlanIfPresent(withCruiser, nowIso);
+  const withDefense = syncEarthSolarDefensePlanIfPresent(withCruiser, nowIso);
+  return syncDualWorldMirrorIfPresent(withDefense, nowIso);
 }
 
 export function unlockSystemAndKernel(

@@ -224,6 +224,7 @@ export interface LiveTransmissionApi {
     autoSyncOnSystemSync?: boolean;
   }) => Promise<{ ok: boolean; error?: string }>;
   syncRaidMirror: (reason?: string) => Promise<{ ok: boolean; error?: string }>;
+  syncDualWorldMirror: (reason?: string) => Promise<{ ok: boolean; error?: string }>;
   verifyRaidMirror: () => Promise<{ ok: boolean; parityMatch?: boolean; error?: string }>;
   updateRaidVmNode: (payload: {
     action: 'mode' | 'spawn';
@@ -2139,6 +2140,42 @@ export function useLiveTransmission(
     [flashNotice]
   );
 
+  const syncDualWorldMirror = useCallback(
+    async (
+      reason = 'Weryfikacja i synchronizacja Lustra Binarna Hiperprzestrzeń ⇄ Świat Normalny (Kod ≡ Materia)'
+    ): Promise<{ ok: boolean; error?: string }> => {
+      setHyperspaceBusy(true);
+      try {
+        const res = await shieldFetch('/api/hyperspace/dual-world-mirror/sync', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ reason }),
+        });
+        const data = await res.json();
+        if (data?.state) {
+          setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
+        }
+        if (data?.ok) {
+          setErrorMessage(null);
+          flashNotice(
+            'Lustro Binarna Hiperprzestrzeń ⇄ Świat Normalny zweryfikowane (kod ≡ materia, SHA-256 100%).'
+          );
+          return { ok: true };
+        }
+        const err = data?.error || 'Bramka bezpieczeństwa wstrzymała synchronizację lustra dwóch światów.';
+        setErrorMessage(err);
+        return { ok: false, error: err };
+      } catch {
+        const err = 'Błąd połączenia podczas weryfikacji lustra Binarna Hiperprzestrzeń ⇄ Świat Normalny.';
+        setErrorMessage(err);
+        return { ok: false, error: err };
+      } finally {
+        setHyperspaceBusy(false);
+      }
+    },
+    [flashNotice]
+  );
+
   const verifyRaidMirror = useCallback(async (): Promise<{
     ok: boolean;
     parityMatch?: boolean;
@@ -3758,6 +3795,7 @@ export function useLiveTransmission(
     syncGithub,
     updateGithubConfig,
     syncRaidMirror,
+    syncDualWorldMirror,
     verifyRaidMirror,
     updateRaidVmNode,
     saveSnapshot,

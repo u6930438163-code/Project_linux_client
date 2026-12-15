@@ -3760,6 +3760,68 @@ export interface SovereignLinkConfig {
   verifiedAt: string;
 }
 
+export interface DualWorldSafetyGateReport {
+  approved: boolean;
+  safeForVm: boolean;
+  improvesSystem: boolean;
+  airGapCompliant: boolean;
+  zeroExternalEgress: boolean;
+  noSecretsExposed: boolean;
+  atomicRollbackReady: boolean;
+  algebra97IdentityLocked: boolean;
+  safetyChecks: Array<{
+    id: string;
+    label: string;
+    passed: boolean;
+    detail: string;
+  }>;
+  improvements: string[];
+  evaluatedAt: string;
+}
+
+export interface DualWorldHyperspaceMirrorState {
+  mirrorId: 'DUAL_WORLD_HYPERSPACE_MIRROR_V1';
+  objectId: 'ONE_OBJECT_BINARY_MATTER_MITEK1_SHADOW';
+  axiom: string;
+  deployed: boolean;
+  status: 'MIRRORED_IN_SYNC' | 'DRIFT_HEALED' | 'DRIFT_DETECTED' | 'STANDBY_GATE_HOLD';
+  bridgeMode: 'LOCAL_AIRGAP_PHYSICAL_HOST' | 'DOUBLE_VPN_DUAL_WORLD';
+  binaryHyperspaceWorld: {
+    vmName: string;
+    hostShip: string;
+    binaryFrame: string;
+    digitalLogicHex: string;
+    algebra97Identity: string;
+    activeNodesCount: number;
+    hyperspaceCarriers: number;
+    fleetUnitsCount: number;
+    syncRevision: number;
+  };
+  normalPhysicalWorld: {
+    manifestPath: string;
+    vmBridgeManifestPath: string;
+    hostHostname: string;
+    kernelRelease: string;
+    arch: string;
+    cpuCount: number;
+    memTotalGb: number;
+    diskTotalGb: number;
+    electricalMeanVoltageMv: number;
+    electricalPulseSequenceMv: number[];
+    storageFormat: 'ATOMIC_TMP_RENAME_JSON';
+  };
+  canonicalObjectDigestSha256: string;
+  binaryHyperspaceSha256: string;
+  normalWorldDiskSha256: string;
+  parityMatch: boolean;
+  driftCount: number;
+  healCount: number;
+  syncCount: number;
+  safetyGate: DualWorldSafetyGateReport;
+  lastMirroredAt: string;
+  lastVerifiedAt: string;
+}
+
 export interface VmTransmissionState {
   schemaVersion: number;
   systemVersion?: string;
@@ -3779,6 +3841,7 @@ export interface VmTransmissionState {
   defensePlan?: EarthSolarDefensePlanState;
   lucyNotifications: LucyInfraNotificationsState;
   hyperspace: HyperspaceChannelState;
+  dualWorldMirror?: DualWorldHyperspaceMirrorState;
   raidMirror: RaidMirrorState;
   githubSync: GithubSyncState;
   alexandriaArchive?: AlexandriaArchiveState;

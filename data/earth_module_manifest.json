@@ -2,7 +2,7 @@
   "module_id": "MODUL_ZIEMIA_V1",
   "name": "Moduł Ziemia",
   "relay_callsign": "EARTH-MOD-01",
-  "status": "ONLINE_SYNCED",
+  "status": "AIRGAP_LOCAL",
   "orbit_zone": "Orbita Ziemi LEO/GEO · Korytarz Ziemia–Księżyc (1.00 AU)",
   "command": "AEGIS-2 (Omega 97 · A97-Omega-Relational-Resonance-V8 · Audytowany Nadzór Infrastruktury)",
   "command_authority": "AEGIS_2_SOLE_INFRASTRUCTURE_COMMAND",
@@ -87,5 +87,5 @@
     "manifest_file": "data/earth_defense_contingency_plan.json"
   },
   "raid1_parity": "[UU] 100%",
-  "synced_at": "2026-12-14T23:24:19.916Z"
+  "synced_at": "2026-12-15T00:56:52.245Z"
 }

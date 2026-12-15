@@ -349,6 +349,7 @@ function AuthenticatedApp() {
     syncGithub,
     updateGithubConfig,
     syncRaidMirror,
+    syncDualWorldMirror,
     verifyRaidMirror,
     updateRaidVmNode,
     saveSnapshot,
@@ -1401,6 +1402,7 @@ function AuthenticatedApp() {
                   onPollLucyNotifications={pollLucyNotifications}
                   onUpdateLucyNotificationsConfig={updateLucyNotificationsConfig}
                   onSyncRaidMirror={syncRaidMirror}
+                  onSyncDualWorldMirror={syncDualWorldMirror}
                   onVerifyRaidMirror={verifyRaidMirror}
                   onUpdateRaidVmNode={updateRaidVmNode}
                   onSyncGithub={() => syncGithub('bidirectional')}

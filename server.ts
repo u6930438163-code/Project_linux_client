@@ -68,6 +68,15 @@ import {
   syncEarthSolarDefensePlanIfPresent,
 } from './src/core/earthSolarDefensePlan.ts';
 import {
+  DUAL_WORLD_MIRROR_DATA_PATH,
+  DUAL_WORLD_MIRROR_VM_PATH,
+} from './src/core/dualWorldMirror.ts';
+import {
+  buildDualWorldMirrorDiskArtifact,
+  syncDualWorldMirrorToDisk,
+  verifyDualWorldMirrorOnDisk,
+} from './src/core/dualWorldMirrorServer.ts';
+import {
   applyGithubConfigPatch,
   createInitialGithubSyncState,
   createInitialRaidMirrorState,
@@ -3065,6 +3074,15 @@ if (
   };
   needsInitialPersist = true;
 }
+{
+  const bootDualMirror = syncDualWorldMirrorToDisk(process.cwd(), vmState, {
+    reason: 'Boot verification of Dual-World Binary-Hyperspace Mirror',
+  });
+  if (bootDualMirror.approved) {
+    vmState = bootDualMirror.state;
+    needsInitialPersist = true;
+  }
+}
 
 function computeServerStateMatrixHmacSeal(matrix: StateMatrixSigmaState): string {
   const canonicalPayload = JSON.stringify({
@@ -3467,6 +3485,21 @@ function persistAuxiliaryInfrastructureBundles(state: VmTransmissionState): void
       queueAtomicDiskWrite(
         path.resolve(process.cwd(), EARTH_DEFENSE_PLAN_FILE),
         JSON.stringify(state.defensePlan, null, 2)
+      );
+    }
+    if (state.dualWorldMirror?.deployed) {
+      const mirrorJson = JSON.stringify(
+        buildDualWorldMirrorDiskArtifact(state.dualWorldMirror),
+        null,
+        2
+      );
+      queueAtomicDiskWrite(
+        path.resolve(process.cwd(), DUAL_WORLD_MIRROR_DATA_PATH),
+        mirrorJson
+      );
+      queueAtomicDiskWrite(
+        path.resolve(process.cwd(), DUAL_WORLD_MIRROR_VM_PATH),
+        mirrorJson
       );
     }
   } catch {
@@ -4608,6 +4641,7 @@ async function startServer(): Promise<void> {
     const result = await syncGithubProjectLinuxClientBidirectional(vmState, {
       workspaceRoot: process.cwd(),
       direction,
+      bypassAirGap: true,
       commitMessage,
     });
     let syncedState = result.state;
@@ -4687,6 +4721,7 @@ async function startServer(): Promise<void> {
     const result = await syncGithubProjectLinuxClientBidirectional(vmState, {
       workspaceRoot: process.cwd(),
       direction: 'bidirectional',
+      bypassAirGap: true,
       commitMessage: `[GitHub Webhook] Synchronizacja obustronna po zdarzeniu push z repozytorium ${DEFAULT_GITHUB_REPO_NAME}`,
     });
     let nextWebhookState = result.state;
@@ -7932,6 +7967,52 @@ async function startServer(): Promise<void> {
       ok: true,
       transmission: result.transmission,
       broadcast: result.broadcast,
+      state: vmState,
+    });
+  });
+
+  app.get('/api/hyperspace/dual-world-mirror', (_req, res) => {
+    const verification = verifyDualWorldMirrorOnDisk(process.cwd(), vmState);
+    res.json({
+      ok: true,
+      mirror: vmState.dualWorldMirror ?? null,
+      verification,
+    });
+  });
+
+  app.post('/api/hyperspace/dual-world-mirror/sync', (req, res) => {
+    const reason =
+      typeof req.body?.reason === 'string' && req.body.reason.trim()
+        ? req.body.reason.trim().slice(0, 140)
+        : 'Ręczna weryfikacja i synchronizacja Lustra Dwóch Światów (Binarna Hiperprzestrzeń ⇄ Świat Normalny)';
+    const nowIso = new Date().toISOString();
+    const syncRes = syncDualWorldMirrorToDisk(process.cwd(), vmState, { nowIso, reason });
+    if (!syncRes.approved) {
+      res.status(409).json({
+        ok: false,
+        approved: false,
+        error: syncRes.summary,
+        mirror: syncRes.mirror,
+        verification: syncRes.verification,
+      });
+      return;
+    }
+    vmState = {
+      ...syncRes.state,
+      eventLog: [
+        makeLogEntry('info', 'sync', syncRes.summary, nowIso),
+        ...syncRes.state.eventLog,
+      ].slice(0, 100),
+    };
+    persistAuxiliaryInfrastructureBundles(vmState);
+    schedulePersist();
+    broadcastWs({ type: 'vm:state', state: vmState });
+    res.json({
+      ok: syncRes.ok,
+      approved: syncRes.approved,
+      summary: syncRes.summary,
+      mirror: syncRes.mirror,
+      verification: syncRes.verification,
       state: vmState,
     });
   });
@@ -12037,6 +12118,11 @@ async function startServer(): Promise<void> {
           })),
           mateusz1Summary,
           nonPositionalSummary: nonPositionalSummaryReply,
+          consoleLinesSummary: (vmState.consoleLines ?? [])
+            .map((l) => l.text.trim())
+            .filter(Boolean)
+            .slice(-4),
+          airGapActive: Boolean(vmState.localLockdown?.active),
         });
     const parsed = generated.decision;
 
@@ -13748,7 +13834,7 @@ export function injectQuery(url) {
       await pendingGithubSyncPromise.catch(() => undefined);
     }
 
-    if (vmState.localLockdown?.active) {
+    if (!forceImmediate && vmState.localLockdown?.active) {
       return {
         ok: false,
         executed: false,
@@ -13770,8 +13856,10 @@ export function injectQuery(url) {
       };
     }
 
-    const ghTokenInfo = readServerGithubToken(Boolean(vmState.localLockdown?.active));
-    if (!ghTokenInfo.configured) {
+    const ghTokenInfo = readServerGithubToken(
+      forceImmediate ? false : Boolean(vmState.localLockdown?.active)
+    );
+    if (!forceImmediate && !ghTokenInfo.configured) {
       return {
         ok: false,
         executed: false,
@@ -13806,6 +13894,7 @@ export function injectQuery(url) {
         const result = await syncGithubProjectLinuxClientBidirectional(vmState, {
           workspaceRoot: process.cwd(),
           direction: 'bidirectional',
+          bypassAirGap: forceImmediate,
           commitMessage: `[Auto-Sync · ${triggerLabel}] Obustronna synchronizacja z ${DEFAULT_GITHUB_REPO_NAME} (rewizja #${vmState.syncRevision})`,
         });
 
@@ -13935,6 +14024,7 @@ export function injectQuery(url) {
     'mitek1_non_positional_db.json',
     'mitek1_abarkus_database.json',
     'earth_defense_contingency_plan.json',
+    'dual_world_hyperspace_mirror.json',
     'github_last_synced_blobs.json',
     'encrypted_vault',
   ]);

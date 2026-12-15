@@ -50,6 +50,7 @@ const TRACKED_DATA_FILES = [
   'data/mitek_1_manifest.json',
   'data/earth_module_manifest.json',
   'data/earth_defense_contingency_plan.json',
+  'data/dual_world_hyperspace_mirror.json',
   'data/shadow-si-state.json',
 ];
 
@@ -79,6 +80,7 @@ const VOLATILE_SYNC_KEYS = new Set([
   'mirroredAt',
   'lastMirroredAt',
   'lastVerifiedAt',
+  'evaluatedAt',
   'lastPollAt',
   'lastScanAt',
   'lastDeployedAt',
@@ -697,12 +699,18 @@ export function ensureLocalGitRepository(
       stdio: 'pipe',
     });
 
+    execFileSync('git', ['config', 'advice.addIgnoredFile', 'false'], {
+      cwd: workspaceRoot,
+      env,
+      stdio: 'pipe',
+    });
+
     const pathsToAdd = snapshot.files
       .map((f) => f.relativePath)
       .filter((rel) => fs.existsSync(path.join(workspaceRoot, rel)));
 
     if (pathsToAdd.length > 0) {
-      execFileSync('git', ['add', '--', ...pathsToAdd], {
+      execFileSync('git', ['add', '-f', '--', ...pathsToAdd], {
         cwd: workspaceRoot,
         env,
         stdio: 'pipe',
@@ -801,6 +809,7 @@ export interface GithubSyncExecutionOptions {
   commitMessage?: string;
   fetchImpl?: typeof fetch;
   tokenOverride?: string | null;
+  bypassAirGap?: boolean;
   nowIso?: string;
 }
 
@@ -1125,7 +1134,9 @@ export async function syncGithubProjectLinuxClientBidirectional(
     const workspaceRoot = options.workspaceRoot ?? process.cwd();
     const nowIso = options.nowIso ?? new Date().toISOString();
     const fetchFn = options.fetchImpl ?? fetch;
-    const envInfo = readServerGithubToken(Boolean(state.localLockdown?.active));
+    const envInfo = readServerGithubToken(
+      options.bypassAirGap ? false : Boolean(state.localLockdown?.active)
+    );
     const token =
       options.tokenOverride !== undefined ? options.tokenOverride : envInfo.token;
     const tokenConfigured = Boolean(token && token.trim().length > 0);
