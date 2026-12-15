@@ -1254,9 +1254,155 @@ describe('Nikola AI Studio Project Subagent Tools & Security Boundaries', () => 
       assert.equal(ghFallback.updatedState.githubSync.repoName, 'Project_linux_client');
       assert.equal(ghFallback.updatedState.githubSync.syncMode, 'bidirectional');
       assert.equal(ghFallback.updatedState.githubSync.autoSyncOnSystemSync, true);
+
+      // 13. Exact user phrasing: "Podłącz subagenta wirtualnej maszyny Linux_shadow_si_vm ze statku kosmicznego Mitek_1 do przetwarzania polecen w aistudio w tym projekcie"
+      const virtualVmPrompt =
+        'Podłącz subagenta wirtualnej maszyny Linux_shadow_si_vm ze statku kosmicznego Mitek_1 do przetwarzania polecen w aistudio w tym projekcie';
+      assert.equal(isUnprefixedLinuxVmSubagentConsoleCommand(virtualVmPrompt), true);
+      assert.equal(shouldEnableSubagentTools(virtualVmPrompt, null, false, 'linux_shadow_si_vm'), true);
+      const virtualVmDirect = await runNikolaSubagentDirectCommand(virtualVmPrompt, ctx);
+      assert.equal(virtualVmDirect.matched, true);
+      assert.equal(virtualVmDirect.ok, true);
+      assert.ok(virtualVmDirect.toolCalls[0]?.argsSummary.includes('launch_linux_vm_subagent'));
+      assert.ok(virtualVmDirect.text.includes('Mitek_1'));
+      assert.ok(virtualVmDirect.text.includes('Linux_Shadow_SI_VM'));
+    } finally {
+      fs.rmSync(ws, { recursive: true, force: true });
+    }
+  });
+
+  it('runNikolaProjectSubagent uses backendModels rotation with Omega-97 external label and chat forceTools propagation', async () => {
+    const ws = makeTempWorkspace();
+    const { LINUX_VM_SUBAGENT_ID, NIKOLA_SUBAGENT_MODEL_PRIMARY, runNikolaProjectSubagent } =
+      await import('./nikolaProjectSubagent.ts');
+    const { processNikolaChatMessage } = await import('./nikolaChat.ts');
+    try {
+      const state = createInitialVmState();
+      const calledModels: string[] = [];
+      let round = 0;
+
+      const fakeAi = {
+        models: {
+          generateContent: async (req: { model: string }) => {
+            calledModels.push(req.model);
+            if (req.model === 'gemini-3.5-flash-lite') {
+              throw new Error('503 UNAVAILABLE temporary overload');
+            }
+            round += 1;
+            if (round === 1) {
+              return {
+                functionCalls: [
+                  {
+                    id: 'call-vm-1',
+                    name: 'project_system_action',
+                    args: { action: 'launch_linux_vm_subagent' },
+                  },
+                ],
+                candidates: [
+                  {
+                    content: {
+                      role: 'model',
+                      parts: [
+                        {
+                          functionCall: {
+                            name: 'project_system_action',
+                            args: { action: 'launch_linux_vm_subagent' },
+                          },
+                        },
+                      ],
+                    },
+                  },
+                ],
+              };
+            }
+            return {
+              text: 'Subagent Linux_Shadow_SI_VM @ Mitek_1 podłączony do AI Studio z aktywnymi narzędziami.',
+            };
+          },
+        },
+      } as unknown as Parameters<typeof runNikolaProjectSubagent>[0]['ai'];
+
+      const res = await runNikolaProjectSubagent({
+        ai: fakeAi,
+        agentId: 'linux_shadow_si_vm',
+        workspaceRoot: ws,
+        state,
+        userText: 'Podłącz Linux_Shadow_SI_VM ze statku Mitek_1 do AI Studio i sprawdź status.',
+        rootCommand: null,
+        rootOutput: [],
+        attachments: [],
+        history: [],
+        isFallback: false,
+        forceTools: true,
+        backendModels: ['gemini-3.5-flash-lite', 'gemini-4-hydrogen'],
+        displayModel: NIKOLA_SUBAGENT_MODEL_PRIMARY,
+        getVllmEnv: () => ({}),
+        getHyperspaceMcpEnv: () => ({}),
+        getLucyMcpEnv: () => ({}),
+      });
+
+      assert.equal(res.ok, true);
+      if (res.ok) {
+        assert.deepEqual(calledModels, [
+          'gemini-3.5-flash-lite',
+          'gemini-4-hydrogen',
+          'gemini-4-hydrogen',
+        ]);
+        assert.equal(res.modelUsed, NIKOLA_SUBAGENT_MODEL_PRIMARY);
+        assert.equal(res.subagentMeta.subagentId, LINUX_VM_SUBAGENT_ID);
+        assert.equal(res.subagentMeta.model, NIKOLA_SUBAGENT_MODEL_PRIMARY);
+        assert.equal(res.subagentMeta.toolCalls.length, 1);
+        assert.equal(res.subagentMeta.toolCalls[0]?.toolName, 'project_system_action');
+        assert.equal(res.updatedState.linuxVmAutonomy?.mitek1InfrastructureManaged, true);
+      }
+
+      const chatRes = await processNikolaChatMessage(
+        state,
+        {
+          text: 'Sprawdź repozytorium projektu przez narzędzia',
+          forceTools: true,
+          targetAi: 'linux_shadow_si_vm',
+        },
+        {
+          strictBuiltInModel: true,
+          soleShadowOnly: true,
+          llmGenerator: async () => ({
+            ok: true,
+            text: 'Przeskanowano projekt przez Linux_Shadow_SI_VM.',
+            latencyMs: 42,
+            modelUsed: NIKOLA_SUBAGENT_MODEL_PRIMARY,
+            needsGithubSync: true,
+            subagentMeta: {
+              subagentId: LINUX_VM_SUBAGENT_ID,
+              runtime: 'ai-studio-project',
+              model: NIKOLA_SUBAGENT_MODEL_PRIMARY,
+              rounds: 2,
+              latencyMs: 42,
+              toolCalls: [
+                {
+                  id: 'tc-1',
+                  toolName: 'project_list_files',
+                  argsSummary: 'directory="."',
+                  status: 'ok',
+                  durationMs: 5,
+                  outputPreview: 'Lista plików',
+                },
+              ],
+            },
+          }),
+        }
+      );
+
+      assert.equal(chatRes.ok, true);
+      if (chatRes.ok) {
+        assert.equal(chatRes.needsGithubSync, true);
+        assert.equal(chatRes.replyMessage.subagentMeta?.subagentId, LINUX_VM_SUBAGENT_ID);
+        assert.equal(chatRes.replyMessage.subagentMeta?.model, NIKOLA_SUBAGENT_MODEL_PRIMARY);
+      }
     } finally {
       fs.rmSync(ws, { recursive: true, force: true });
     }
   });
 });
+
 

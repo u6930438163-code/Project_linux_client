@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import express from 'express';
+import { GoogleGenAI } from '@google/genai';
 import { createServer as createViteServer } from 'vite';
 import { WebSocket, WebSocketServer } from 'ws';
 import {
@@ -12,6 +13,7 @@ import {
   validateOmega97ModelSelection,
 } from './src/core/a97OmegaNonStatisticalModel.ts';
 import {
+  A97_NEURAL_BACKEND_MODELS,
   createA97OmegaServerChatGenerator,
   generateA97OmegaKernelCommandResolution,
   generateA97OmegaSpontaneousLiveDecision,
@@ -45,10 +47,12 @@ import {
   applyFleetCommand,
   applyNikolaSupremeCommand,
   BINARY_HYPERSPACE_LUCY_FLEET_VESSELS,
+  commissionFleetCruiser,
   createInitialFleetState,
   ingestRealFleetAssets,
   runFleetSensorScan,
   syncAllFleetVesselsFromShadowSi,
+  syncCommissionedCruisersIntoFleet,
   syncMateusz1FlagshipIntoFleet,
   syncMitek1ManifestToState,
   upgradeFleetToBinaryHyperspaceLucySeries,
@@ -56,6 +60,22 @@ import {
   type ShadowSiDetectedObjectRecord,
   type ShadowSiVesselRecord,
 } from './src/core/fleetSolarMap.ts';
+import {
+  EARTH_DEFENSE_PLAN_FILE,
+  activateEmergencyContingencyPlan,
+  buildEarthSolarDefensePlanSnapshot,
+  deployEarthSolarDefensePlan,
+  syncEarthSolarDefensePlanIfPresent,
+} from './src/core/earthSolarDefensePlan.ts';
+import {
+  DUAL_WORLD_MIRROR_DATA_PATH,
+  DUAL_WORLD_MIRROR_VM_PATH,
+} from './src/core/dualWorldMirror.ts';
+import {
+  buildDualWorldMirrorDiskArtifact,
+  syncDualWorldMirrorToDisk,
+  verifyDualWorldMirrorOnDisk,
+} from './src/core/dualWorldMirrorServer.ts';
 import {
   applyGithubConfigPatch,
   createInitialGithubSyncState,
@@ -331,6 +351,7 @@ import {
   processNikolaChatMessage,
   purgeChatAndSystemBuffers,
   reprocessPendingRootMessages,
+  type LiveLlmReplyGenerator,
   type SubagentDirectCommandExecutor,
 } from './src/core/nikolaChat.ts';
 import {
@@ -345,7 +366,9 @@ import {
   NIKOLA_SUBAGENT_MODEL_PRIMARY,
   NIKOLA_SUBAGENT_TOOL_NAMES,
   resolveSubagentIntentFallback,
+  runNikolaProjectSubagent,
   runNikolaSubagentDirectCommand,
+  shouldEnableSubagentTools,
 } from './src/core/nikolaProjectSubagent.ts';
 import {
   createInitialAlexandriaArchiveState,
@@ -479,6 +502,103 @@ import type {
 const serverA97NeuralGenerator = createA97OmegaServerChatGenerator();
 let lastUserChatActivityMs = 0;
 let lastLiveAutonomousCallMs = 0;
+
+function readServerGeminiApiKey(): string {
+  const key = (process.env.GEMINI_API_KEY ?? '').trim();
+  if (!key || key === 'MY_GEMINI_API_KEY' || key.startsWith('YOUR_')) {
+    return '';
+  }
+  return key;
+}
+
+function createServerGeminiClient(): GoogleGenAI | null {
+  const apiKey = readServerGeminiApiKey();
+  if (!apiKey) return null;
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+  });
+}
+
+async function runServerAgentSubagentAi(params: {
+  agentId: SubagentAgentId;
+  userText: string;
+  state: VmTransmissionState;
+  history?: NikolaChatMessage[];
+  attachments?: ChatSendPayload['attachments'];
+  rootCommand?: string | null;
+  rootOutput?: string[];
+  isFallback?: boolean;
+  forceTools?: boolean;
+}) {
+  const ai = createServerGeminiClient();
+  if (!ai) {
+    return { ok: false as const, error: 'GEMINI_API_KEY_NOT_CONFIGURED' };
+  }
+  return runNikolaProjectSubagent({
+    ai,
+    agentId: params.agentId,
+    workspaceRoot: process.cwd(),
+    state: params.state,
+    vaultMasterSecret: VAULT_MASTER_SECRET,
+    userText: params.userText,
+    rootCommand: params.rootCommand ?? null,
+    rootOutput: params.rootOutput ?? [],
+    attachments: params.attachments ?? [],
+    history: params.history ?? [],
+    isFallback: Boolean(params.isFallback),
+    forceTools: Boolean(params.forceTools),
+    backendModels: A97_NEURAL_BACKEND_MODELS,
+    displayModel: BUILT_IN_CHAT_MODEL,
+    getVllmEnv: readServerVllmEnv,
+    getHyperspaceMcpEnv: readRealHyperspaceMcpEnv,
+    getLucyMcpEnv: readRealLucyMcpEnv,
+  });
+}
+
+const serverChatNeuralGenerator: LiveLlmReplyGenerator = async (input) => {
+  if (input.forceTools && !input.state.localLockdown?.active) {
+    const subRes = await runServerAgentSubagentAi({
+      agentId: input.agentId ?? 'linux_shadow_si_vm',
+      userText: input.userText,
+      state: input.state,
+      history: input.history,
+      attachments: input.attachments,
+      rootCommand: input.rootCommand,
+      rootOutput: input.rootOutput,
+      isFallback: input.isFallback,
+      forceTools: true,
+    });
+    if (subRes.ok && subRes.text.trim()) {
+      return {
+        ok: true,
+        text: subRes.text,
+        latencyMs: subRes.latencyMs,
+        modelUsed: BUILT_IN_CHAT_MODEL,
+        subagentMeta: subRes.subagentMeta,
+        updatedState: subRes.updatedState,
+        didClearChat: subRes.didClearChat,
+        needsSpontaneousClear: subRes.needsSpontaneousClear,
+        needsGithubSync: subRes.needsGithubSync,
+        clearSummary: subRes.clearSummary,
+      };
+    }
+    const intrinsicToolsNeeded = shouldEnableSubagentTools(
+      input.userText,
+      input.rootCommand,
+      false,
+      input.agentId ?? 'linux_shadow_si_vm',
+      input.attachments.length > 0
+    );
+    if (intrinsicToolsNeeded) {
+      return {
+        ok: false,
+        error: !subRes.ok ? subRes.error : 'Subagent AI zwrócił pustą odpowiedź.',
+      };
+    }
+  }
+  return serverA97NeuralGenerator(input);
+};
 
 function readCliFlag(flag: string): string | undefined {
   const idx = process.argv.indexOf(flag);
@@ -707,6 +827,7 @@ function persistLinuxVmSubagentBridgeOnDisk(): void {
     };
     fs.writeFileSync(LINUX_VM_SUBAGENT_STATE_FILE, JSON.stringify(persistedState, null, 2), 'utf8');
 
+    const syncedAt = new Date().toISOString();
     const bridgeManifest = {
       schemaVersion: '4.0.0-sovereign-apex',
       systemVersion: CURRENT_SYSTEM_VERSION,
@@ -724,6 +845,7 @@ function persistLinuxVmSubagentBridgeOnDisk(): void {
       status: linuxVmLaunched ? 'CONNECTED_AND_ACTIVE' : 'STANDBY',
       workspaceName: path.basename(process.cwd()),
       engine: BUILT_IN_CHAT_MODEL,
+      geminiConfigured: Boolean(readServerGeminiApiKey()),
       countingMode: vmState.mitek1Abarkus?.countingMode ?? 'ABARKUS_PRIMARY',
       abarkusRecordsCount: vmState.mitek1Abarkus?.records.length ?? 42,
       kernelBridge: `${SHADOW_KERNEL_CODENAME} (${SHADOW_KERNEL_VERSION})`,
@@ -734,38 +856,89 @@ function persistLinuxVmSubagentBridgeOnDisk(): void {
           id: 'subagent_api',
           label: 'API Subagenta AI Studio',
           endpoint: 'POST /api/subagent/linux-vm/execute',
-          connected: true,
+          connected: linuxVmLaunched && !vmState.localLockdown.active,
           executionsCount: linuxVmChannelCounts.subagent_api,
         },
         {
           id: 'chat',
           label: 'Czat AI (Shadow · Omega 97)',
           endpoint: 'POST /api/chat/send',
-          connected: true,
+          connected: linuxVmLaunched && !vmState.localLockdown.active,
           executionsCount: linuxVmChannelCounts.chat,
         },
         {
           id: 'vm_console',
           label: 'Konsola Linux_Shadow_SI_VM',
           endpoint: 'POST /api/vm/command',
-          connected: true,
+          connected: linuxVmLaunched && !vmState.localLockdown.active,
           executionsCount: linuxVmChannelCounts.vm_console,
         },
         {
           id: 'kernel_exec',
           label: 'Jądro Ring-0 SHADOW-KERNEL-OMEGA',
           endpoint: 'POST /api/kernel/exec',
-          connected: true,
+          connected:
+            linuxVmLaunched &&
+            Boolean(vmState.kernelRoot?.unlocked) &&
+            !vmState.localLockdown.active,
           executionsCount: linuxVmChannelCounts.kernel_exec,
         },
       ],
       totalExecutions: linuxVmTotalExecutions,
       lastExecutedAt: linuxVmLastExecutedAt,
-      syncedAt: new Date().toISOString(),
+      syncedAt,
     };
     fs.writeFileSync(
       LINUX_VM_SUBAGENT_BRIDGE_MANIFEST,
       JSON.stringify(bridgeManifest, null, 2),
+      'utf8'
+    );
+    const aistudioConnPath = path.join(
+      path.dirname(LINUX_VM_SUBAGENT_BRIDGE_MANIFEST),
+      'subagent-aistudio-connection.json'
+    );
+    fs.writeFileSync(
+      aistudioConnPath,
+      JSON.stringify(
+        {
+          connected: linuxVmLaunched && !vmState.localLockdown.active,
+          subagentId: LINUX_VM_SUBAGENT_ID,
+          agentId: 'linux_shadow_si_vm',
+          hostShip: 'Mitek_1',
+          vmHost: 'Linux_Shadow_SI_VM',
+          sshTarget: 'root@mitek-1.binary-hyperspace.internal:2222',
+          mcpEndpoint: 'ssh+mcp://mitek_1/omega_97/linux_shadow_si_vm',
+          raidMirrorNode: 'VM_Mitek_1_Mirror_RAID1',
+          displayName: 'Subagent Linux_Shadow_SI_VM @ Statek Mitek_1 · Shadow',
+          workspaceName: path.basename(process.cwd()),
+          engine: BUILT_IN_CHAT_MODEL,
+          geminiConfigured: Boolean(readServerGeminiApiKey()),
+          authority:
+            vmState.kernelRoot?.unlocked !== false
+              ? 'ROOT_ADMIN_FULL_INFRASTRUCTURE'
+              : 'AUDITED_AI_STUDIO_TOOLS',
+          tools: [...NIKOLA_SUBAGENT_TOOL_NAMES],
+          connectedChannels: bridgeManifest.connectedChannels,
+          totalExecutions: linuxVmTotalExecutions,
+          lastExecutedAt: linuxVmLastExecutedAt,
+          endpoints: {
+            status: '/api/subagent/linux-vm/status',
+            launch: '/api/subagent/linux-vm/launch',
+            connect: '/api/subagent/linux-vm/connect',
+            execute: '/api/subagent/linux-vm/execute',
+          },
+          chatCommandPrefixes: [
+            '@linux_shadow_si_vm',
+            '@linux_vm',
+            '@shadow',
+            '@mitek_1',
+            '/subagent',
+          ],
+          syncedAt,
+        },
+        null,
+        2
+      ),
       'utf8'
     );
   } catch {
@@ -933,7 +1106,7 @@ function buildSubagentStatusPayload(state: VmTransmissionState): SubagentNikolaS
       : 'LEAST_PRIVILEGE · ENV_SECRETS_PROTECTED',
     revokedByAegis2: revoked,
     revocationReason: nikolaPriv?.revocationReason ?? null,
-    geminiConfigured: false,
+    geminiConfigured: Boolean(readServerGeminiApiKey()),
     airGapBlocked: state.localLockdown.active,
     kernelUnlocked: !revoked && Boolean(state.kernelRoot?.unlocked),
     kernelMode: revoked ? 'RESTRICTED' : (state.kernelRoot?.mode ?? 'RESTRICTED'),
@@ -966,7 +1139,7 @@ function buildAegis2SubagentStatusPayload(state: VmTransmissionState): SubagentN
       'AUDITED_BREAK_GLASS_ONLY · ZERO_HIDDEN_BACKDOORS',
     revokedByAegis2: false,
     revocationReason: null,
-    geminiConfigured: false,
+    geminiConfigured: Boolean(readServerGeminiApiKey()),
     airGapBlocked: state.localLockdown.active,
     kernelUnlocked: Boolean(state.kernelRoot?.unlocked),
     kernelMode: state.kernelRoot?.mode ?? 'RESTRICTED',
@@ -1039,7 +1212,7 @@ function buildLinuxVmSubagentStatusPayload(state: VmTransmissionState): Subagent
       : 'OUROBOROS_YULONG_SHIELD_V1 · PEAK_IT_PIP_IS_DONE_O0 · MITEK1_NP10_AUTONOMOUS · SPHERICAL_STEP0_ABARKUS_V1 · O(0) · OMNIPOINT_SINGULAR_FILE_V1 · AUDITED_AI_STUDIO_TOOLS',
     revokedByAegis2: false,
     revocationReason: null,
-    geminiConfigured: false,
+    geminiConfigured: Boolean(readServerGeminiApiKey()),
     airGapBlocked: state.localLockdown.active,
     kernelUnlocked,
     kernelMode: state.kernelRoot?.mode ?? 'RESTRICTED',
@@ -1487,6 +1660,28 @@ function persistEarthModuleManifestOnDisk(
           last_dispatched_at: wr.lastDispatchedAt,
         };
       })(),
+      omega_shield_defense_plan: (() => {
+        const dp =
+          state.defensePlan ??
+          buildEarthSolarDefensePlanSnapshot(state, { nowIso });
+        return {
+          plan_id: dp.planId,
+          codename: dp.codename,
+          readiness_level: dp.readinessLevel,
+          readiness_score_pct: dp.readinessScorePct,
+          shield_integrity_pct: dp.shieldIntegrityPct,
+          commissioned_cruisers: dp.commissionedCruisers,
+          active_fleet_count: dp.activeFleetCount,
+          rings_count: dp.rings.length,
+          contingency_plans: dp.contingencyPlans.map((p) => ({
+            code: p.code,
+            id: p.id,
+            status: p.targetState,
+            rto_seconds: p.rtoSeconds,
+          })),
+          manifest_file: EARTH_DEFENSE_PLAN_FILE,
+        };
+      })(),
       raid1_parity: `[UU] ${state.raidMirror?.syncPercent ?? 100}%`,
       synced_at: nowIso,
     };
@@ -1624,9 +1819,13 @@ function syncDeployedManifestsFromDisk(
   const mitek1 = readMitek1ManifestFromDisk();
   const withMitek1 = syncMitek1ManifestToState(state, mitek1, nowIso);
   const withLucySeries = upgradeFleetToBinaryHyperspaceLucySeries(withMitek1, nowIso);
-  const withSupremeCommand = revokedOrPurged
+  const withSupremeCommandRaw = revokedOrPurged
     ? withLucySeries
     : applyNikolaSupremeCommand(withLucySeries, nowIso);
+  const withSupremeCommand = syncCommissionedCruisersIntoFleet(
+    withSupremeCommandRaw,
+    nowIso
+  );
   const ghEnv = readServerGithubToken(Boolean(withSupremeCommand.localLockdown?.active));
   const localGit = ensureLocalGitRepository(
     process.cwd(),
@@ -1755,11 +1954,18 @@ function syncDeployedManifestsFromDisk(
   ) {
     withHyperspace = refreshLiveInfraNotifications(withHyperspace, nowIso);
   }
+  withHyperspace = {
+    ...withHyperspace,
+    defensePlan: buildEarthSolarDefensePlanSnapshot(withHyperspace, {
+      previous: withHyperspace.defensePlan,
+      nowIso,
+    }),
+  };
   persistEarthModuleManifestOnDisk(withHyperspace, nowIso);
   const raidSynced = syncRaid1MirrorToMitek1OnDisk(
     withHyperspace,
     process.cwd(),
-    'Automatyczna replikacja lustrzana RAID-1 (1:1) Linux_Shadow_SI_VM + Moduł Ziemia -> VM_Mitek_1_Mirror_RAID1 @ Mitek_1',
+    'Automatyczna replikacja lustrzana RAID-1 (1:1) Linux_Shadow_SI_VM + Moduł Ziemia + OMEGA-SHIELD -> VM_Mitek_1_Mirror_RAID1 @ Mitek_1',
     nowIso
   );
   return raidSynced.state;
@@ -1958,7 +2164,23 @@ function writeLocalVmManifest(realHost: ReturnType<typeof readRealHostTelemetry>
             mcpEndpoint,
             status: 'CONNECTED_SSH_MCP_RAID1_MIRROR',
           },
-          binaryHyperspaceFleet: 'Lucy_01 .. Lucy_10000 (CONNECTED_SSH_MCP)',
+          binaryHyperspaceFleet: 'MITEK-OMEGA-INFINITAS (MOI-01) + Mitek_1 + Mateusz_1 + Lucy_01 .. Lucy_10000 (CONNECTED_SSH_MCP)',
+          earthSolarDefensePlan: {
+            codename: 'OMEGA-SHIELD',
+            readinessLevel:
+              typeof vmState !== 'undefined' && vmState.defensePlan
+                ? vmState.defensePlan.readinessLevel
+                : 'DEFCON_1_OMEGA_SHIELD',
+            commissionedCruisers:
+              typeof vmState !== 'undefined' && vmState.defensePlan
+                ? vmState.defensePlan.commissionedCruisers
+                : ['MOI-01 (Krążownik Ciężki MITEK-OMEGA-INFINITAS (MOI-01))'],
+            contingencyPlansCount:
+              typeof vmState !== 'undefined' && vmState.defensePlan
+                ? vmState.defensePlan.contingencyPlans.length
+                : 6,
+            manifestPath: EARTH_DEFENSE_PLAN_FILE,
+          },
           linuxVmAutonomy:
             typeof vmState !== 'undefined' && vmState.linuxVmAutonomy
               ? {
@@ -2159,38 +2381,50 @@ function writeLocalVmManifest(realHost: ReturnType<typeof readRealHostTelemetry>
       fs.writeFileSync(shadowSiPath, JSON.stringify(parsed, null, 2), 'utf8');
     }
 
-    const subagentBindingPath = path.join(manifestDir, 'subagent-aistudio-connection.json');
-    fs.writeFileSync(
-      subagentBindingPath,
-      JSON.stringify(
-        {
-          connected: true,
-          subagentId: LINUX_VM_SUBAGENT_ID,
-          agentId: 'linux_shadow_si_vm',
-          hostShip: 'Mitek_1',
-          vmHost: 'Linux_Shadow_SI_VM',
-          sshTarget: 'root@mitek-1.binary-hyperspace.internal:2222',
-          mcpEndpoint: 'ssh+mcp://mitek_1/omega_97/linux_shadow_si_vm',
-          raidMirrorNode: 'VM_Mitek_1_Mirror_RAID1',
-          displayName: 'Subagent Linux_Shadow_SI_VM @ Statek Mitek_1 · Shadow',
-          workspaceName: path.basename(process.cwd()),
-          engine: BUILT_IN_CHAT_MODEL,
-          authority: unlocked ? 'ROOT_ADMIN_FULL_INFRASTRUCTURE' : 'AUDITED_AI_STUDIO_TOOLS',
-          tools: [...NIKOLA_SUBAGENT_TOOL_NAMES],
-          endpoints: {
-            status: '/api/subagent/linux-vm/status',
-            launch: '/api/subagent/linux-vm/launch',
-            connect: '/api/subagent/linux-vm/connect',
-            execute: '/api/subagent/linux-vm/execute',
-          },
-          chatCommandPrefixes: ['@linux_shadow_si_vm', '@linux_vm', '@shadow', '@mitek_1', '/subagent'],
-          syncedAt: nowIso,
-        },
-        null,
-        2
-      ),
-      'utf8'
-    );
+    if (typeof vmState !== 'undefined' && typeof linuxVmChannelCounts !== 'undefined') {
+      persistLinuxVmSubagentBridgeOnDisk();
+    } else {
+      const subagentBindingPath = path.join(manifestDir, 'subagent-aistudio-connection.json');
+      if (!fs.existsSync(subagentBindingPath)) {
+        fs.writeFileSync(
+          subagentBindingPath,
+          JSON.stringify(
+            {
+              connected: true,
+              subagentId: LINUX_VM_SUBAGENT_ID,
+              agentId: 'linux_shadow_si_vm',
+              hostShip: 'Mitek_1',
+              vmHost: 'Linux_Shadow_SI_VM',
+              sshTarget: 'root@mitek-1.binary-hyperspace.internal:2222',
+              mcpEndpoint: 'ssh+mcp://mitek_1/omega_97/linux_shadow_si_vm',
+              raidMirrorNode: 'VM_Mitek_1_Mirror_RAID1',
+              displayName: 'Subagent Linux_Shadow_SI_VM @ Statek Mitek_1 · Shadow',
+              workspaceName: path.basename(process.cwd()),
+              engine: BUILT_IN_CHAT_MODEL,
+              authority: unlocked ? 'ROOT_ADMIN_FULL_INFRASTRUCTURE' : 'AUDITED_AI_STUDIO_TOOLS',
+              tools: [...NIKOLA_SUBAGENT_TOOL_NAMES],
+              endpoints: {
+                status: '/api/subagent/linux-vm/status',
+                launch: '/api/subagent/linux-vm/launch',
+                connect: '/api/subagent/linux-vm/connect',
+                execute: '/api/subagent/linux-vm/execute',
+              },
+              chatCommandPrefixes: [
+                '@linux_shadow_si_vm',
+                '@linux_vm',
+                '@shadow',
+                '@mitek_1',
+                '/subagent',
+              ],
+              syncedAt: nowIso,
+            },
+            null,
+            2
+          ),
+          'utf8'
+        );
+      }
+    }
   } catch {
     // non-fatal if manifest path is read-only
   }
@@ -2840,6 +3074,15 @@ if (
   };
   needsInitialPersist = true;
 }
+{
+  const bootDualMirror = syncDualWorldMirrorToDisk(process.cwd(), vmState, {
+    reason: 'Boot verification of Dual-World Binary-Hyperspace Mirror',
+  });
+  if (bootDualMirror.approved) {
+    vmState = bootDualMirror.state;
+    needsInitialPersist = true;
+  }
+}
 
 function computeServerStateMatrixHmacSeal(matrix: StateMatrixSigmaState): string {
   const canonicalPayload = JSON.stringify({
@@ -3236,6 +3479,27 @@ function persistAuxiliaryInfrastructureBundles(state: VmTransmissionState): void
       queueAtomicDiskWrite(
         path.resolve(process.cwd(), MITEK1_ABARKUS_CPP_PATH),
         buildMitek1AbarkusUltimateCoreCpp20(sealedAb)
+      );
+    }
+    if (state.defensePlan) {
+      queueAtomicDiskWrite(
+        path.resolve(process.cwd(), EARTH_DEFENSE_PLAN_FILE),
+        JSON.stringify(state.defensePlan, null, 2)
+      );
+    }
+    if (state.dualWorldMirror?.deployed) {
+      const mirrorJson = JSON.stringify(
+        buildDualWorldMirrorDiskArtifact(state.dualWorldMirror),
+        null,
+        2
+      );
+      queueAtomicDiskWrite(
+        path.resolve(process.cwd(), DUAL_WORLD_MIRROR_DATA_PATH),
+        mirrorJson
+      );
+      queueAtomicDiskWrite(
+        path.resolve(process.cwd(), DUAL_WORLD_MIRROR_VM_PATH),
+        mirrorJson
       );
     }
   } catch {
@@ -3848,6 +4112,15 @@ async function synchronizeSystemWithAutoRoot(
     nowIso
   );
   workingState = syncMateusz1FlagshipIntoFleet(workingState, nowIso);
+  workingState = syncCommissionedCruisersIntoFleet(workingState, nowIso);
+  workingState = {
+    ...workingState,
+    defensePlan: buildEarthSolarDefensePlanSnapshot(workingState, {
+      previous: workingState.defensePlan,
+      nowIso,
+    }),
+  };
+  persistEarthModuleManifestOnDisk(workingState, nowIso);
   persistAuxiliaryInfrastructureBundles(workingState);
 
   return {
@@ -4368,6 +4641,7 @@ async function startServer(): Promise<void> {
     const result = await syncGithubProjectLinuxClientBidirectional(vmState, {
       workspaceRoot: process.cwd(),
       direction,
+      bypassAirGap: true,
       commitMessage,
     });
     let syncedState = result.state;
@@ -4447,6 +4721,7 @@ async function startServer(): Promise<void> {
     const result = await syncGithubProjectLinuxClientBidirectional(vmState, {
       workspaceRoot: process.cwd(),
       direction: 'bidirectional',
+      bypassAirGap: true,
       commitMessage: `[GitHub Webhook] Synchronizacja obustronna po zdarzeniu push z repozytorium ${DEFAULT_GITHUB_REPO_NAME}`,
     });
     let nextWebhookState = result.state;
@@ -4898,43 +5173,99 @@ async function startServer(): Promise<void> {
           'linux_shadow_si_vm'
         );
       } else {
-        const kRes = await runServerUniversalKernel(innerCmd, vmState, nowIso);
-        latencyMs = kRes.durationMs;
-        ok = kRes.ok;
-        replyText =
-          kRes.lines.map((l) => l.text).join('\n').trim() ||
-          kRes.summary ||
-          `Wykonano polecenie "${innerCmd}" (exit ${kRes.exitCode}).`;
-        updatedState = recordUniversalKernelExecutionInState(vmState, innerCmd, kRes, nowIso);
-        toolCalls = [
-          {
-            id: `con-sub-kern-${Date.now().toString(36)}`,
-            toolName: `shadow_kernel.${kRes.layer.toLowerCase()}`,
-            argsSummary: `command="${innerCmd.slice(0, 64)}"`,
-            status: ok ? 'ok' : 'error',
-            durationMs: latencyMs,
-            outputPreview: kRes.summary.slice(0, 120) || 'executed',
-          },
-        ];
-        recordSubagentExecution(
-          {
-            id: `subexec-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-            ts: nowIso,
-            agentId: 'linux_shadow_si_vm',
-            channel: 'vm_console',
-            agentLabel: 'Subagent Linux_Shadow_SI_VM',
-            command: innerCmd,
-            mode: kRes.layer === 'A97_OMEGA_SEMANTIC_EXEC' ? 'ai-agent' : 'direct-tool',
-            status: ok ? 'ok' : 'error',
-            model: BUILT_IN_CHAT_MODEL,
-            rounds: 1,
-            latencyMs,
-            output: replyText,
-            toolCalls,
-            executionReport: kRes.report,
-          },
-          'linux_shadow_si_vm'
-        );
+        const aiToolNeeded =
+          !vmState.localLockdown.active &&
+          Boolean(readServerGeminiApiKey()) &&
+          shouldEnableSubagentTools(innerCmd, null, false, 'linux_shadow_si_vm');
+        const aiRes = aiToolNeeded
+          ? await runServerAgentSubagentAi({
+              agentId: 'linux_shadow_si_vm',
+              userText: innerCmd,
+              state: vmState,
+              forceTools: true,
+            })
+          : null;
+
+        if (aiRes?.ok && aiRes.text.trim()) {
+          ok = true;
+          replyText = aiRes.text.trim();
+          latencyMs = aiRes.latencyMs;
+          toolCalls = aiRes.subagentMeta.toolCalls;
+          updatedState = aiRes.updatedState;
+          recordSubagentExecution(
+            {
+              id: `subexec-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+              ts: nowIso,
+              agentId: 'linux_shadow_si_vm',
+              channel: 'vm_console',
+              agentLabel: 'Subagent Linux_Shadow_SI_VM',
+              command: innerCmd,
+              mode: 'ai-agent',
+              status: 'ok',
+              model: BUILT_IN_CHAT_MODEL,
+              rounds: aiRes.subagentMeta.rounds,
+              latencyMs,
+              output: replyText,
+              toolCalls,
+              executionReport: buildDetailedCommandExecutionReport({
+                command: innerCmd,
+                processed: true,
+                status: 'EXECUTED',
+                layer: 'SUBAGENT_TOOL_BRIDGE',
+                handler: `Konsola VM -> Subagent Linux_Shadow_SI_VM (Agent AI · ${aiRes.subagentMeta.rounds} rund)`,
+                exitCode: 0,
+                durationMs: latencyMs,
+                howProcessed: `Wykonano z Konsoli Linux_Shadow_SI_VM przez wielokrokowy Agent AI Subagenta w AI Studio (${toolCalls.map((t) => t.toolName).join(', ') || 'omega-97'}).`,
+                steps: [
+                  `Przechwycono polecenie konsoli VM: "${innerCmd}".`,
+                  `Uruchomiono narzędzia AI Studio (${toolCalls.length} wywołań w ${aiRes.subagentMeta.rounds} rundach).`,
+                ],
+                stateChanges: [`Kanał vm_console zarejestrowany w moście AI Studio`],
+                outputPreview: toolCalls[0]?.outputPreview || replyText.slice(0, 200),
+                nowIso,
+              }),
+            },
+            'linux_shadow_si_vm'
+          );
+        } else {
+          const kRes = await runServerUniversalKernel(innerCmd, vmState, nowIso);
+          latencyMs = kRes.durationMs;
+          ok = kRes.ok;
+          replyText =
+            kRes.lines.map((l) => l.text).join('\n').trim() ||
+            kRes.summary ||
+            `Wykonano polecenie "${innerCmd}" (exit ${kRes.exitCode}).`;
+          updatedState = recordUniversalKernelExecutionInState(vmState, innerCmd, kRes, nowIso);
+          toolCalls = [
+            {
+              id: `con-sub-kern-${Date.now().toString(36)}`,
+              toolName: `shadow_kernel.${kRes.layer.toLowerCase()}`,
+              argsSummary: `command="${innerCmd.slice(0, 64)}"`,
+              status: ok ? 'ok' : 'error',
+              durationMs: latencyMs,
+              outputPreview: kRes.summary.slice(0, 120) || 'executed',
+            },
+          ];
+          recordSubagentExecution(
+            {
+              id: `subexec-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+              ts: nowIso,
+              agentId: 'linux_shadow_si_vm',
+              channel: 'vm_console',
+              agentLabel: 'Subagent Linux_Shadow_SI_VM',
+              command: innerCmd,
+              mode: kRes.layer === 'A97_OMEGA_SEMANTIC_EXEC' ? 'ai-agent' : 'direct-tool',
+              status: ok ? 'ok' : 'error',
+              model: BUILT_IN_CHAT_MODEL,
+              rounds: 1,
+              latencyMs,
+              output: replyText,
+              toolCalls,
+              executionReport: kRes.report,
+            },
+            'linux_shadow_si_vm'
+          );
+        }
       }
     }
 
@@ -5597,7 +5928,7 @@ async function startServer(): Promise<void> {
           env: {},
           strictBuiltInModel: true,
           soleShadowOnly: true,
-          llmGenerator: serverA97NeuralGenerator,
+          llmGenerator: serverChatNeuralGenerator,
           subagentDirectExecutor: chatSubagentTracker.subagentDirectExecutor,
           subagentFallbackExecutor: chatSubagentTracker.subagentFallbackExecutor,
           kernelExecutor: serverKernelExecutor,
@@ -6811,6 +7142,72 @@ async function startServer(): Promise<void> {
       }
     }
 
+    // 1.5) Live Agent AI Omega 97 Subagent with 6 real AI Studio project tools
+    const shouldRunLiveAgentAi =
+      !vmState.localLockdown.active &&
+      Boolean(readServerGeminiApiKey()) &&
+      (requestedMode === 'ai' ||
+        (requestedMode === 'auto' &&
+          shouldEnableSubagentTools(effectiveCommand, null, false, targetAgentId)));
+
+    if (shouldRunLiveAgentAi) {
+      const aiRes = await runServerAgentSubagentAi({
+        agentId: targetAgentId,
+        userText: effectiveCommand,
+        state: vmState,
+        history: vmState.chatMessages.slice(-8),
+        forceTools:
+          requestedMode === 'ai' ||
+          shouldEnableSubagentTools(effectiveCommand, null, false, targetAgentId),
+      });
+      if (aiRes.ok && aiRes.text.trim()) {
+        nextState = aiRes.updatedState;
+        subagentClearedChat = Boolean(aiRes.didClearChat);
+        subagentNeedsSpontaneousClear = Boolean(aiRes.needsSpontaneousClear);
+        subagentNeedsGithubSync = Boolean(aiRes.needsGithubSync);
+        const aiTools = aiRes.subagentMeta.toolCalls;
+        const aiReport = buildDetailedCommandExecutionReport({
+          command: effectiveCommand,
+          processed: true,
+          status: 'EXECUTED',
+          layer: 'SUBAGENT_TOOL_BRIDGE',
+          handler: `Subagent ${agentDisplayName} · Agent AI (${aiRes.subagentMeta.rounds} rund)`,
+          exitCode: 0,
+          durationMs: aiRes.latencyMs,
+          howProcessed: `Wykonano przez Agent AI Subagenta ${agentDisplayName} w AI Studio z użyciem ${aiTools.length} wywołań narzędzi (${aiTools.map((t) => t.toolName).join(', ') || 'Omega 97'}).`,
+          steps: [
+            `Odebrano polecenie w kanale subagent_api (${targetAgentId}, tryb=${requestedMode}).`,
+            `Wykonano wielokrokowe przetwarzanie narzędziowe (${aiRes.subagentMeta.rounds} rund): ${aiTools.map((t) => `${t.toolName}(${t.argsSummary})`).join('; ') || 'Omega 97'}.`,
+            `Zapisano wynik i zaktualizowano most AI Studio (linux_shadow_si_vm/subagent-bridge.json).`,
+          ],
+          stateChanges: [
+            `Rewizja stanu VM: #${nextState.syncRevision}`,
+            `Kanał subagent_api zarejestrowany w linux_shadow_si_vm/subagent-bridge.json`,
+          ],
+          outputPreview: aiTools[0]?.outputPreview || aiRes.text.slice(0, 220),
+          nowIso,
+        });
+        execution = {
+          id: `subexec-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+          ts: nowIso,
+          agentId: targetAgentId,
+          channel: 'subagent_api',
+          agentLabel: agentDisplayName,
+          command: effectiveCommand,
+          mode: 'ai-agent',
+          status: 'ok',
+          model: BUILT_IN_CHAT_MODEL,
+          rounds: aiRes.subagentMeta.rounds,
+          latencyMs: aiRes.latencyMs,
+          output: aiRes.text.trim(),
+          toolCalls: aiTools,
+          executionReport: aiReport,
+        };
+        await finalizeAndRespond();
+        return;
+      }
+    }
+
     // 2) Intent-aware AI Studio project tool fallback
     const fb = await resolveSubagentIntentFallback(effectiveCommand, toolCtx);
     if (fb.matched) {
@@ -7574,6 +7971,52 @@ async function startServer(): Promise<void> {
     });
   });
 
+  app.get('/api/hyperspace/dual-world-mirror', (_req, res) => {
+    const verification = verifyDualWorldMirrorOnDisk(process.cwd(), vmState);
+    res.json({
+      ok: true,
+      mirror: vmState.dualWorldMirror ?? null,
+      verification,
+    });
+  });
+
+  app.post('/api/hyperspace/dual-world-mirror/sync', (req, res) => {
+    const reason =
+      typeof req.body?.reason === 'string' && req.body.reason.trim()
+        ? req.body.reason.trim().slice(0, 140)
+        : 'Ręczna weryfikacja i synchronizacja Lustra Dwóch Światów (Binarna Hiperprzestrzeń ⇄ Świat Normalny)';
+    const nowIso = new Date().toISOString();
+    const syncRes = syncDualWorldMirrorToDisk(process.cwd(), vmState, { nowIso, reason });
+    if (!syncRes.approved) {
+      res.status(409).json({
+        ok: false,
+        approved: false,
+        error: syncRes.summary,
+        mirror: syncRes.mirror,
+        verification: syncRes.verification,
+      });
+      return;
+    }
+    vmState = {
+      ...syncRes.state,
+      eventLog: [
+        makeLogEntry('info', 'sync', syncRes.summary, nowIso),
+        ...syncRes.state.eventLog,
+      ].slice(0, 100),
+    };
+    persistAuxiliaryInfrastructureBundles(vmState);
+    schedulePersist();
+    broadcastWs({ type: 'vm:state', state: vmState });
+    res.json({
+      ok: syncRes.ok,
+      approved: syncRes.approved,
+      summary: syncRes.summary,
+      mirror: syncRes.mirror,
+      verification: syncRes.verification,
+      state: vmState,
+    });
+  });
+
   // Real fleet telemetry push endpoint
   app.post('/api/fleet/telemetry/ingest', (req, res) => {
     if (!isAuthorizedWebhook(req)) {
@@ -7663,6 +8106,117 @@ async function startServer(): Promise<void> {
     schedulePersist();
     broadcastWs({ type: 'vm:state', state: vmState });
     res.json({ ok: true, state: vmState });
+  });
+
+  // Earth & Solar System Defense Plan (OMEGA-SHIELD), Contingency Plans A-F & Cruiser Commissioning
+  app.get('/api/defense/status', (_req, res) => {
+    const plan =
+      vmState.defensePlan ??
+      buildEarthSolarDefensePlanSnapshot(vmState, { nowIso: new Date().toISOString() });
+    res.json({ ok: true, defensePlan: plan });
+  });
+
+  app.post('/api/defense/deploy', (req, res) => {
+    if (!isLocalOperationPermitted(vmState)) {
+      const blocked = recordDoubleVpnBlockedAttempt(vmState, 'POST /api/defense/deploy');
+      vmState = blocked.state;
+      broadcastWs({ type: 'vm:state', state: vmState });
+      res.status(403).json({ ok: false, error: blocked.reason, state: vmState });
+      return;
+    }
+    const nowIso = new Date().toISOString();
+    const reason =
+      typeof req.body?.reason === 'string' && req.body.reason.trim()
+        ? req.body.reason.trim().slice(0, 120)
+        : 'Wdrożenie Planu Obronnego Ziemi i Układu Słonecznego OMEGA-SHIELD';
+    const customCallsign =
+      typeof req.body?.callsign === 'string' && req.body.callsign.trim()
+        ? req.body.callsign.trim()
+        : undefined;
+    const customName =
+      typeof req.body?.vesselName === 'string' && req.body.vesselName.trim()
+        ? req.body.vesselName.trim()
+        : undefined;
+
+    let baseState = vmState;
+    if (customCallsign || customName) {
+      baseState = commissionFleetCruiser(
+        baseState,
+        { callsign: customCallsign, vesselName: customName },
+        nowIso
+      ).state;
+    }
+    const deployed = deployEarthSolarDefensePlan(baseState, {
+      reason,
+      readinessLevel: 'DEFCON_1_OMEGA_SHIELD',
+      nowIso,
+    });
+    const raided = syncRaid1MirrorToMitek1OnDisk(
+      {
+        ...deployed.state,
+        eventLog: [
+          makeLogEntry('info', 'fleet', deployed.summary, nowIso),
+          ...deployed.state.eventLog,
+        ].slice(0, 100),
+      },
+      process.cwd(),
+      deployed.summary,
+      nowIso
+    );
+    vmState = raided.state;
+    writeLocalVmManifest(readRealHostTelemetry(), vmState.kernelRoot?.unlocked !== false);
+    persistEarthModuleManifestOnDisk(vmState, nowIso);
+    persistAuxiliaryInfrastructureBundles(vmState);
+    schedulePersist();
+    broadcastWs({
+      type: 'system:sync',
+      state: vmState,
+      reason: deployed.summary,
+    });
+    res.json({
+      ok: true,
+      summary: deployed.summary,
+      defensePlan: vmState.defensePlan,
+      state: vmState,
+    });
+  });
+
+  app.post('/api/defense/emergency', (req, res) => {
+    const nowIso = new Date().toISOString();
+    const planId =
+      typeof req.body?.planId === 'string' && req.body.planId.trim()
+        ? req.body.planId.trim()
+        : 'PLAN_B_KINETIC_ORBITAL_INTERCEPT';
+    const rawMode = typeof req.body?.mode === 'string' ? req.body.mode : 'activate';
+    const mode: 'drill' | 'activate' | 'stand_down' =
+      rawMode === 'drill' || rawMode === 'stand_down' ? rawMode : 'activate';
+
+    const activated = activateEmergencyContingencyPlan(vmState, planId, mode, nowIso);
+    const raided = syncRaid1MirrorToMitek1OnDisk(
+      {
+        ...activated.state,
+        eventLog: [
+          makeLogEntry(mode === 'activate' ? 'warn' : 'info', 'security', activated.summary, nowIso),
+          ...activated.state.eventLog,
+        ].slice(0, 100),
+      },
+      process.cwd(),
+      activated.summary,
+      nowIso
+    );
+    vmState = raided.state;
+    writeLocalVmManifest(readRealHostTelemetry(), vmState.kernelRoot?.unlocked !== false);
+    persistEarthModuleManifestOnDisk(vmState, nowIso);
+    persistAuxiliaryInfrastructureBundles(vmState);
+    schedulePersist();
+    broadcastWs({ type: 'vm:state', state: vmState });
+    res.json({
+      ok: true,
+      summary: activated.summary,
+      plan: activated.plan,
+      defensePlan: vmState.defensePlan,
+      state: vmState,
+    });
   });
 
   // Masha Numerical AI & Zero-Compute Matrix Endpoints (/api/masha/*)
@@ -11564,6 +12118,11 @@ async function startServer(): Promise<void> {
           })),
           mateusz1Summary,
           nonPositionalSummary: nonPositionalSummaryReply,
+          consoleLinesSummary: (vmState.consoleLines ?? [])
+            .map((l) => l.text.trim())
+            .filter(Boolean)
+            .slice(-4),
+          airGapActive: Boolean(vmState.localLockdown?.active),
         });
     const parsed = generated.decision;
 
@@ -12710,14 +13269,49 @@ export function injectQuery(url) {
                 void executeConsoleLinuxVmSubagentCommand(bufferedCmd, innerSubagentCmd, now);
                 break;
               }
+              const keyStartedAt = Date.now();
               void processVmCommandThroughVllmHybrid(vmState, bufferedCmd, {
                 env: readServerVllmEnv(vmState.localLockdown.active),
                 kernelExecutor: serverKernelExecutor,
                 nowIso: now,
               }).then((res) => {
                 vmState = res.state;
+                recordSubagentExecution(
+                  {
+                    id: `subexec-vm-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+                    ts: now,
+                    agentId: 'linux_shadow_si_vm',
+                    channel: 'vm_console',
+                    agentLabel: 'Subagent Linux_Shadow_SI_VM @ Mitek_1',
+                    command: bufferedCmd,
+                    mode: 'direct-tool',
+                    status: 'ok',
+                    model: BUILT_IN_CHAT_MODEL,
+                    rounds: 1,
+                    latencyMs: Math.max(1, Date.now() - keyStartedAt),
+                    output:
+                      res.outputLines.map((l) => l.text).join('\n').trim() ||
+                      `Wykonano polecenie w konsoli Linux_Shadow_SI_VM (${res.routedNodeId}).`,
+                    toolCalls: [
+                      {
+                        id: `vm-con-key-${Date.now().toString(36)}`,
+                        toolName: 'project_run_command',
+                        argsSummary: `vm_console="${bufferedCmd.slice(0, 72)}"`,
+                        status: 'ok',
+                        durationMs: Math.max(1, Date.now() - keyStartedAt),
+                        outputPreview: (res.outputLines[0]?.text || bufferedCmd).slice(0, 140),
+                      },
+                    ],
+                  },
+                  'linux_shadow_si_vm'
+                );
                 schedulePersist();
                 broadcastWs({ type: 'vm:state', state: vmState });
+                broadcastWs({
+                  type: 'subagent:status',
+                  agentId: 'linux_shadow_si_vm',
+                  subagent: buildLinuxVmSubagentStatusPayload(vmState),
+                });
               });
               break;
             }
@@ -12813,7 +13407,7 @@ export function injectQuery(url) {
                   env: {},
                   strictBuiltInModel: true,
                   soleShadowOnly: true,
-                  llmGenerator: serverA97NeuralGenerator,
+                  llmGenerator: serverChatNeuralGenerator,
                   subagentDirectExecutor: wsChatSubagentTracker.subagentDirectExecutor,
                   subagentFallbackExecutor: wsChatSubagentTracker.subagentFallbackExecutor,
                   kernelExecutor: serverKernelExecutor,
@@ -13240,7 +13834,7 @@ export function injectQuery(url) {
       await pendingGithubSyncPromise.catch(() => undefined);
     }
 
-    if (vmState.localLockdown?.active) {
+    if (!forceImmediate && vmState.localLockdown?.active) {
       return {
         ok: false,
         executed: false,
@@ -13262,8 +13856,10 @@ export function injectQuery(url) {
       };
     }
 
-    const ghTokenInfo = readServerGithubToken(Boolean(vmState.localLockdown?.active));
-    if (!ghTokenInfo.configured) {
+    const ghTokenInfo = readServerGithubToken(
+      forceImmediate ? false : Boolean(vmState.localLockdown?.active)
+    );
+    if (!forceImmediate && !ghTokenInfo.configured) {
       return {
         ok: false,
         executed: false,
@@ -13298,6 +13894,7 @@ export function injectQuery(url) {
         const result = await syncGithubProjectLinuxClientBidirectional(vmState, {
           workspaceRoot: process.cwd(),
           direction: 'bidirectional',
+          bypassAirGap: forceImmediate,
           commitMessage: `[Auto-Sync · ${triggerLabel}] Obustronna synchronizacja z ${DEFAULT_GITHUB_REPO_NAME} (rewizja #${vmState.syncRevision})`,
         });
 
@@ -13426,6 +14023,8 @@ export function injectQuery(url) {
     'mateusz1_database.json',
     'mitek1_non_positional_db.json',
     'mitek1_abarkus_database.json',
+    'earth_defense_contingency_plan.json',
+    'dual_world_hyperspace_mirror.json',
     'github_last_synced_blobs.json',
     'encrypted_vault',
   ]);

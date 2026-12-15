@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { computeSafeViewportCanvasSize } from './viewportSizing';
+import {
+  computeSafeViewportCanvasSize,
+  getViewportRendererProfile,
+  shouldSkipViewportResize,
+} from './viewportSizing';
 
 test('preserves exact container aspect ratio on 360px mobile screen without forcing 200px height', () => {
   // Huawei P Smart 2019 (360px logical width, 326px inner container, 16:9 height = 183px, DPR 3)
@@ -32,3 +36,36 @@ test('caps pixelRatio to 1.25 on mobile DPR 3.0 screens to keep Mali-G51 zoom co
   assert.equal(size.height, 258);
   assert.equal(size.pixelRatio, 1.25);
 });
+
+test('configures safe Mali-G51 WebGL renderer profile without preserveDrawingBuffer or PMREM', () => {
+  const mobileProfile = getViewportRendererProfile(false, true);
+  assert.equal(mobileProfile.preserveDrawingBuffer, false);
+  assert.equal(mobileProfile.alpha, false);
+  assert.equal(mobileProfile.stencil, false);
+  assert.equal(mobileProfile.antialias, false);
+  assert.equal(mobileProfile.powerPreference, 'low-power');
+  assert.equal(mobileProfile.maxPixelRatio, 1);
+  assert.equal(mobileProfile.useRoomEnvironment, false);
+  assert.equal(mobileProfile.enableShadows, false);
+  assert.equal(mobileProfile.useFilmicToneMapping, false);
+  assert.equal(mobileProfile.activeFrameIntervalMs, 66);
+
+  const mobileSize = computeSafeViewportCanvasSize(
+    344,
+    258,
+    3,
+    false,
+    mobileProfile.maxPixelRatio,
+    true
+  );
+  assert.equal(mobileSize.pixelRatio, 1);
+});
+
+test('ignores minor mobile URL-bar vertical resize jitter while allowing genuine layout changes', () => {
+  const jitter = computeSafeViewportCanvasSize(344, 265, 3, false, 1, true);
+  assert.equal(shouldSkipViewportResize(jitter, 344, 258, 1, true), true);
+
+  const genuine = computeSafeViewportCanvasSize(680, 382, 3, false, 1, true);
+  assert.equal(shouldSkipViewportResize(genuine, 344, 258, 1, true), false);
+});
+
