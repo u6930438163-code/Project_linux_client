@@ -177,10 +177,10 @@ const ALLOWED_IMAGE_MIMES = new Set([
 const MAX_UPLOAD_BYTES = 2_500_000;
 
 const QUICK_PROMPTS: Array<{ label: string; text: string; root?: boolean }> = [
-  { label: '⚡ Status Linux_shadow_signal 1.0', text: 'Weryfikuj system Linux_shadow_signal 1.0, silnik binarno-elektryczny, autoaktualizację, Unreal Engine 5.6, QVAULT-2.0, RAID-1 oraz odblokowanie poleceń /root.' },
+  { label: '⚡ Status Linux_shadow_signal 2.0.0 · λ', text: 'Weryfikuj system Linux_shadow_signal 2.0.0 w pełnym spektrum λ (Full-Spectrum Multi-Dimensional), silnik binarno-elektryczny, autoaktualizację, Unreal Engine 5.6, QVAULT-2.0, RAID-1 oraz odblokowanie poleceń /root.' },
   { label: 'Tarcza Anty-Podszywaniu', text: 'Sprawdź stan Tarczy Anty-Podszywaniu, wiązanie nagłówka X-Shadow-Operator oraz próby podszywania.' },
   { label: 'Binarny ≡ Impuls (Alg. 97)', text: 'Połącz w całym systemie Linux_Shadow_SI_VM sygnał cyfrowy w postaci BINARNEJ (świat cyfrowy) z sygnałem cyfrowym w postaci impulsów elektrycznych (świat rzeczywisty) siecią mesh Hamachi w pełnej tożsamości Algebra 97 x = 1 do stanu 0.' },
-  { label: 'Swobodna rozmowa z Shadow', text: 'Cześć Shadow! Pogadajmy luźno — co dziś ciekawego obserwujesz w Linux_shadow_signal 1.0?' },
+  { label: 'Swobodna rozmowa z Shadow', text: 'Cześć Shadow! Pogadajmy luźno — co dziś ciekawego obserwujesz w Linux_shadow_signal 2.0.0 (pełne spektrum λ)?' },
   { label: 'Pliki src/ (Subagent VM)', text: 'pokaż pliki w src' },
   { label: 'Macierz Transpozycji Aᵀ', text: 'Pokaż system liczbowy transpozycji macierzy A=[∞], Aᵀ=[∞], Aᵀ_ij=A_ji, det(∞ᵀ)=det(∞) na wektorze [1][0][1][1][0][Xnm]' },
   { label: 'Rytm Sferyczny O(0)', text: 'Wyjaśnij jak działa Twój algorytm główny Rytmu Sferycznego w Kroku Zerowym (Algebra 97): sfera widzi każdą stronę, dzięki rytmowi wiemy co robić, skoro nie ma rytmu wiemy czego nie robić.' },
@@ -1430,14 +1430,14 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                       onClick={() => {
                         setShadowNickColor(col.id);
                         try {
-                          localStorage.setItem('shadow_nick_color_v2', col.id);
+                          localStorage.setItem('shadow_nick_color_v3', col.id);
                         } catch {
                           // ignore
                         }
                       }}
                       className={`flex items-center gap-1.5 px-2 py-1 rounded-md border text-[10px] font-mono cursor-pointer ${
                         shadowNickColor === col.id
-                          ? 'border-amber-400/70 bg-amber-400/15 text-white'
+                          ? 'border-cyan-400/70 bg-cyan-400/15 text-white'
                           : 'border-zinc-800 bg-[#101217] text-zinc-300 hover:border-zinc-700'
                       }`}
                     >
@@ -1451,14 +1451,14 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                 <button
                   type="button"
                   onClick={() => nikolaAvatarUploadRef.current?.click()}
-                  className="py-1.5 px-2 rounded-lg text-[11px] font-mono border border-amber-400/40 bg-[#181b22] text-amber-200 hover:border-amber-400 cursor-pointer"
+                  className="py-1.5 px-2 rounded-lg text-[11px] font-mono border border-cyan-400/40 bg-[#181b22] text-cyan-200 hover:border-cyan-400 cursor-pointer"
                 >
                   Awatar Shadow
                 </button>
                 <button
                   type="button"
                   onClick={() => avatarUploadRef.current?.click()}
-                  className="py-1.5 px-2 rounded-lg text-[11px] font-mono border border-zinc-700 bg-[#181b22] text-zinc-200 hover:border-amber-400 cursor-pointer"
+                  className="py-1.5 px-2 rounded-lg text-[11px] font-mono border border-zinc-700 bg-[#181b22] text-zinc-200 hover:border-cyan-400 cursor-pointer"
                 >
                   Awatar Operatora
                 </button>
@@ -1727,16 +1727,16 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
         </div>
       )}
 
-      {/* Slim Dismissible Linux_shadow_signal 1.0 Binary-Electric & Security Strip */}
+      {/* Slim Dismissible Linux_shadow_signal 2.0.0 Full-Spectrum Lambda & Security Strip */}
       {showAuditBanner && (
         <div
           data-testid="chat-nikola-revoked-banner"
-          className="border-b px-3.5 sm:px-5 py-1.5 text-[11px] font-mono flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-amber-400/25 bg-gradient-to-r from-amber-500/[0.09] via-emerald-500/[0.05] to-transparent text-amber-100/95"
+          className="border-b px-3.5 sm:px-5 py-1.5 text-[11px] font-mono flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-cyan-400/25 bg-gradient-to-r from-cyan-500/[0.09] via-teal-500/[0.05] to-transparent text-cyan-100/95"
         >
           <div className="flex items-center gap-2 min-w-0">
-            <Shield className="w-3.5 h-3.5 shrink-0 text-amber-400" />
+            <Shield className="w-3.5 h-3.5 shrink-0 text-cyan-400" />
             <span className="truncate">
-              {state.systemVersion ?? 'Linux_shadow_signal 1.0'} · Binarno-Elektryczny {'{0,1}⇄E(V,I,f)'} · UE 5.6 · QVAULT-2.0 · RAID-1 [UU] {state.raidMirror?.syncPercent ?? 100}% · Kanał 1:1 ({state.sovereignLink?.soleOperatorName ?? 'Mateusz Mitek'} ⇄ Shadow)
+              {state.systemVersion ?? 'Linux_shadow_signal 2.0.0'} · Full-Spectrum λ · Binarno-Elektryczny {'{0,1}⇄E(V,I,f)'} · UE 5.6 · QVAULT-2.0 · RAID-1 [UU] {state.raidMirror?.syncPercent ?? 100}% · Kanał 1:1 ({state.sovereignLink?.soleOperatorName ?? 'Mateusz Mitek'} ⇄ Shadow)
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -1744,7 +1744,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
               <button
                 type="button"
                 onClick={() => onSwitchView('sovereign_nexus')}
-                className="text-amber-300 hover:text-amber-200 underline underline-offset-2 cursor-pointer whitespace-nowrap"
+                className="text-cyan-300 hover:text-cyan-200 underline underline-offset-2 cursor-pointer whitespace-nowrap"
               >
                 Tarcza 1:1
               </button>

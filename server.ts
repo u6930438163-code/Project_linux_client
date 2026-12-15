@@ -1971,9 +1971,9 @@ function syncDeployedManifestsFromDisk(
         !withSupremeCommand.endpoint.stationName
           ? 'Mitek_1'
           : withSupremeCommand.endpoint.stationName,
-      engineName: `Linux_shadow_signal 1.0 · Unreal Engine 5.6 Enterprise Apex · Binarno-Elektryczny Napęd Fizyki · Omega 97 (${activePrimaryEngine}) · RAID-1 [UU] 100%`,
+      engineName: `${CURRENT_SYSTEM_VERSION} · Full-Spectrum λ · Unreal Engine 5.6 Enterprise Apex · Binarno-Elektryczny Napęd Fizyki · Omega 97 (${activePrimaryEngine}) · RAID-1 [UU] 100%`,
       encryptionLabel:
-        `QVAULT-2.0 Dual-AEAD + Double VPN + Host Mitek_1 (SSH+MCP) + Linux_shadow_signal 1.0 (${activePrimaryEngine}) + RAID-1 [UU] 100% + Unreal Engine 5.6 Enterprise Apex`,
+        `QVAULT-2.0 Dual-AEAD + Double VPN + Host Mitek_1 (SSH+MCP) + ${CURRENT_SYSTEM_VERSION} Full-Spectrum λ (${activePrimaryEngine}) + RAID-1 [UU] 100% + Unreal Engine 5.6 Enterprise Apex`,
     },
     localVllmServer: syncedVllmServer,
     vllmHybrid: {
