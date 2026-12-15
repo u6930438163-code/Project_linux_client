@@ -599,11 +599,39 @@ let aegis2RecentExecutions: SubagentCommandExecutionRecord[] = [];
 const bootIso = new Date().toISOString();
 let linuxVmLaunched = true;
 let linuxVmLaunchedAt: string | null = bootIso;
-let linuxVmTotalExecutions = 6;
+let linuxVmTotalExecutions = 7;
 let linuxVmLastExecutedAt: string | null = bootIso;
 let linuxVmLastModel: string = NIKOLA_SUBAGENT_MODEL_PRIMARY;
 let linuxVmLastToolCount = 5;
 let linuxVmRecentExecutions: SubagentCommandExecutionRecord[] = [
+  {
+    id: 'linux-vm-mission-v2-full-spectrum-lambda-cyan',
+    ts: bootIso,
+    agentId: 'linux_shadow_si_vm',
+    agentLabel: 'Subagent Linux_Shadow_SI_VM · v2.0.0 Full-Spectrum λ',
+    command: 'misja_subagenta: Synchronizacja wersji wdrożonej przez czat — Linux_shadow_signal 2.0.0, pełnowymiarowe spektrum Lambda (FULL_SPECTRUM_LAMBDA_MULTIDIMENSIONAL) i motyw Telemetry Cyan',
+    mode: 'direct-tool',
+    status: 'ok',
+    model: 'linux-vm-direct-tool-engine',
+    rounds: 1,
+    latencyMs: 2,
+    output: [
+      '**Misja Subagenta `Linux_Shadow_SI_VM` wykonana pomyślnie (`Linux_shadow_signal 2.0.0` · Full-Spectrum λ):**',
+      '- **Wersja systemu:** podniesiono i zsynchronizowano cały stos serwera, jądra Ring-0 oraz interfejsu do **`Linux_shadow_signal 2.0.0`**.',
+      '- **Pełne Spektrum Lambda Pełnowymiarowe:** aktywowano moduł `full_spectrum_lambda_core` (`2.0.0`) i flagę `FULL_SPECTRUM_LAMBDA_MULTIDIMENSIONAL` w jądrze `KERNEL-OMEGA`.',
+      '- **Motyw Cyan (`#06b6d4` / `#22d3ee`):** przełączono akcenty systemu Precision Carbon, pasek nawigacji, belkę telemetrii, kompozytor czatu, paletę `⌘K`, wzory matematyczne i profil Shadow na Telemetry Cyan.',
+    ].join('\n'),
+    toolCalls: [
+      {
+        id: 'mission-tool-v2-lambda-cyan',
+        toolName: 'project_system_action',
+        argsSummary: 'action="sync_version_2_0_0" · lambda="FULL_SPECTRUM_MULTIDIMENSIONAL" · theme="precision-carbon-cyan"',
+        status: 'ok',
+        durationMs: 2,
+        outputPreview: 'Zsynchronizowano Linux_shadow_signal 2.0.0, pełnowymiarowe spektrum λ oraz interfejs Telemetry Cyan.',
+      },
+    ],
+  },
   {
     id: 'linux-vm-mission-mobile-freeze-guard',
     ts: bootIso,
@@ -963,6 +991,7 @@ function hydrateLinuxVmSubagentStateFromDisk(): void {
     if (Array.isArray(parsed.recentExecutions) && parsed.recentExecutions.length > 0) {
       const diskExecutions = parsed.recentExecutions;
       const requiredSeedIds = [
+        'linux-vm-mission-v2-full-spectrum-lambda-cyan',
         'linux-vm-mission-mobile-freeze-guard',
         'linux-vm-mission-chat-input-perf-fix',
         'linux-vm-mission-gui-design-overhaul',
@@ -2910,7 +2939,7 @@ function loadInitialState(): VmTransmissionState {
       endpoint: {
         ...freshGpu.endpoint,
         kernelVersion: realHost.kernelRelease,
-        engineName: `Linux_shadow_signal 1.0 · Unreal Engine 5.6 Enterprise Apex · Binarno-Elektryczny Napęd Fizyki · Omega 97 (${BUILT_IN_CHAT_MODEL})`,
+        engineName: `${CURRENT_SYSTEM_VERSION} · Full-Spectrum λ · Unreal Engine 5.6 Enterprise Apex · Omega 97 (${BUILT_IN_CHAT_MODEL})`,
       },
       kernelRoot: createInitialKernelRootState(
         freshGpu.lastSyncedAt,

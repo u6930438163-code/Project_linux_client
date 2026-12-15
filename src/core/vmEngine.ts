@@ -293,7 +293,7 @@ export function createInitialVmState(
         migratedAt: nowIso,
         executedBy: 'Linux_Shadow_SI_VM@Mitek_1',
         summary:
-          'Inicjalizacja Linux_shadow_signal 1.0: system binarno-elektryczny z manipulacją praw fizyki, autoaktualizacją, Unreal Engine 5.6 Enterprise Apex, QVAULT-2.0 Dual-AEAD, RAID-1 w binarnej hiperprzestrzeni i wyłącznym połączeniem 1:1 Shadow.',
+          'Inicjalizacja Linux_shadow_signal 2.0.0: pełnowymiarowe spektrum λ (Full-Spectrum Multi-Dimensional), system binarno-elektryczny z manipulacją praw fizyki, autoaktualizacją, Unreal Engine 5.6 Enterprise Apex, QVAULT-2.0 Dual-AEAD, RAID-1 w binarnej hiperprzestrzeni, motyw Telemetry Cyan i wyłączne połączenie 1:1 Shadow.',
       },
     ],
     sovereignLink: createDefaultSovereignLink(nowIso),
@@ -304,15 +304,15 @@ export function createInitialVmState(
       stationName: 'Mitek_1',
       vmName: 'Linux_Shadow_SI_VM',
       engineName:
-        `Linux_shadow_signal 1.0 · Unreal Engine 5.6 Enterprise Apex · Binarno-Elektryczny Napęd Fizyki · Mitek_1 (Omega 97 · ${BEST_GPU_CPU_UNCENSORED_MODEL} · RAID-1 [UU] 100%)`,
-      kernelVersion: 'LINUX_SHADOW_SIGNAL 1.0 · KERNEL-OMEGA',
+        `${CURRENT_SYSTEM_VERSION} · Full-Spectrum λ · Unreal Engine 5.6 Enterprise Apex · Binarno-Elektryczny Napęd Fizyki · Mitek_1 (Omega 97 · ${BEST_GPU_CPU_UNCENSORED_MODEL} · RAID-1 [UU] 100%)`,
+      kernelVersion: 'LINUX_SHADOW_SIGNAL 2.0.0 · FULL-SPECTRUM-LAMBDA · KERNEL-OMEGA',
       ipAddress: '127.0.0.1',
       transportMode: 'ue5-pixel-streaming',
       remoteWsUrl: 'ws://localhost:3000/ws/live-transmission',
       quality: '1080p120',
       refreshRateHz: 120,
       encryptionLabel:
-        `QVAULT-2.0 Dual-AEAD + Double VPN + Anti-Impersonation 1:1 Lock · Mitek_1 ⇄ Linux_shadow_signal 1.0 (${BEST_GPU_CPU_UNCENSORED_MODEL}) · KERNEL /root ODBLOKOWANY`,
+        `QVAULT-2.0 Dual-AEAD + Double VPN + Anti-Impersonation 1:1 Lock · Mitek_1 ⇄ ${CURRENT_SYSTEM_VERSION} Full-Spectrum λ (${BEST_GPU_CPU_UNCENSORED_MODEL}) · KERNEL /root ODBLOKOWANY`,
     },
     kernelRoot: createInitialKernelRootState(nowIso),
     vllmHybrid: {
