@@ -15,6 +15,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { evaluateNonPositionalSequence, MITEK1_NP10_ATTACHMENT_URL } from '../core/mitek1NonPositionalSystem';
+import { shieldFetch } from '../core/clientShieldSession';
 import type {
   Mitek1NonPositionalState,
   Mitek1Np10Domain,
@@ -167,7 +168,7 @@ export const Mitek1NonPositionalPanel: React.FC<Mitek1NonPositionalPanelProps> =
     if (nextShow && !cppSource) {
       setCppLoading(true);
       try {
-        const res = await fetch('/api/mitek1/non-positional/cpp');
+        const res = await shieldFetch('/api/mitek1/non-positional/cpp');
         const data = await res.json();
         if (data?.ok && typeof data.source === 'string') {
           setCppSource(data.source);

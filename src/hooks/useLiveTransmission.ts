@@ -976,8 +976,10 @@ export function useLiveTransmission(
         }
         const exp = Math.min(reconnectAttemptRef.current, 5);
         const delay = ev.code === 4403 ? Math.min(30_000, 2000 * 2 ** exp) : Math.min(30_000, 1500 * 2 ** exp);
+        const shouldRenewSession =
+          ev.code === 4403 || ev.code === 1006 || reconnectAttemptRef.current >= 1;
         reconnectAttemptRef.current += 1;
-        if (ev.code === 4403) {
+        if (shouldRenewSession) {
           setOperatorShieldSession(null);
           void ensureOperatorShieldSession('Mateusz Mitek').finally(() => {
             if (!unmountedRef.current && (typeof document === 'undefined' || !document.hidden)) {

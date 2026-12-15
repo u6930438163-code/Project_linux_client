@@ -12,6 +12,7 @@ import {
   Sparkles,
   Zap,
 } from 'lucide-react';
+import { shieldFetch } from '../core/clientShieldSession';
 import type {
   Mitek1SupremeCategory,
   Mitek1SupremeLogicState,
@@ -115,7 +116,7 @@ export const Mitek1SupremeLogicTab: React.FC<Mitek1SupremeLogicTabProps> = ({
     if (!showCpp || cppSource !== null) return;
     let active = true;
     setCppLoading(true);
-    fetch('/api/mitek-asa-db/supreme-cpp')
+    shieldFetch('/api/mitek-asa-db/supreme-cpp')
       .then((res) => res.json())
       .then((data) => {
         if (!active) return;

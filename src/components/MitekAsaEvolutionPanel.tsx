@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { shieldFetch } from '../core/clientShieldSession';
 import {
   Activity,
   Check,
@@ -339,7 +340,7 @@ export const MitekAsaEvolutionPanel: React.FC<MitekAsaEvolutionPanelProps> = ({
   useEffect(() => {
     if (activeTab !== 'cpp' || cppSource !== null || cppLoading) return;
     setCppLoading(true);
-    fetch('/api/mitek-asa-db/cpp')
+    shieldFetch('/api/mitek-asa-db/cpp')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.ok && typeof data.source === 'string') {

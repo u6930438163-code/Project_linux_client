@@ -1,7 +1,10 @@
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { promisify } from 'node:util';
+
+const execFileAsync = promisify(execFile);
 import type {
   GithubCommitRecord,
   GithubSyncDirection,
@@ -251,8 +254,15 @@ function writeLastSyncedBlobsManifest(
     const dir = path.join(path.resolve(workspaceRoot), 'data');
     fs.mkdirSync(dir, { recursive: true });
     const target = path.join(dir, 'github_last_synced_blobs.json');
+    const serialized = JSON.stringify(manifest, null, 2);
+    if (fs.existsSync(target)) {
+      const existing = fs.readFileSync(target, 'utf8');
+      if (existing === serialized) {
+        return;
+      }
+    }
     const tmp = `${target}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(manifest, null, 2), 'utf8');
+    fs.writeFileSync(tmp, serialized, 'utf8');
     fs.renameSync(tmp, target);
   } catch {
     // ignore non-fatal cache write error
@@ -795,6 +805,109 @@ export function ensureLocalGitRepository(
   }
 }
 
+export async function ensureLocalGitRepositoryAsync(
+  workspaceRoot = process.cwd(),
+  commitMessage = 'Sync: Linux_Shadow_SI_VM + Mitek_1 RAID-1 Mirror -> repo Project_linux_client'
+): Promise<{
+  ok: boolean;
+  gitDir: string;
+  headSha: string;
+  trackedCount: number;
+  recentCommits: GithubCommitRecord[];
+}> {
+  const gitDir = '/tmp/project_linux_client_git_repo.git';
+  const snapshot = collectTrackedWorkspaceFiles(workspaceRoot);
+  const fallbackSha = snapshot.systemChecksumSha256.slice(0, 7);
+
+  try {
+    const env = {
+      ...process.env,
+      GIT_DIR: gitDir,
+      GIT_WORK_TREE: path.resolve(workspaceRoot),
+    };
+    const gitOpts = { cwd: workspaceRoot, env, maxBuffer: 4 * 1024 * 1024 };
+
+    if (!fs.existsSync(path.join(gitDir, 'HEAD'))) {
+      fs.mkdirSync(gitDir, { recursive: true });
+      await execFileAsync('git', ['init', '-b', DEFAULT_GITHUB_BRANCH], gitOpts);
+      await execFileAsync('git', ['config', 'user.name', 'Nikola Mitek (Shadow_SI)'], gitOpts);
+      await execFileAsync('git', ['config', 'user.email', 'u6930438163@gmail.com'], gitOpts);
+    }
+
+    const pathsToAdd = snapshot.files
+      .map((f) => f.relativePath)
+      .filter((rel) => fs.existsSync(path.join(workspaceRoot, rel)));
+
+    if (pathsToAdd.length > 0) {
+      await execFileAsync('git', ['add', '--', ...pathsToAdd], gitOpts);
+    }
+
+    const { stdout: statusRaw } = await execFileAsync('git', ['status', '--porcelain'], gitOpts);
+    const statusOut = String(statusRaw ?? '').trim();
+
+    let hasHead = true;
+    try {
+      await execFileAsync('git', ['rev-parse', '--verify', 'HEAD'], gitOpts);
+    } catch {
+      hasHead = false;
+    }
+
+    if (!hasHead || statusOut.length > 0) {
+      await execFileAsync('git', ['commit', '--allow-empty', '-m', commitMessage], gitOpts);
+    }
+
+    const { stdout: headRaw } = await execFileAsync('git', ['rev-parse', '--short', 'HEAD'], gitOpts);
+    const headSha = String(headRaw ?? '').trim();
+
+    const { stdout: logRaw } = await execFileAsync(
+      'git',
+      ['log', '-n', '6', '--pretty=format:%h|%s|%an|%cI'],
+      gitOpts
+    );
+    const logOut = String(logRaw ?? '').trim();
+
+    const recentCommits: GithubCommitRecord[] = logOut
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => {
+        const [sha, msg, author, ts] = line.split('|');
+        return {
+          sha: sha || headSha,
+          message: msg || commitMessage,
+          author: author || 'Nikola Mitek (Shadow_SI)',
+          ts: ts || new Date().toISOString(),
+          direction: 'bidirectional' as const,
+          filesCount: snapshot.files.length,
+        };
+      });
+
+    return {
+      ok: true,
+      gitDir,
+      headSha: headSha || fallbackSha,
+      trackedCount: snapshot.files.length,
+      recentCommits,
+    };
+  } catch {
+    return {
+      ok: false,
+      gitDir,
+      headSha: fallbackSha,
+      trackedCount: snapshot.files.length,
+      recentCommits: [
+        {
+          sha: fallbackSha,
+          message: commitMessage,
+          author: 'Nikola Mitek (Shadow_SI)',
+          ts: new Date().toISOString(),
+          direction: 'local',
+          filesCount: snapshot.files.length,
+        },
+      ],
+    };
+  }
+}
+
 export interface GithubSyncExecutionOptions {
   workspaceRoot?: string;
   direction?: GithubSyncDirection;
@@ -1158,7 +1271,7 @@ export async function syncGithubProjectLinuxClientBidirectional(
       lastSyncedManifestBefore.repoName !== repoName ||
       lastSyncedManifestBefore.canonicalStateSha256 !== snapshotInitial.canonicalStateSha256;
 
-    const localGit = ensureLocalGitRepository(workspaceRoot, commitMsg);
+    const localGit = await ensureLocalGitRepositoryAsync(workspaceRoot, commitMsg);
     const ownerBase = normalizeGithubOwner(envInfo.ownerEnv || currentGh.owner);
 
     if (!tokenConfigured || !token) {
@@ -1522,7 +1635,10 @@ export async function syncGithubProjectLinuxClientBidirectional(
         canonicalBlobs: localCanonicalShaMap,
       });
 
-      const refreshedGit = ensureLocalGitRepository(workspaceRoot, commitMsg);
+      const refreshedGit =
+        pushedFiles > 0 || pulledFiles > 0
+          ? await ensureLocalGitRepositoryAsync(workspaceRoot, commitMsg)
+          : localGit;
       const shortRemoteSha = remoteHeadSha ? remoteHeadSha.slice(0, 7) : refreshedGit.headSha;
       const raidSynced =
         pushedFiles > 0 || pulledFiles > 0

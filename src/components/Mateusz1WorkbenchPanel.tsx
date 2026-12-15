@@ -19,6 +19,7 @@ import {
   VALID_MATEUSZ1_DOMAINS,
   createInitialMateusz1SystemState,
 } from '../core/mateusz1DatabaseHealingEvolution';
+import { shieldFetch } from '../core/clientShieldSession';
 import type {
   Mateusz1DbDomain,
   Mateusz1IncomingEvolutionEvent,
@@ -194,7 +195,7 @@ export const Mateusz1WorkbenchPanel: React.FC<Mateusz1WorkbenchPanelProps> = ({
     if (activeTab !== 'core' || cppSource !== null) return;
     let cancelled = false;
     setCppLoading(true);
-    fetch('/api/mateusz1/cpp-source')
+    shieldFetch('/api/mateusz1/cpp-source')
       .then((res) => res.json())
       .then((data) => {
         if (cancelled) return;

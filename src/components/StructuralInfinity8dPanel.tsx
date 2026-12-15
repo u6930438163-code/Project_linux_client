@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Copy, RefreshCw } from 'lucide-react';
+import { shieldFetch } from '../core/clientShieldSession';
 import type {
   InfinityCatalogId,
   StructuralInfinity8dState,
@@ -95,7 +96,7 @@ export const StructuralInfinity8dPanel: React.FC<StructuralInfinity8dPanelProps>
     if (activeTab !== 'tunables' || cppSource) return;
     let active = true;
     setCppLoading(true);
-    fetch('/api/structural-ai/cpp')
+    shieldFetch('/api/structural-ai/cpp')
       .then((res) => res.json())
       .then((data) => {
         if (active && data?.ok && typeof data.source === 'string') {

@@ -15,6 +15,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { AIRFOIL_PROFILE_META, COSMIC_WAYPOINTS } from '../core/stateMatrixSigmaEngine';
+import { shieldFetch } from '../core/clientShieldSession';
 import type {
   AirfoilProfileId,
   ChemistryDesignMode,
@@ -194,7 +195,7 @@ export const StateMatrixSigmaPanel: React.FC<StateMatrixSigmaPanelProps> = ({
     if (cppSource !== null) return;
     setCppLoading(true);
     try {
-      const res = await fetch('/api/state-matrix/cpp');
+      const res = await shieldFetch('/api/state-matrix/cpp');
       const data = await res.json();
       if (data?.ok && typeof data.source === 'string') {
         setCppSource(data.source);

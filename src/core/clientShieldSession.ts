@@ -105,7 +105,7 @@ export async function shieldFetch(input: RequestInfo | URL, init?: RequestInit):
         Boolean(body?.authRequired) ||
         (Boolean(body?.lockedByOperator) &&
           !body?.blocked &&
-          (body.reasonCode !== 'IMPERSONATION' || body.reasonCode === 'SESSION_EXPIRED'));
+          body.reasonCode !== 'IMPERSONATION');
       if (isRecoverableSessionFailure) {
         activeSession = null;
         const renewed = await ensureOperatorShieldSession('Mateusz Mitek');

@@ -23,6 +23,7 @@ import {
 } from '../core/mitek1AbarkusSystem';
 import { MathFormulaView } from './ChatInteractiveLibrary';
 import { normalizePlainFormulaToLatex } from '../core/mathFormulaRenderer';
+import { shieldFetch } from '../core/clientShieldSession';
 import type {
   Mitek1AbarkusDomainTarget,
   Mitek1AbarkusPillar,
@@ -177,7 +178,7 @@ export const Mitek1AbarkusPanel: React.FC<Mitek1AbarkusPanelProps> = ({
   const handleLoadCpp = async () => {
     setCppLoading(true);
     try {
-      const res = await fetch('/api/mitek1/abarkus/cpp');
+      const res = await shieldFetch('/api/mitek1/abarkus/cpp');
       const json = await res.json();
       if (json?.ok && typeof json.source === 'string') {
         setCppSource(json.source);

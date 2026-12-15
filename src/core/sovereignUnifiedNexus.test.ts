@@ -100,6 +100,37 @@ describe('Security Hardening (OWASP HTTP/WS + HMAC-SHA256 Anti-Replay)', () => {
     assert.equal(expiredRes.valid, false);
     assert.equal(expiredRes.code, 'EXPIRED_TIMESTAMP');
   });
+
+  it('distinguishes post-restart signatureMismatch from userAgentMismatch in AntiEavesdropShield', () => {
+    const trackerA = createRuntimeSecurityTracker(undefined, { channelSecretSeed: 'seed-a' });
+    const trackerB = createRuntimeSecurityTracker(undefined, { channelSecretSeed: 'seed-b' });
+    const issued = trackerA.antiEavesdropShield.issueSession({
+      label: 'Mateusz Mitek',
+      ipKey: '127.0.0.1',
+      userAgent: 'TestBrowser/1.0',
+    });
+
+    const validRes = trackerA.antiEavesdropShield.verifySessionToken(issued.token, Date.now(), {
+      userAgent: 'TestBrowser/1.0',
+    });
+    assert.equal(validRes.valid, true);
+
+    const uaMismatch = trackerA.antiEavesdropShield.verifySessionToken(issued.token, Date.now(), {
+      userAgent: 'OtherBrowser/2.0',
+    });
+    assert.equal(uaMismatch.valid, false);
+    assert.equal(uaMismatch.impersonationDetected, true);
+    assert.equal(uaMismatch.userAgentMismatch, true);
+    assert.equal(uaMismatch.signatureMismatch, undefined);
+
+    const sigMismatch = trackerB.antiEavesdropShield.verifySessionToken(issued.token, Date.now(), {
+      userAgent: 'TestBrowser/1.0',
+    });
+    assert.equal(sigMismatch.valid, false);
+    assert.equal(sigMismatch.impersonationDetected, true);
+    assert.equal(sigMismatch.signatureMismatch, true);
+    assert.equal(sigMismatch.userAgentMismatch, undefined);
+  });
 });
 
 describe('Sovereign Unified Nexus (8-Database Federation, Creative Synthesis & Hardware Bridge)', () => {
