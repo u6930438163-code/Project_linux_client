@@ -1,7 +1,7 @@
 {
   "module_id": "MODUL_ZIEMIA_V1",
   "name": "Moduł Ziemia",
-  "system_version": "Linux_shadow_signal 2.0.0",
+  "system_version": "AEON-OMEGA OS v1.0.0",
   "relay_callsign": "EARTH-MOD-01",
   "status": "ONLINE_SYNCED",
   "orbit_zone": "Orbita Ziemi LEO/GEO · Korytarz Ziemia–Księżyc (1.00 AU)",
@@ -51,5 +51,5 @@
     "manifest_file": "data/earth_defense_contingency_plan.json"
   },
   "raid1_parity": "[UU] 100%",
-  "synced_at": "2026-12-15T08:53:35.437Z"
+  "synced_at": "2026-12-15T09:29:30.428Z"
 }

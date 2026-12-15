@@ -1,6 +1,6 @@
 {
-  "schemaVersion": "4.0.0-sovereign-apex",
-  "systemVersion": "Linux_shadow_signal 2.0.0",
+  "schemaVersion": "5.0.0-aeon-omega",
+  "systemVersion": "AEON-OMEGA OS v1.0.0",
   "subagentId": "linux-vm-rhythm-subagent",
   "agentId": "linux_shadow_si_vm",
   "soleBot": "Shadow (Linux_Shadow_SI_VM @ Mitek_1)",
@@ -17,7 +17,7 @@
   "engine": "A97-Omega-Relational-Resonance-V8",
   "countingMode": "ABARKUS_PRIMARY",
   "abarkusRecordsCount": 62,
-  "kernelBridge": "LINUX_SHADOW_SIGNAL 2.0.0 · KERNEL-OMEGA (2.0.0-full-spectrum-lambda-unlocked)",
+  "kernelBridge": "AEON-OMEGA OS v1.0.0 · OMEGA-KERNEL-97 (1.0.0-aeon-omega-unlocked)",
   "chatCommandPrefixes": [
     "@linux_shadow_si_vm",
     "@linux_vm",
@@ -60,10 +60,10 @@
       "label": "Jądro Ring-0 SHADOW-KERNEL-OMEGA",
       "endpoint": "POST /api/kernel/exec",
       "connected": true,
-      "executionsCount": 9
+      "executionsCount": 10
     }
   ],
-  "totalExecutions": 22,
-  "lastExecutedAt": "2026-12-15T09:11:56.345Z",
-  "syncedAt": "2026-12-15T09:11:56.645Z"
+  "totalExecutions": 23,
+  "lastExecutedAt": "2026-12-15T09:29:30.428Z",
+  "syncedAt": "2026-12-15T09:29:30.734Z"
 }
