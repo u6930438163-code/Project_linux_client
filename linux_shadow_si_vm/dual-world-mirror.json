@@ -17,7 +17,7 @@
       "activeNodesCount": 6,
       "hyperspaceCarriers": 4,
       "fleetUnitsCount": 12,
-      "syncRevision": 40
+      "syncRevision": 29
     },
     "normalPhysicalWorld": {
       "manifestPath": "data/dual_world_hyperspace_mirror.json",
@@ -27,7 +27,7 @@
       "arch": "x64",
       "cpuCount": 4,
       "memTotalGb": 4,
-      "diskTotalGb": 503.82,
+      "diskTotalGb": 503.83,
       "electricalMeanVoltageMv": 3125,
       "electricalPulseSequenceMv": [
         5000,
@@ -42,14 +42,14 @@
       "storageFormat": "ATOMIC_TMP_RENAME_JSON"
     }
   },
-  "canonicalObjectDigestSha256": "f1032ced950191063d5b369b3a95bf657fe6f43f9078343f338ed2546101fe50",
-  "binaryHyperspaceSha256": "f1032ced950191063d5b369b3a95bf657fe6f43f9078343f338ed2546101fe50",
-  "normalWorldDiskSha256": "f1032ced950191063d5b369b3a95bf657fe6f43f9078343f338ed2546101fe50",
+  "canonicalObjectDigestSha256": "b51acc56f5f18d9b9db943492bc78baef29f853092b26d4d6888c3e7468eec4d",
+  "binaryHyperspaceSha256": "b51acc56f5f18d9b9db943492bc78baef29f853092b26d4d6888c3e7468eec4d",
+  "normalWorldDiskSha256": "b51acc56f5f18d9b9db943492bc78baef29f853092b26d4d6888c3e7468eec4d",
   "parityMatch": true,
   "status": "MIRRORED_IN_SYNC",
   "driftCount": 0,
   "healCount": 0,
-  "syncCount": 3,
+  "syncCount": 2,
   "safetyGate": {
     "approved": true,
     "safeForVm": true,
@@ -96,8 +96,8 @@
       "Wykrywa i automatycznie leczy rozjazdy lub manipulacje (drift/tamper) między obiektem w hiperprzestrzeni a światem normalnym.",
       "Kotwiczy kod binarny bezpośrednio w realnych parametrach fizycznego hosta Linux oraz impulsach elektrycznych (0V/+5V) w trybie Air-Gap."
     ],
-    "evaluatedAt": "2026-12-15T03:11:02.844Z"
+    "evaluatedAt": "2026-12-15T03:11:44.763Z"
   },
-  "lastMirroredAt": "2026-12-15T02:37:54.401Z",
-  "lastVerifiedAt": "2026-12-15T03:11:02.844Z"
+  "lastMirroredAt": "2026-12-15T02:41:36.856Z",
+  "lastVerifiedAt": "2026-12-15T03:11:44.763Z"
 }
