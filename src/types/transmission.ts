@@ -3837,4 +3837,5 @@ export type WsClientMessage =
   | { type: 'fleet:command'; payload: FleetCommandRequest }
   | { type: 'system:sync'; reason?: string }
   | { type: 'system:unlock'; reason?: string }
+  | { type: 'telemetry:mode'; highFreq: boolean }
   | { type: 'client:hello'; label?: string };
