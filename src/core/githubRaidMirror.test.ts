@@ -12,7 +12,6 @@ import {
   updateVmNexusNodeModeInState,
 } from './githubRaidMirror.ts';
 import {
-  syncGithubProjectLinuxClientBidirectional,
   syncRaid1MirrorToMitek1OnDisk,
   verifyRaid1MirrorIntegrityOnDisk,
 } from './githubRaidMirrorServer.ts';
@@ -620,42 +619,3 @@ test('syncGithubProjectLinuxClientBidirectional skips identical non-tracked file
   }
 });
 
-test('subagent routes Polish bidirectional GitHub sync mission and bypassAirGap executes safely', async () => {
-  const { resolveSubagentIntentFallback } = await import('./nikolaProjectSubagent.ts');
-  const userPrompt =
-    'Synchronizuj z github były wprowadzane zmiany obustronnie synchronizuj. Misja dla subagenta Linux_shadow_si_vm';
-
-  const base = createInitialVmState('2026-12-14T20:00:00.000Z');
-  const lockedState: typeof base = {
-    ...base,
-    localLockdown: { ...base.localLockdown, active: true },
-  };
-
-  const ctx = {
-    workspaceRoot: process.cwd(),
-    state: lockedState,
-    getVllmEnv: () => ({}),
-    getHyperspaceMcpEnv: () => ({}),
-    getLucyMcpEnv: () => ({}),
-  };
-
-  const fb = await resolveSubagentIntentFallback(userPrompt, ctx);
-  assert.equal(fb.matched, true);
-  assert.equal(fb.ok, true);
-  assert.equal(fb.needsGithubSync, true);
-  assert.equal(
-    fb.toolCalls.some(
-      (c) => c.toolName === 'project_system_action' && c.argsSummary.includes('github_sync')
-    ),
-    true
-  );
-
-  const syncRes = await syncGithubProjectLinuxClientBidirectional(lockedState, {
-    workspaceRoot: process.cwd(),
-    bypassAirGap: true,
-  });
-  assert.equal(syncRes.ok, true);
-  assert.ok(syncRes.headSha.length >= 6);
-  assert.equal(syncRes.state.githubSync?.syncMode, 'bidirectional');
-  assert.equal(syncRes.state.githubSync?.enabled, true);
-});

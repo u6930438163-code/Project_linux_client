@@ -24,8 +24,6 @@ import type {
   AegisSecurityAuditState,
   ChatSendPayload,
   DoubleVpnPatch,
-  EarthSolarDefensePlanState,
-  EmergencyPlanId,
   FleetCommandRequest,
   FleetScanRequest,
   GithubSyncDirection,
@@ -224,7 +222,6 @@ export interface LiveTransmissionApi {
     autoSyncOnSystemSync?: boolean;
   }) => Promise<{ ok: boolean; error?: string }>;
   syncRaidMirror: (reason?: string) => Promise<{ ok: boolean; error?: string }>;
-  syncDualWorldMirror: (reason?: string) => Promise<{ ok: boolean; error?: string }>;
   verifyRaidMirror: () => Promise<{ ok: boolean; parityMatch?: boolean; error?: string }>;
   updateRaidVmNode: (payload: {
     action: 'mode' | 'spawn';
@@ -474,26 +471,6 @@ export interface LiveTransmissionApi {
     memoryId?: string;
   }) => Promise<{ ok: boolean; error?: string }>;
   clearSpontaneousChat: () => Promise<void>;
-  defenseBusy: boolean;
-  deployDefensePlan: (payload?: {
-    reason?: string;
-    callsign?: string;
-    vesselName?: string;
-  }) => Promise<{
-    ok: boolean;
-    summary?: string;
-    defensePlan?: EarthSolarDefensePlanState;
-    error?: string;
-  }>;
-  triggerEmergencyContingency: (
-    planId: EmergencyPlanId | string,
-    mode?: 'drill' | 'activate' | 'stand_down'
-  ) => Promise<{
-    ok: boolean;
-    summary?: string;
-    defensePlan?: EarthSolarDefensePlanState;
-    error?: string;
-  }>;
 }
 
 function buildWsUrl(): string {
@@ -580,7 +557,6 @@ export function useLiveTransmission(
   );
   const [spontaneousTypingReason, setSpontaneousTypingReason] = useState<string | null>(null);
   const [spontaneousBusy, setSpontaneousBusy] = useState(false);
-  const [defenseBusy, setDefenseBusy] = useState(false);
   const lastSpontaneousAutoCountRef = useRef<number>(0);
   const seenNotifIdsRef = useRef<Set<string> | null>(null);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
@@ -833,12 +809,7 @@ export function useLiveTransmission(
               pendingFrameRef.current = msg.frame;
               break;
             }
-            const isMobileClient =
-              typeof window !== 'undefined' &&
-              (window.innerWidth < 900 ||
-                (typeof window.matchMedia === 'function' &&
-                  window.matchMedia('(pointer: coarse)').matches));
-            const minIntervalMs = isMobileClient ? 2500 : 1200;
+            const minIntervalMs = 1200;
             if (!powerChanged && nowMs - lastFrameAppliedMsRef.current < minIntervalMs) {
               pendingFrameRef.current = msg.frame;
               break;
@@ -1938,99 +1909,6 @@ export function useLiveTransmission(
     []
   );
 
-  const deployDefensePlan = useCallback(
-    async (payload?: {
-      reason?: string;
-      callsign?: string;
-      vesselName?: string;
-    }): Promise<{
-      ok: boolean;
-      summary?: string;
-      defensePlan?: EarthSolarDefensePlanState;
-      error?: string;
-    }> => {
-      setDefenseBusy(true);
-      try {
-        const res = await shieldFetch('/api/defense/deploy', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload ?? {}),
-        });
-        const data = await res.json();
-        if (data?.state) {
-          setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
-        }
-        if (data?.ok) {
-          setErrorMessage(null);
-          flashNotice(
-            'Wdrożono Plan Obronny Ziemi i Układu Słonecznego (OMEGA-SHIELD) oraz zsynchronizowano krążownik MOI-01'
-          );
-          return {
-            ok: true,
-            summary: data.summary,
-            defensePlan: data.defensePlan,
-          };
-        }
-        const err = data?.error || 'Nie udało się wdrożyć planu obronnego OMEGA-SHIELD.';
-        setErrorMessage(err);
-        return { ok: false, error: err };
-      } catch {
-        const err = 'Błąd komunikacji z podsystemem obronnym OMEGA-SHIELD.';
-        setErrorMessage(err);
-        return { ok: false, error: err };
-      } finally {
-        setDefenseBusy(false);
-      }
-    },
-    [flashNotice]
-  );
-
-  const triggerEmergencyContingency = useCallback(
-    async (
-      planId: EmergencyPlanId | string,
-      mode: 'drill' | 'activate' | 'stand_down' = 'drill'
-    ): Promise<{
-      ok: boolean;
-      summary?: string;
-      defensePlan?: EarthSolarDefensePlanState;
-      error?: string;
-    }> => {
-      setDefenseBusy(true);
-      try {
-        const res = await shieldFetch('/api/defense/emergency', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ planId, mode }),
-        });
-        const data = await res.json();
-        if (data?.state) {
-          setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
-        }
-        if (data?.ok) {
-          setErrorMessage(null);
-          const actionLabel =
-            mode === 'activate' ? 'Aktywowano' : mode === 'stand_down' ? 'Wycofano do gotowości' : 'Przetestowano';
-          flashNotice(`${actionLabel} plan awaryjny ${String(planId).toUpperCase()}`);
-          return {
-            ok: true,
-            summary: data.summary,
-            defensePlan: data.defensePlan,
-          };
-        }
-        const err = data?.error || 'Nie udało się zaktualizować planu awaryjnego.';
-        setErrorMessage(err);
-        return { ok: false, error: err };
-      } catch {
-        const err = 'Błąd połączenia z kontrolerem planów awaryjnych.';
-        setErrorMessage(err);
-        return { ok: false, error: err };
-      } finally {
-        setDefenseBusy(false);
-      }
-    },
-    [flashNotice]
-  );
-
   const syncGithub = useCallback(
     async (
       direction: GithubSyncDirection = 'bidirectional',
@@ -2135,42 +2013,6 @@ export function useLiveTransmission(
         return { ok: false, error: err };
       } finally {
         setRaidBusy(false);
-      }
-    },
-    [flashNotice]
-  );
-
-  const syncDualWorldMirror = useCallback(
-    async (
-      reason = 'Weryfikacja i synchronizacja Lustra Binarna Hiperprzestrzeń ⇄ Świat Normalny (Kod ≡ Materia)'
-    ): Promise<{ ok: boolean; error?: string }> => {
-      setHyperspaceBusy(true);
-      try {
-        const res = await shieldFetch('/api/hyperspace/dual-world-mirror/sync', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ reason }),
-        });
-        const data = await res.json();
-        if (data?.state) {
-          setState((prev) => mergeClientVmStatePreservingChat(prev, data.state));
-        }
-        if (data?.ok) {
-          setErrorMessage(null);
-          flashNotice(
-            'Lustro Binarna Hiperprzestrzeń ⇄ Świat Normalny zweryfikowane (kod ≡ materia, SHA-256 100%).'
-          );
-          return { ok: true };
-        }
-        const err = data?.error || 'Bramka bezpieczeństwa wstrzymała synchronizację lustra dwóch światów.';
-        setErrorMessage(err);
-        return { ok: false, error: err };
-      } catch {
-        const err = 'Błąd połączenia podczas weryfikacji lustra Binarna Hiperprzestrzeń ⇄ Świat Normalny.';
-        setErrorMessage(err);
-        return { ok: false, error: err };
-      } finally {
-        setHyperspaceBusy(false);
       }
     },
     [flashNotice]
@@ -3795,7 +3637,6 @@ export function useLiveTransmission(
     syncGithub,
     updateGithubConfig,
     syncRaidMirror,
-    syncDualWorldMirror,
     verifyRaidMirror,
     updateRaidVmNode,
     saveSnapshot,
@@ -3853,8 +3694,5 @@ export function useLiveTransmission(
     toggleSpontaneousMessagePin,
     mutateSpontaneousMemory,
     clearSpontaneousChat,
-    defenseBusy,
-    deployDefensePlan,
-    triggerEmergencyContingency,
   };
 }

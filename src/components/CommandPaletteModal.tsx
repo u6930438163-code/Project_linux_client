@@ -104,7 +104,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       aria-modal="true"
       aria-label="Paleta poleceń Linux_Shadow_SI_VM"
       data-testid="command-palette-modal"
-      className="fixed inset-0 z-50 bg-slate-950/90 lg:bg-slate-950/75 lg:backdrop-blur-sm flex items-start justify-center pt-[12vh] px-4"
+      className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-start justify-center pt-[12vh] px-4"
       onClick={onClose}
     >
       <div
