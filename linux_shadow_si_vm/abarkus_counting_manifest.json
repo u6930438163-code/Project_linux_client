@@ -23,31 +23,31 @@
     "thresholdP": 0.994,
     "dkaLambda": 0.994088,
     "holographicIdentityVerified": true,
-    "eightDimPressurePct": 28.625,
-    "eightDimVacuumPct": 71.375,
+    "eightDimPressurePct": 25.5,
+    "eightDimVacuumPct": 74.5,
     "horizonC": 208,
     "pairs": [
       {
         "metricId": "vcpu",
         "label": "Rdzenie vCPU (Linux_Shadow_SI_VM)",
-        "signalX": 18,
-        "complementY": 14,
+        "signalX": 16,
+        "complementY": 16,
         "fieldS": 32,
-        "ratio": 0.5625,
+        "ratio": 0.5,
         "thresholdP": 0.994,
-        "abarkusNotation": "𝔸_b⟨18, 14 | 32⟩ ⇒ 0.5625",
+        "abarkusNotation": "𝔸_b⟨16, 16 | 32⟩ ⇒ 0.5",
         "snappedToOne": false,
         "rewersMatch": 1
       },
       {
         "metricId": "ram",
         "label": "Pamięć RAM (GiB)",
-        "signalX": 76,
-        "complementY": 52,
+        "signalX": 72,
+        "complementY": 56,
         "fieldS": 128,
-        "ratio": 0.5938,
+        "ratio": 0.5625,
         "thresholdP": 0.994,
-        "abarkusNotation": "𝔸_b⟨76, 52 | 128⟩ ⇒ 0.5938",
+        "abarkusNotation": "𝔸_b⟨72, 56 | 128⟩ ⇒ 0.5625",
         "snappedToOne": false,
         "rewersMatch": 1
       },
@@ -100,12 +100,12 @@
         "rewersMatch": 1
       }
     ],
-    "syncedAt": "2026-12-15T05:13:52.453Z"
+    "syncedAt": "2026-12-15T05:19:52.458Z"
   },
   "databasePath": "data/mitek1_abarkus_database.json",
   "cppSourcePath": "linux_shadow_si_vm/abarkus_ultimate_core.cpp",
   "databaseDigest": "MITEK1-AB-5CD4DF8C-51440BBF",
   "lastDeployedAt": "2026-12-15T03:04:20.472Z",
-  "lastUpdatedAt": "2026-12-15T05:13:52.453Z",
+  "lastUpdatedAt": "2026-12-15T05:19:52.458Z",
   "serverHmacSeal": "13AF73ACA4392363597D6E23A5243FA1A3C09F79B2A097DABD2CACB0EFF213CE15D7CA92DC373473ED13E0B3D8B71CFBB0531503BEE5517EA97C0373889EF93F"
 }
