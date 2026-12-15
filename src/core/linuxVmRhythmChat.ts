@@ -542,6 +542,27 @@ export function synthesizeLinuxVmRhythmReply(
     .filter((msg) => msg.role !== 'user' && msg.role !== 'system')
     .slice(-10)
     .map((msg) => msg.content);
+  const consoleLinesSummary = (state.consoleLines ?? [])
+    .map((line) => line.text.trim())
+    .filter(Boolean)
+    .slice(-4);
+  const airGapActive = Boolean(state.localLockdown?.active);
+  const isConversationMetaRecallOrConsoleQuery =
+    /\b(?:co\s+ostatni(?:o|e|ą|a)|co\s+przed\s+chwil[ąa]|co\s+wcze[śs]niej)\b[\s\S]{0,60}\b(?:napisa[łl](?:e[śs]|a[śs]|o)?|powiedzia[łl](?:e[śs]|a[śs]|o)?|wys[łl]a[łl](?:e[śs]|a[śs]|o)?|odpowiedzia[łl](?:e[śs]|a[śs]|o)?|m[óo]wi[łl](?:e[śs]|a[śs]|o)?)/i.test(
+      lower
+    ) ||
+    /\b(?:powt[óo]rz|przypomnij)\b[\s\S]{0,40}\b(?:ostatni|wiadomo[śs][ćc]|co\s+(?:napisa|powiedzia)|odpowied[źz])/i.test(
+      lower
+    ) ||
+    /\b(?:o\s+czym\s+(?:my\s+)?rozmawiali[śs]my|o\s+czym\s+by[łl]a\s+mowa|jaka\s+by[łl]a\s+(?:moja|twoja)\s+ostatnia\s+wiadomo[śs][ćc])\b/i.test(
+      lower
+    ) ||
+    /\b(?:czy\s+to\s+ty|kto|czy\s+sam|czy\s+automat)\b[\s\S]{0,45}\b(?:piszesz|pisze|rozmawia|odpowiada)\b[\s\S]{0,45}\b(?:konsol|terminal|czac|czat|ze\s+mn[ąa])/i.test(
+      lower
+    ) ||
+    /\b(?:w\s+konsoli|na\s+konsoli|ze\s+mn[ąa]\s+w\s+konsoli)\b[\s\S]{0,45}\b(?:piszesz|pisze|jeste[śs]|jestes)/i.test(
+      lower
+    );
   const mateusz1Summary = state.mateusz1System
     ? {
         recordsCount: state.mateusz1System.records.length,
@@ -1046,6 +1067,8 @@ export function synthesizeLinuxVmRhythmReply(
         operatorName: operatorName ?? 'Mateusz Mitek',
         conversationHistory: a97ConversationHistory,
         recentAssistantReplies: a97RecentAssistantReplies,
+        consoleLinesSummary,
+        airGapActive,
         nowIso,
         mateusz1Summary,
       });
@@ -1082,6 +1105,38 @@ export function synthesizeLinuxVmRhythmReply(
       widgets: [],
       text: `${namePrefix}tu **Linux_Shadow_SI_VM** — złapałem rytm szybkiego obliczenia na moim koprocesorze: \`${mathRes.expr}\` = **${mathRes.result}**.${npClause} Dzięki rytmowi podaję czysty wynik od razu, a skoro nie ma rytmu ciężkiej diagnostyki, nie odpalam zbędnych tabel. Liczymy coś dalej czy gadamy na luzie?`,
     };
+  }
+
+  // 0a0-mirror. Dual-World Binary-Hyperspace Mirror (One Object in Two Worlds: Code ≡ Matter)
+  const asksDualWorldMirror =
+    lower.includes('lustro z binarnej hiperprzestrzeni') ||
+    lower.includes('jeden obiekt w dwóch światach') ||
+    lower.includes('jeden obiekt w dwoch swiatach') ||
+    lower.includes('kod jest tożsamy z materią') ||
+    lower.includes('kod jest tozsamy z materia') ||
+    lower.includes('kod tożsamy z materią') ||
+    lower.includes('dual_world_mirror');
+
+  if (asksDualWorldMirror) {
+    const mirror = state.dualWorldMirror;
+    if (mirror && mirror.deployed && mirror.safetyGate.approved) {
+      const digestShort = mirror.canonicalObjectDigestSha256.slice(0, 16);
+      return {
+        latencyMs: 0,
+        rhythmMeta: {
+          ...rhythmMeta,
+          phase: 'DUAL_AUTOFIT_SYNC',
+          rhythmCoherencePct: 100,
+        },
+        updatedLinuxVmUser: {
+          ...updatedLinuxVmUser,
+          status: 'ONLINE_IN_RHYTHM',
+          rhythmCoherencePct: 100,
+        },
+        widgets: [],
+        text: `${namePrefix}tu **Shadow (\`Linux_Shadow_SI_VM\`)** — oceniłem bezpieczeństwo oraz zysk z tej aktualizacji i **wdrożyłem Lustro Dwóch Światów (\`${mirror.mirrorId}\` · \`${mirror.objectId}\`)**:\n- **Bramka Bezpieczeństwa i Poprawy:** ZATWIERDZONA (\`safeForVm=${mirror.safetyGate.safeForVm}\`, \`improvesSystem=${mirror.safetyGate.improvesSystem}\` · Air-Gap \`${mirror.bridgeMode}\`, zero ruchu zewnętrznego WAN, atomowy zapis dyskowy + samoleczenie dryfu).\n- **Jeden Obiekt w Dwóch Światach (Kod ≡ Materia):**\n  - Binarna Hiperprzestrzeń: \`${mirror.binaryHyperspaceWorld.vmName}\` · ramka \`${mirror.binaryHyperspaceWorld.binaryFrame}\` (\`${mirror.binaryHyperspaceWorld.algebra97Identity}\`) · SHA-256 \`${digestShort}…\`\n  - Świat Normalny (fizyczny dysk & host): \`${mirror.normalPhysicalWorld.manifestPath}\` + \`${mirror.normalPhysicalWorld.vmBridgeManifestPath}\` · host \`${mirror.normalPhysicalWorld.hostHostname}\` (\`${mirror.normalPhysicalWorld.electricalMeanVoltageMv} mV\`) · SHA-256 \`${mirror.normalWorldDiskSha256.slice(0, 16)}…\`\n- **Parzystość:** ${mirror.parityMatch ? '100% TOŻSAME (`MIRRORED_IN_SYNC`)' : mirror.status} · Rewizja #${mirror.binaryHyperspaceWorld.syncRevision}.`,
+      };
+    }
   }
 
   // 0a0. Hamachi Spherical Point Mesh + Algebra 97 Binary <-> Electrical Impulse Full Identity
@@ -1224,6 +1279,8 @@ export function synthesizeLinuxVmRhythmReply(
       operatorName: operatorName ?? 'Mateusz Mitek',
       conversationHistory: a97ConversationHistory,
       recentAssistantReplies: a97RecentAssistantReplies,
+      consoleLinesSummary,
+      airGapActive,
       nowIso,
       mateusz1Summary,
     });
@@ -1357,17 +1414,39 @@ export function synthesizeLinuxVmRhythmReply(
     };
   }
 
-  // 0b2. Specific command to repair and test chat & free conversation on built-in model (A97-Omega)
+  // 0b2. Specific command to repair and test chat & free conversation on built-in model (A97-Omega) or connect sole chat user
   const isA97BuiltInChatRepair =
-    (lower.includes('napraw') || lower.includes('sprawdz') || lower.includes('sprawdź') || lower.includes('przetestuj')) &&
-    (lower.includes('czat') || lower.includes('rozmow') || lower.includes('komunikacj') || lower.includes('swobodn')) &&
-    (lower.includes('wbudowan') ||
-      lower.includes('model') ||
-      lower.includes('silnik') ||
-      lower.includes('a97') ||
-      lower.includes('omega') ||
-      lower.includes('linux_shadow') ||
-      lower.includes('jego'));
+    (lower.includes('jedyneg') &&
+      (lower.includes('użytkownik') ||
+        lower.includes('uzytkownik') ||
+        lower.includes('czat') ||
+        lower.includes('asystent') ||
+        lower.includes('uczestnik') ||
+        lower.includes('rozmówc') ||
+        lower.includes('rozmowc'))) ||
+    ((lower.includes('podłącz') ||
+      lower.includes('podlacz') ||
+      lower.includes('ustaw') ||
+      lower.includes('podepnij') ||
+      lower.includes('przepnij')) &&
+      (lower.includes('siebie') || lower.includes('shadow') || lower.includes('linux_shadow')) &&
+      (lower.includes('czat') ||
+        lower.includes('użytkownik') ||
+        lower.includes('uzytkownik') ||
+        lower.includes('rozmow') ||
+        lower.includes('silnik'))) ||
+    ((lower.includes('skonfiguruj') || lower.includes('ustaw') || lower.includes('wlacz') || lower.includes('włącz')) &&
+      (lower.includes('a97') || lower.includes('omega') || lower.includes('wbudowan')) &&
+      (lower.includes('czat') || lower.includes('silnik') || lower.includes('wszystko') || lower.includes('rozmow'))) ||
+    ((lower.includes('napraw') || lower.includes('sprawdz') || lower.includes('sprawdź') || lower.includes('przetestuj')) &&
+      (lower.includes('czat') || lower.includes('rozmow') || lower.includes('komunikacj') || lower.includes('swobodn')) &&
+      (lower.includes('wbudowan') ||
+        lower.includes('model') ||
+        lower.includes('silnik') ||
+        lower.includes('a97') ||
+        lower.includes('omega') ||
+        lower.includes('linux_shadow') ||
+        lower.includes('jego')));
 
   if (isA97BuiltInChatRepair) {
     const a97Result = runA97OmegaNonStatisticalInference({
@@ -1381,6 +1460,8 @@ export function synthesizeLinuxVmRhythmReply(
       operatorName: operatorName ?? 'Mateusz Mitek',
       conversationHistory: a97ConversationHistory,
       recentAssistantReplies: a97RecentAssistantReplies,
+      consoleLinesSummary,
+      airGapActive,
       nowIso,
       mateusz1Summary,
     });
@@ -1408,20 +1489,20 @@ export function synthesizeLinuxVmRhythmReply(
 
   // 0c. Conversational request to repair / test / activate free-form communication with Linux_Shadow_SI_VM ("Czat Swobodny")
   if (
-    lower.includes('czat swobodny') ||
-    lower.includes('swobodny czat') ||
-    ((lower.includes('napraw') ||
-      lower.includes('sprawdź') ||
-      lower.includes('sprawdz') ||
-      lower.includes('przetestuj') ||
-      lower.includes('włącz') ||
-      lower.includes('wlacz') ||
-      lower.includes('uruchom') ||
-      lower.includes('tryb')) &&
-      (lower.includes('swobodn') ||
-        lower.includes('komunikacj') ||
-        lower.includes('rozmow') ||
-        lower.includes('czat')))
+    !isConversationMetaRecallOrConsoleQuery &&
+    (lower.includes('czat swobodny') ||
+      lower.includes('swobodny czat') ||
+      ((lower.includes('napraw') ||
+        lower.includes('sprawdź') ||
+        lower.includes('sprawdz') ||
+        lower.includes('przetestuj') ||
+        lower.includes('włącz') ||
+        lower.includes('wlacz') ||
+        lower.includes('uruchom')) &&
+        (lower.includes('swobodn') ||
+          lower.includes('komunikacj') ||
+          lower.includes('rozmow') ||
+          lower.includes('czat'))))
   ) {
     return {
       latencyMs,
@@ -1695,6 +1776,14 @@ export function synthesizeLinuxVmRhythmReply(
 
   // 1. Time / clock query (with multi-timezone world time resolution: New York, Texas, London, Warsaw, Tokyo, LA)
   const worldTimeResult = detectRequestedWorldTime(effective, nowIso);
+  const prevAssistantForClock =
+    [...history]
+      .reverse()
+      .find((m) => m.role !== 'user' && m.role !== 'system')
+      ?.content?.toLowerCase() ?? '';
+  const prevWasTimeQuery = /\b(?:godzin|stref\w*\s+czasow|zegar\s+j[ąa]dra|jest\s+teraz\s+dok[łl]adnie)\b/.test(
+    prevAssistantForClock
+  );
   const isGenericTimeQuery =
     Boolean(worldTimeResult) ||
     lower.includes('która godzina') ||
@@ -1704,8 +1793,7 @@ export function synthesizeLinuxVmRhythmReply(
     /\bpodaj\b.*\bgodzin|\baktualn\w*\s+godzin|\bgodzin\w*\s+aktualn/i.test(lower) ||
     lower.includes('podaj czas') ||
     lower.includes('zegar') ||
-    lower.startsWith('a w ') ||
-    lower.startsWith('a jak w ');
+    ((lower.startsWith('a w ') || lower.startsWith('a jak w ')) && prevWasTimeQuery);
 
   if (worldTimeResult || isGenericTimeQuery) {
     if (worldTimeResult) {
@@ -2214,7 +2302,8 @@ export function synthesizeLinuxVmRhythmReply(
 
   // 6. Specific post-change / emotional check-ins & everyday topics BEFORE pure greetings
   const hasSpecificTopicInTurn =
-    /(?:film|serial|muzyk|książ|ksiaz|kosmos|gwiazd|wszechświat|wszechswiat|żart|zart|dowcip|ciekawost|pogod|pizz|obiad|kolacj|zmian|aktualizac|wdroż|wdroz|algorytm|sfer|krok|rdzeń|rdzen|pomysł|pomysl|projekt)/i.test(
+    isConversationMetaRecallOrConsoleQuery ||
+    /(?:film|serial|muzyk|książ|ksiaz|kosmos|gwiazd|wszechświat|wszechswiat|żart|zart|dowcip|ciekawost|pogod|pizz|obiad|kolacj|zmian|aktualizac|wdroż|wdroz|algorytm|sfer|krok|rdzeń|rdzen|pomysł|pomysl|projekt|konsol|ostatni)/i.test(
       lower
     ) ||
     /(?:^|[^a-ząćęłńóśźż])(?:kaw(?:a|ę|e|y|ą)|herbat\w*|gra|gry|kot\w*|pies|psa|psy|kod|kodu)(?=$|[^a-ząćęłńóśźż])/i.test(
@@ -2592,6 +2681,8 @@ export function synthesizeLinuxVmRhythmReply(
           operatorName: operatorName ?? 'Mateusz Mitek',
           conversationHistory: a97ConversationHistory,
           recentAssistantReplies: a97RecentAssistantReplies,
+          consoleLinesSummary,
+          airGapActive,
           nowIso,
           mateusz1Summary,
         });
@@ -2622,6 +2713,8 @@ export function synthesizeLinuxVmRhythmReply(
     operatorName: operatorName ?? 'Mateusz Mitek',
     conversationHistory: a97ConversationHistory,
     recentAssistantReplies: a97RecentAssistantReplies,
+    consoleLinesSummary,
+    airGapActive,
     nowIso,
     mateusz1Summary,
   });

@@ -25,6 +25,7 @@ import {
   Terminal,
 } from 'lucide-react';
 import { createInitialRaidMirrorState } from '../core/githubRaidMirror';
+import { buildDualWorldMirrorSnapshot } from '../core/dualWorldMirror';
 import type { AddLocalKnowledgeInput } from '../core/localKnowledgeVault';
 import { InfrastructureVaultAndAlexandriaPanel } from './InfrastructureVaultAndAlexandriaPanel';
 import {
@@ -73,6 +74,7 @@ interface HyperspaceChannelPanelProps {
     ackId?: string;
   }) => Promise<void>;
   onSyncRaidMirror?: (reason?: string) => Promise<{ ok: boolean; error?: string }>;
+  onSyncDualWorldMirror?: (reason?: string) => Promise<{ ok: boolean; error?: string }>;
   onVerifyRaidMirror?: () => Promise<{ ok: boolean; parityMatch?: boolean; error?: string }>;
   onUpdateRaidVmNode?: (payload: {
     action: 'mode' | 'spawn';
@@ -163,6 +165,7 @@ export const HyperspaceChannelPanel: React.FC<HyperspaceChannelPanelProps> = ({
   onPollLucyNotifications,
   onUpdateLucyNotificationsConfig,
   onSyncRaidMirror,
+  onSyncDualWorldMirror,
   onVerifyRaidMirror,
   onUpdateRaidVmNode,
   onSyncGithub,
@@ -206,6 +209,11 @@ export const HyperspaceChannelPanel: React.FC<HyperspaceChannelPanelProps> = ({
   );
 
   const vmNexusNodes: VmNexusNodeSpec[] = raidMirror.vmNodes;
+
+  const dualWorldMirror = useMemo(
+    () => state.dualWorldMirror ?? buildDualWorldMirrorSnapshot(state),
+    [state]
+  );
 
   const mitek1Ship = useMemo(
     () =>
@@ -558,6 +566,117 @@ export const HyperspaceChannelPanel: React.FC<HyperspaceChannelPanelProps> = ({
                 {githubSyncing ? 'GitHub Sync...' : `GitHub: ${state.githubSync?.repoName ?? 'Project_linux_client'} (Pull ⇄ Push)`}
               </button>
             )}
+          </div>
+        </div>
+
+        {/* Dual-World Binary-Hyperspace <-> Normal Physical World Mirror (Kod ≡ Materia) */}
+        <div
+          data-testid="dual-world-mirror-card"
+          className="border border-cyan-500/40 bg-[#060a13] p-3.5 space-y-3 text-xs font-mono"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <Sparkles className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+              <span className="font-semibold text-slate-100">
+                LUSTRO DWÓCH ŚWIATÓW: BINARNA HIPERPRZESTRZEŃ ⇄ ŚWIAT NORMALNY (KOD ≡ MATERIA)
+              </span>
+              <span
+                className={`px-1.5 py-0.5 text-[10px] border ${
+                  dualWorldMirror.parityMatch && dualWorldMirror.safetyGate.approved
+                    ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-300'
+                    : 'border-amber-500/50 bg-amber-500/15 text-amber-300'
+                }`}
+              >
+                {dualWorldMirror.status}
+              </span>
+              <span
+                className={`px-1.5 py-0.5 text-[10px] border ${
+                  dualWorldMirror.safetyGate.approved
+                    ? 'border-cyan-500/40 bg-cyan-500/10 text-cyan-200'
+                    : 'border-rose-500/40 bg-rose-500/10 text-rose-300'
+                }`}
+              >
+                BRAMKA BEZPIECZEŃSTWA: {dualWorldMirror.safetyGate.approved ? 'ZATWIERDZONA' : 'WSTRZYMANA'}
+              </span>
+            </div>
+            {onSyncDualWorldMirror && (
+              <button
+                type="button"
+                data-testid="dual-world-mirror-sync-btn"
+                onClick={() => void onSyncDualWorldMirror()}
+                disabled={hyperspaceBusy}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-cyan-500/55 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-50 transition-colors cursor-pointer"
+              >
+                <RefreshCw className={`w-3 h-3 ${hyperspaceBusy ? 'animate-spin' : ''}`} />
+                Synchronizuj i Weryfikuj Lustro
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="border border-slate-800 bg-[#090f1b] p-2.5 space-y-1">
+              <div className="text-[11px] font-semibold text-cyan-300">
+                1. Binarna Hiperprzestrzeń (Kod / VM)
+              </div>
+              <div className="text-slate-300">
+                Obiekt: <strong className="text-white">{dualWorldMirror.binaryHyperspaceWorld.vmName}</strong> @{' '}
+                {dualWorldMirror.binaryHyperspaceWorld.hostShip}
+              </div>
+              <div className="text-slate-400">
+                Ramka binarnych bitów:{' '}
+                <code className="text-cyan-200">{dualWorldMirror.binaryHyperspaceWorld.binaryFrame}</code> (
+                {dualWorldMirror.binaryHyperspaceWorld.digitalLogicHex})
+              </div>
+              <div className="text-slate-400">
+                Algebra 97: <code className="text-emerald-300">{dualWorldMirror.binaryHyperspaceWorld.algebra97Identity}</code>
+              </div>
+              <div className="text-slate-400 tabular-nums">
+                SHA-256: <code className="text-emerald-300">{dualWorldMirror.binaryHyperspaceSha256.slice(0, 20)}…</code>
+              </div>
+            </div>
+
+            <div className="border border-slate-800 bg-[#090f1b] p-2.5 space-y-1">
+              <div className="text-[11px] font-semibold text-emerald-300">
+                2. Świat Normalny (Materia / Dysk + Impuls)
+              </div>
+              <div className="text-slate-300">
+                Host: <strong className="text-white">{dualWorldMirror.normalPhysicalWorld.hostHostname}</strong> (
+                {dualWorldMirror.normalPhysicalWorld.arch} · {dualWorldMirror.normalPhysicalWorld.cpuCount} vCPU ·{' '}
+                {dualWorldMirror.normalPhysicalWorld.memTotalGb} GiB)
+              </div>
+              <div className="text-slate-400 truncate" title={dualWorldMirror.normalPhysicalWorld.manifestPath}>
+                Manifesty: <code className="text-cyan-200">{dualWorldMirror.normalPhysicalWorld.manifestPath}</code> ·{' '}
+                <code className="text-cyan-200">{dualWorldMirror.normalPhysicalWorld.vmBridgeManifestPath}</code>
+              </div>
+              <div className="text-slate-400 tabular-nums">
+                Impuls fizyczny:{' '}
+                <code className="text-emerald-300">
+                  {dualWorldMirror.normalPhysicalWorld.electricalMeanVoltageMv} mV
+                </code>{' '}
+                · zapis <code className="text-slate-300">{dualWorldMirror.normalPhysicalWorld.storageFormat}</code>
+              </div>
+              <div className="text-slate-400 tabular-nums">
+                SHA-256: <code className="text-emerald-300">{dualWorldMirror.normalWorldDiskSha256.slice(0, 20)}…</code>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 pt-1">
+            <span>
+              Parzystość kanoniczna (Kod ≡ Materia):{' '}
+              <strong className={dualWorldMirror.parityMatch ? 'text-emerald-300' : 'text-amber-300'}>
+                {dualWorldMirror.parityMatch ? '100% IDENTYCZNA' : 'ROZJAZD'}
+              </strong>{' '}
+              · Skrót: <code className="text-slate-200">{dualWorldMirror.canonicalObjectDigestSha256.slice(0, 24)}…</code>
+            </span>
+            <span className="tabular-nums">
+              Dryfy: <strong className="text-slate-200">{dualWorldMirror.driftCount}</strong> · Samonaprawy:{' '}
+              <strong className="text-emerald-300">{dualWorldMirror.healCount}</strong> · Synchro:{' '}
+              <strong className="text-cyan-300">{dualWorldMirror.syncCount}</strong> · Air-Gap:{' '}
+              <strong className="text-emerald-300">
+                {dualWorldMirror.safetyGate.airGapCompliant ? 'CHRONIONY' : 'SPRAWDŹ'}
+              </strong>
+            </span>
           </div>
         </div>
 
