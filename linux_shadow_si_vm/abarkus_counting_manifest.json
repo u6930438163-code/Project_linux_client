@@ -23,31 +23,31 @@
     "thresholdP": 0.974,
     "dkaLambda": 0.974053,
     "holographicIdentityVerified": true,
-    "eightDimPressurePct": 28.7,
-    "eightDimVacuumPct": 71.3,
+    "eightDimPressurePct": 34.875,
+    "eightDimVacuumPct": 65.125,
     "horizonC": 208,
     "pairs": [
       {
         "metricId": "vcpu",
         "label": "Rdzenie vCPU (Linux_Shadow_SI_VM)",
-        "signalX": 16,
-        "complementY": 16,
+        "signalX": 22,
+        "complementY": 10,
         "fieldS": 32,
-        "ratio": 0.5,
+        "ratio": 0.6875,
         "thresholdP": 0.974,
-        "abarkusNotation": "𝔸_b⟨16, 16 | 32⟩ ⇒ 0.5",
+        "abarkusNotation": "𝔸_b⟨22, 10 | 32⟩ ⇒ 0.6875",
         "snappedToOne": false,
         "rewersMatch": 1
       },
       {
         "metricId": "ram",
         "label": "Pamięć RAM (GiB)",
-        "signalX": 72,
-        "complementY": 56,
+        "signalX": 84,
+        "complementY": 44,
         "fieldS": 128,
-        "ratio": 0.5625,
+        "ratio": 0.6563,
         "thresholdP": 0.974,
-        "abarkusNotation": "𝔸_b⟨72, 56 | 128⟩ ⇒ 0.5625",
+        "abarkusNotation": "𝔸_b⟨84, 44 | 128⟩ ⇒ 0.6563",
         "snappedToOne": false,
         "rewersMatch": 1
       },
@@ -90,22 +90,22 @@
       {
         "metricId": "cpu_headroom",
         "label": "Rezerwa obliczeniowa CPU (%)",
-        "signalX": 92.6,
-        "complementY": 7.4,
+        "signalX": 99,
+        "complementY": 1,
         "fieldS": 100,
-        "ratio": 0.926,
+        "ratio": 0.99,
         "thresholdP": 0.974,
-        "abarkusNotation": "𝔸_b⟨92.6, 7.4 | 100⟩ ⇒ 0.926",
-        "snappedToOne": false,
+        "abarkusNotation": "𝔸_b⟨99, 1 | 100⟩ ⇒ 1.0 [SKOK]",
+        "snappedToOne": true,
         "rewersMatch": 1
       }
     ],
-    "syncedAt": "2026-12-15T02:45:15.795Z"
+    "syncedAt": "2026-12-15T02:45:17.839Z"
   },
   "databasePath": "data/mitek1_abarkus_database.json",
   "cppSourcePath": "linux_shadow_si_vm/abarkus_ultimate_core.cpp",
   "databaseDigest": "MITEK1-AB-A742F7BD-65A5D4E9",
-  "lastDeployedAt": "2026-12-15T02:33:13.801Z",
-  "lastUpdatedAt": "2026-12-15T02:45:15.795Z",
-  "serverHmacSeal": "3A8427479F5887C0079022288F0856A45DD51960F959E7439CF7C8FAE079E34A775985535F32796A763E261A40DE8E90934AB6B5E71491DBC52D165895A00A6E"
+  "lastDeployedAt": "2026-12-15T02:42:16.430Z",
+  "lastUpdatedAt": "2026-12-15T02:45:17.839Z",
+  "serverHmacSeal": "40D3FD903CAF788052FF97B6AFA46388069C86327CCEFF03D5BD17C67B0D3396434AD825E551F4A5A751032E3EDC7A0440F76D2E4DCB5F9983BE52FA8EDAFBDC"
 }
