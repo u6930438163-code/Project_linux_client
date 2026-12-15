@@ -2,12 +2,12 @@
   "mirrorId": "DUAL_WORLD_HYPERSPACE_MIRROR_V1",
   "objectId": "ONE_OBJECT_BINARY_MATTER_MITEK1_SHADOW",
   "axiom": "Jeden obiekt w dwóch światach (L=0, Δt=0): kod binarny hiperprzestrzeni jest tożsamy z materią (dyskiem i impulsem fizycznym) — identyczny kanoniczny skrót SHA-256 w obu światach.",
-  "bridgeMode": "LOCAL_AIRGAP_PHYSICAL_HOST",
+  "bridgeMode": "DOUBLE_VPN_DUAL_WORLD",
   "canonicalObject": {
     "mirrorId": "DUAL_WORLD_HYPERSPACE_MIRROR_V1",
     "objectId": "ONE_OBJECT_BINARY_MATTER_MITEK1_SHADOW",
     "axiom": "Jeden obiekt w dwóch światach (L=0, Δt=0): kod binarny hiperprzestrzeni jest tożsamy z materią (dyskiem i impulsem fizycznym) — identyczny kanoniczny skrót SHA-256 w obu światach.",
-    "bridgeMode": "LOCAL_AIRGAP_PHYSICAL_HOST",
+    "bridgeMode": "DOUBLE_VPN_DUAL_WORLD",
     "binaryHyperspaceWorld": {
       "vmName": "Linux_Shadow_SI_VM",
       "hostShip": "Mitek_1",
@@ -17,7 +17,7 @@
       "activeNodesCount": 6,
       "hyperspaceCarriers": 1,
       "fleetUnitsCount": 12,
-      "syncRevision": 47
+      "syncRevision": 49
     },
     "normalPhysicalWorld": {
       "manifestPath": "data/dual_world_hyperspace_mirror.json",
@@ -42,9 +42,9 @@
       "storageFormat": "ATOMIC_TMP_RENAME_JSON"
     }
   },
-  "canonicalObjectDigestSha256": "ca8027203451d1923095b947b29e538a077a93db4e4d65006fec3005dc5b05e0",
-  "binaryHyperspaceSha256": "ca8027203451d1923095b947b29e538a077a93db4e4d65006fec3005dc5b05e0",
-  "normalWorldDiskSha256": "ca8027203451d1923095b947b29e538a077a93db4e4d65006fec3005dc5b05e0",
+  "canonicalObjectDigestSha256": "c4479a7acd31f3691bca46d57ef82ce1b1eb1092895ce20a1725cc383c041357",
+  "binaryHyperspaceSha256": "c4479a7acd31f3691bca46d57ef82ce1b1eb1092895ce20a1725cc383c041357",
+  "normalWorldDiskSha256": "c4479a7acd31f3691bca46d57ef82ce1b1eb1092895ce20a1725cc383c041357",
   "parityMatch": true,
   "status": "MIRRORED_IN_SYNC",
   "driftCount": 0,
@@ -64,7 +64,7 @@
         "id": "air_gap_compliance",
         "label": "Zgodność z izolacją Air-Gap / lokalnym hostem",
         "passed": true,
-        "detail": "Blokada Flota lokalnie (Air-Gap) pozostaje aktywna — lustro działa wyłącznie lokalnie bez żadnego ruchu WAN."
+        "detail": "Most Double-VPN aktywny, brak nieautoryzowanych połączeń wychodzących."
       },
       {
         "id": "zero_external_egress",
@@ -96,8 +96,8 @@
       "Wykrywa i automatycznie leczy rozjazdy lub manipulacje (drift/tamper) między obiektem w hiperprzestrzeni a światem normalnym.",
       "Kotwiczy kod binarny bezpośrednio w realnych parametrach fizycznego hosta Linux oraz impulsach elektrycznych (0V/+5V) w trybie Air-Gap."
     ],
-    "evaluatedAt": "2026-12-15T00:56:52.245Z"
+    "evaluatedAt": "2026-12-15T01:03:33.827Z"
   },
   "lastMirroredAt": "2026-12-15T00:56:52.182Z",
-  "lastVerifiedAt": "2026-12-15T00:56:52.245Z"
+  "lastVerifiedAt": "2026-12-15T01:03:33.827Z"
 }
