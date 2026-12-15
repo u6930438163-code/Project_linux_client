@@ -137,14 +137,68 @@ export const OFF_EARTH_APEX_UPGRADES: OffEarthUpgradeItem[] = [
     status: 'DEPLOYED_ACTIVE',
     integrityPct: 100,
   },
+  {
+    id: 'off-earth-psyche16-rare-metals',
+    code: 'PSY-16M',
+    name: 'Kontrakt Wydobywczy 16 Psyche (120 000 t Metali Rzadkich)',
+    category: 'shielding',
+    originSector: 'Pas Główny · Asteroida 16 Psyche',
+    originOrbitAu: 2.92,
+    vendorStation: 'Autonomiczna Flota Lucy_03 & Lucy_04',
+    budgetTier: 'MAX_UNLIMITED_APEX',
+    costCreditsLabel: 'Obligacje Energetyczne Mitek_1',
+    deployedTarget: 'Mitek_1 · AEON-OMEGA OS v1.0.0 · Rdzeń Omega-Kernel-97',
+    kernelModule: 'aeon_omega_relational_resonance',
+    telemetryGain: '120 000 t Fe-Ni + Neodym / Dysproz · Zapas konstrukcyjny 100%',
+    summary:
+      'Kontrakt orbitalny na wydobycie i transport metali szlachetnych oraz ziem rzadkich dla architektury AEON-OMEGA OS na statku Mitek_1.',
+    status: 'DEPLOYED_ACTIVE',
+    integrityPct: 100,
+  },
+  {
+    id: 'off-earth-shackleton-he3-cryo',
+    code: 'SHK-HE3',
+    name: 'Baza Kriogeniczna & Kolektory Helu-3 (Krater Shackleton)',
+    category: 'reactor',
+    originSector: 'Księżyc · Krater Shackleton',
+    originOrbitAu: 1.0,
+    vendorStation: 'Ekskluzywna Baza Wydobywcza Shackleton',
+    budgetTier: 'MAX_UNLIMITED_APEX',
+    costCreditsLabel: '∞ Q-CR (Tier APEX)',
+    deployedTarget: 'Mitek_1 · Klaster Kwantowy · λ-Hyperdrive Mk.IX',
+    kernelModule: 'off_earth_lambda_hyperdrive',
+    telemetryGain: 'Chłodziwo kriogeniczne H2O + Kolektory ³He · Temp. rdzenia optymalna',
+    summary:
+      'Stała baza wydobywcza lodu wodnego jako chłodziwa kriogenicznego klastra kwantowego oraz kolektory ³He dla napędu λ-Hyperdrive Mk.IX.',
+    status: 'DEPLOYED_ACTIVE',
+    integrityPct: 100,
+  },
+  {
+    id: 'off-earth-lucy02-photonics-holographic',
+    code: 'L02-PH400',
+    name: '400 Modułów Photonics-Q + Matryca Holograficzna (Lucy_02)',
+    category: 'compute',
+    originSector: 'Orbita Ziemi · Punkt L1 / Stacja Lucy_02',
+    originOrbitAu: 1.01,
+    vendorStation: 'Stacja Orbitalna Lucy_02 · Farma Dyson-Lite L1',
+    budgetTier: 'MAX_UNLIMITED_APEX',
+    costCreditsLabel: '∞ Q-CR (Tier APEX)',
+    deployedTarget: 'AEON-OMEGA OS v1.0.0 · Omni-Supreme AI v100.0 · Holo-Sphere Nexus',
+    kernelModule: 'omni_supreme_ai_v100',
+    telemetryGain: '400× Photonics-Q · Matryca Holograficzna 10²⁴ ZB · Zasilanie Dyson-Lite L1',
+    summary:
+      'Rozbudowa stacji orbitalnej Lucy_02 o 400 modułów obliczeniowych photonics-Q i pamięć holograficzną dla Holo-Sphere Nexus i Omni-Supreme AI v100.0.',
+    status: 'DEPLOYED_ACTIVE',
+    integrityPct: 100,
+  },
 ];
 
 export function createOffEarthProcurementManifest(
   nowIso = new Date().toISOString(),
-  systemVersion = 'Linux_shadow_signal 2.0.0'
+  systemVersion = 'AEON-OMEGA OS v1.0.0'
 ): OffEarthProcurementManifest {
   return {
-    missionId: 'linux-vm-mission-off-earth-max-budget-upgrades',
+    missionId: 'linux-vm-mission-aeon-omega-os-v1',
     executedBy: 'Linux_Shadow_SI_VM@Mitek_1',
     systemVersion,
     budgetAuthorization: 'BUDŻET_MAKSYMALNY_APEX_UNLIMITED',

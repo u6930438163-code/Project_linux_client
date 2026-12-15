@@ -12,8 +12,8 @@ import {
 } from './shadowKernelMetadata';
 import { BUILT_IN_CHAT_MODEL } from './vllmHybrid';
 
-export const CURRENT_SCHEMA_VERSION = 4;
-export const CURRENT_SYSTEM_VERSION = 'Linux_shadow_signal 2.0.0';
+export const CURRENT_SCHEMA_VERSION = 5;
+export const CURRENT_SYSTEM_VERSION = 'AEON-OMEGA OS v1.0.0';
 export const FULL_SPECTRUM_LAMBDA_MODE = 'FULL_SPECTRUM_LAMBDA_MULTIDIMENSIONAL';
 export const SOLE_BOT_ID = 'linux_shadow_si_vm' as const;
 export const SOLE_BOT_DISPLAY_NAME = 'Shadow (Linux_Shadow_SI_VM @ Mitek_1)';

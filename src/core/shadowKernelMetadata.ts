@@ -1,13 +1,17 @@
 import type { KernelModuleInfo, KernelRootState } from '../types/transmission';
 
-export const SHADOW_KERNEL_CODENAME = 'LINUX_SHADOW_SIGNAL 2.0.0 · KERNEL-OMEGA';
-export const SHADOW_KERNEL_VERSION = '2.0.0-full-spectrum-lambda-unlocked';
+export const SHADOW_KERNEL_CODENAME = 'AEON-OMEGA OS v1.0.0 · OMEGA-KERNEL-97';
+export const SHADOW_KERNEL_VERSION = '1.0.0-aeon-omega-unlocked';
 export const SHADOW_KERNEL_ARCHITECTURE =
-  'OMNI-RING0 · Linux_shadow_signal 2.0.0 Full-Spectrum Multi-Dimensional Lambda Kernel (O(0) Dispatch)';
+  'OMNI-RING0 · AEON-OMEGA OS v1.0.0 Relational Resonance Matrix (Omega-Kernel-97 · O(0) Dispatch)';
 export const SHADOW_KERNEL_EXECUTION_ENGINE =
-  'SHADOW_SIGNAL_EXEC_2.0 (Full-Spectrum λ · 6-Layer Binary-Electric Unblocked Pipeline)';
+  'OMEGA_KERNEL_97_EXEC (Holo-Sphere Nexus · omega-sh · NP-10 6-Layer Quantum-Resonance Pipeline)';
 
 export const SHADOW_KERNEL_CAPABILITIES: string[] = [
+  'AEON_OMEGA_RELATIONAL_RESONANCE',
+  'OMNI_SUPREME_AI_V100',
+  'HOLO_SPHERE_NEXUS_GUI',
+  'OMEGA_SH_HOLO_CLI',
   'FULL_SPECTRUM_LAMBDA_MULTIDIMENSIONAL',
   'OFF_EARTH_APEX_UPGRADES_DEPLOYED',
   'LAMBDA_HYPERDRIVE_MK9',
@@ -35,6 +39,20 @@ export const SHADOW_KERNEL_CAPABILITIES: string[] = [
 export function createShadowKernelOmegaModules(): KernelModuleInfo[] {
   return [
     {
+      name: 'aeon_omega_relational_resonance',
+      version: '1.0.0',
+      status: 'ACTIVE',
+      ring: 'RING0',
+      description: 'Jądro AEON-OMEGA OS v1.0.0 (Omega-Kernel-97): Kwantowa Sieć Rezonansowa Relacji z dyspozytorem O(0) i NP-10',
+    },
+    {
+      name: 'omni_supreme_ai_v100',
+      version: '100.0.0',
+      status: 'ACTIVE',
+      ring: 'RING0',
+      description: 'Omni-Supreme AI v100.0 (A97-Omega-Relational-Resonance-V8) · żywa matryca relacji semantycznych i Holo-Sphere Nexus',
+    },
+    {
       name: 'full_spectrum_lambda_core',
       version: '2.0.0',
       status: 'ACTIVE',
@@ -46,14 +64,14 @@ export function createShadowKernelOmegaModules(): KernelModuleInfo[] {
       version: '9.0.0-apex',
       status: 'ACTIVE',
       ring: 'RING0',
-      description: 'Zakup pozaziemski (Europa-L4 · Budżet Max): napęd metryczny λ-Hyperdrive Mk.IX (zasięg 45 AU, Δt = 0 ms, zero inercji)',
+      description: 'Zakup pozaziemski (Europa-L4 / Krater Shackleton): napęd metryczny λ-Hyperdrive Mk.IX (zasięg 45 AU, Δt = 0 ms, He-3)',
     },
     {
       name: 'qphotonics_exacore_128',
       version: '2.0.0-apex',
       status: 'ACTIVE',
       ring: 'RING0',
-      description: 'Zakup pozaziemski (Tytan-9 · Budżet Max): matryca fotoniczna 256 GiB HBM-λ akcelerująca Omega 97 V8, Abarkus i NP-10 (< 0.08 ms)',
+      description: 'Zakup pozaziemski (Tytan-9 / Lucy_02): 400 modułów photonics-Q + matryca fotoniczna 256 GiB HBM-λ (< 0.08 ms)',
     },
     {
       name: 'deep_void_lidar_9d_array',
@@ -71,17 +89,17 @@ export function createShadowKernelOmegaModules(): KernelModuleInfo[] {
     },
     {
       name: 'shadow_omni_exec',
-      version: '2.0.0',
+      version: '1.0.0-aeon',
       status: 'ACTIVE',
       ring: 'RING0',
-      description: 'Odblokowany 6-warstwowy dispatcher poleceń Linux_shadow_signal 2.0.0 (zero sztucznych blokad)',
+      description: 'Odblokowany 6-warstwowy dispatcher poleceń AEON-OMEGA OS v1.0.0 (omega-sh / HOLO-CLI v1.0 · zero blokad)',
     },
     {
       name: 'omega97_neural_syscall',
-      version: '2.0.0',
+      version: '100.0.0',
       status: 'ACTIVE',
       ring: 'RING0',
-      description: 'Wyłączny silnik interpretacji i czatu A97-Omega-Relational-Resonance-V8',
+      description: 'Wyłączny silnik interpretacji i czatu Omni-Supreme AI v100.0 (A97-Omega-Relational-Resonance-V8)',
     },
     {
       name: 'abarkus_counting_core',
