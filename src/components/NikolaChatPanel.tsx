@@ -573,6 +573,22 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
   const primaryOffline = state.vllmHybrid.primary.health === 'OFFLINE';
   const lastMsgId = state.chatMessages[state.chatMessages.length - 1]?.id ?? null;
 
+  const [showScrollBottomBtn, setShowScrollBottomBtn] = useState(false);
+
+  const handleFeedScroll = () => {
+    const el = feedContainerRef.current;
+    if (!el) return;
+    const distanceToBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    setShowScrollBottomBtn(distanceToBottom > 140);
+  };
+
+  const scrollToBottom = () => {
+    const el = feedContainerRef.current;
+    if (!el) return;
+    el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    setShowScrollBottomBtn(false);
+  };
+
   useEffect(() => {
     const container = feedContainerRef.current;
     if (!container) return;
@@ -1762,10 +1778,12 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
       )}
 
       {/* Message Feed (isolated layout containment, flat matte carbon for zero repaint lag) */}
-      <div
-        ref={feedContainerRef}
-        className="flex-1 lg:min-h-0 lg:overflow-y-auto lg:overscroll-y-contain [contain:layout_style] bg-[#101216] px-3 sm:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5"
-      >
+      <div className="flex-1 min-h-0 relative flex flex-col">
+        <div
+          ref={feedContainerRef}
+          onScroll={handleFeedScroll}
+          className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain [contain:layout_style] bg-[#101216] px-3 sm:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5 scroll-touch"
+        >
         {filteredChatMessages.length === 0 && (
           <div className="py-12 text-center space-y-2.5">
             <p className="text-sm text-zinc-400">
@@ -2302,10 +2320,23 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
             </span>
           </div>
         )}
+        </div>
+
+        {showScrollBottomBtn && (
+          <button
+            type="button"
+            onClick={scrollToBottom}
+            aria-label="Przewiń na dół czatu"
+            className="absolute bottom-3 right-4 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-cyan-400/50 bg-[#14171d]/95 backdrop-blur shadow-xl text-xs font-mono text-cyan-200 hover:border-cyan-300 hover:text-white transition-all cursor-pointer animate-fade-in"
+          >
+            <ChevronDown className="w-3.5 h-3.5" />
+            <span>Na dół</span>
+          </button>
+        )}
       </div>
 
       {/* Docked Command Composer Footer — layout-isolated from message feed */}
-      <div className="border-t border-zinc-800/85 bg-[#12151b] px-3.5 sm:px-5 py-3 space-y-2.5 rounded-b-2xl [contain:layout_style]">
+      <div className="shrink-0 border-t border-zinc-800/85 bg-[#12151b] px-3.5 sm:px-5 py-3 space-y-2.5 rounded-none sm:rounded-b-2xl [contain:layout_style]">
         {!vpnActive && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-rose-500/40 bg-rose-950/25 px-3.5 py-2 text-xs font-mono text-rose-200">
             <span className="flex items-center gap-2">
