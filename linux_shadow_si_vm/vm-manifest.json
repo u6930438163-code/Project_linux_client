@@ -167,7 +167,7 @@
     "manifestPath": "data/earth_defense_contingency_plan.json"
   },
   "abarkusEvolution": {
-    "generation": 20,
+    "generation": 19,
     "stage": "GEN_7_SPHERICAL_APEX",
     "fitnessPct": 99.95,
     "activeThresholdP": 0.994,
@@ -248,5 +248,5 @@
     "memTotalGb": 4,
     "diskTotalGb": 188.35
   },
-  "syncedAt": "2026-12-15T11:10:25.466Z"
+  "syncedAt": "2026-12-15T11:13:21.891Z"
 }
