@@ -9,8 +9,7 @@ import {
   stripUnsafeObjectKeys,
   verifyAndNormalizeSoleOperator,
 } from './securityHardening.ts';
-import { isTrustedLocalWebSocketOrigin, sanitizeServerChatHistory, isDirectLoopbackRequest } from './serverSecurity.ts';
-import type { NikolaChatMessage } from '../types/transmission.ts';
+import { isTrustedLocalWebSocketOrigin, isDirectLoopbackRequest } from './serverSecurity.ts';
 
 test('accepts WebSocket origins served from localhost', () => {
   assert.equal(isTrustedLocalWebSocketOrigin('http://localhost:3000', 'localhost:3000', 3000), true);
@@ -73,38 +72,6 @@ test('rejects remote, mismatched, or missing WebSocket origins', () => {
     isTrustedLocalWebSocketOrigin('https://evil.example', '44293082-a3c8-499d-8709-d3fe56290e22.run.app', 3000),
     false
   );
-});
-
-test('sanitizeServerChatHistory limits message count and prunes old/bloated base64 dataUrls', () => {
-  const dummyMessages: NikolaChatMessage[] = Array.from({ length: 50 }, (_, i) => ({
-    id: `msg-${i}`,
-    role: 'user',
-    senderName: 'User',
-    avatarKey: 'avatar_operator',
-    content: `Message ${i}`,
-    ts: new Date().toISOString(),
-    attachments: [
-      {
-        id: `att-${i}`,
-        name: `test-${i}.png`,
-        mimeType: 'image/png',
-        sizeBytes: 50000,
-        kind: 'image',
-        dataUrl: 'data:image/png;base64,AAAA',
-      },
-    ],
-    widgets: [],
-  }));
-
-  const sanitized = sanitizeServerChatHistory(dummyMessages, 10);
-  assert.equal(sanitized.length, 10);
-  // Older messages in the kept 10 slice should have dataUrl stripped
-  assert.equal(sanitized[0].attachments[0].dataUrl, undefined);
-  assert.equal(sanitized[0].attachments[0].name, 'test-40.png');
-  assert.equal(sanitized[7].attachments[0].dataUrl, undefined);
-  // Latest turn (last 2 messages) should keep compact dataUrl
-  assert.equal(sanitized[8].attachments[0].dataUrl, 'data:image/png;base64,AAAA');
-  assert.equal(sanitized[9].attachments[0].dataUrl, 'data:image/png;base64,AAAA');
 });
 
 test('rejects rogue external *.run.app origins that do not match host or AI Studio preview', () => {

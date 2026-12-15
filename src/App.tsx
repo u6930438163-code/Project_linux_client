@@ -1325,10 +1325,6 @@ function AuthenticatedApp() {
                   onVerifyRaidMirror={verifyRaidMirror}
                   onUpdateRaidVmNode={updateRaidVmNode}
                   onSyncGithub={() => syncGithub('bidirectional')}
-                  onAskNikola={(prompt) => {
-                    setActiveView('chat');
-                    void sendChatMessage({ text: prompt, targetAi: 'linux_shadow_si_vm' });
-                  }}
                   onOpenFleetMap={() => setActiveView('fleet')}
                   onDisableAirGap={async () => {
                     await toggleLocalFleetLockdown(false);
