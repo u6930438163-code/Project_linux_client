@@ -1287,7 +1287,7 @@ export const FleetSolarMapViewport: React.FC<FleetSolarMapViewportProps> = ({
     const tick = (now = performance.now()) => {
       rafId = 0;
       if (!isRenderActive()) return;
-      const minIntervalMs = isSoftwareGl ? 0 : isMobileGpu ? 40 : 33;
+      const minIntervalMs = isSoftwareGl ? 0 : isMobileGpu ? 100 : 33;
       if (!isSoftwareGl && now - lastGpuRenderMs < minIntervalMs) {
         rafId = window.requestAnimationFrame(tick);
         return;

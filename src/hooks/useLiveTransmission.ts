@@ -576,9 +576,22 @@ export function useLiveTransmission(
   const lastVisibilitySyncMsRef = useRef(0);
   const hasHydratedFromServerRef = useRef(false);
 
+  const lastSyncedSigRef = useRef<string>('');
+  const lastPresenceSigRef = useRef<string>('');
+  const connectFnRef = useRef<(() => void) | null>(null);
+
   highFreqTelemetryRef.current = options?.highFreqTelemetry ?? true;
 
   useEffect(() => {
+    const ws = wsRef.current;
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(
+        JSON.stringify({
+          type: 'telemetry:mode',
+          highFreq: Boolean(options?.highFreqTelemetry),
+        } satisfies WsClientMessage)
+      );
+    }
     if (!highFreqTelemetryRef.current || !pendingFrameRef.current) return;
     const frame = pendingFrameRef.current;
     pendingFrameRef.current = null;
@@ -680,6 +693,7 @@ export function useLiveTransmission(
 
     function connect(): void {
       if (unmountedRef.current) return;
+      if (typeof document !== 'undefined' && document.hidden) return;
       if (wsRef.current) {
         try {
           wsRef.current.onclose = null;
@@ -701,6 +715,12 @@ export function useLiveTransmission(
         reconnectAttemptRef.current = 0;
         setWsStatus('connected');
         setErrorMessage(null);
+        ws.send(
+          JSON.stringify({
+            type: 'telemetry:mode',
+            highFreq: Boolean(highFreqTelemetryRef.current),
+          } satisfies WsClientMessage)
+        );
         ws.send(JSON.stringify({ type: 'ping', t0: Date.now() } satisfies WsClientMessage));
 
         if (pingTimerRef.current !== null) {
@@ -713,7 +733,7 @@ export function useLiveTransmission(
           ) {
             ws.send(JSON.stringify({ type: 'ping', t0: Date.now() } satisfies WsClientMessage));
           }
-        }, 25_000);
+        }, 45_000);
       };
 
       let lastLinuxSubagentSig = '';
@@ -727,7 +747,6 @@ export function useLiveTransmission(
           s.lastExecutedAt ?? '',
           s.active ? 1 : 0,
           s.kernelUnlocked ? 1 : 0,
-          s.linuxVmAutonomy?.cycleCount ?? 0,
           s.recentExecutions?.[0]?.id ?? '',
         ].join('|');
 
@@ -763,6 +782,7 @@ export function useLiveTransmission(
             receivedWsInit = true;
             const alreadyHydrated = hasHydratedFromServerRef.current;
             hasHydratedFromServerRef.current = true;
+            lastSyncedSigRef.current = `${msg.state.syncRevision}|${msg.state.chatMessages.length}|${msg.state.chatMessages[msg.state.chatMessages.length - 1]?.id ?? ''}`;
             setClientId(msg.clientId);
             setState((prev) =>
               alreadyHydrated ? mergeClientVmStatePreservingChat(prev, msg.state) : msg.state
@@ -916,6 +936,11 @@ export function useLiveTransmission(
             break;
           }
           case 'presence:update': {
+            const pSig = msg.operators.map((op) => `${op.clientId}:${op.label}`).join('|');
+            if (pSig === lastPresenceSigRef.current) {
+              break;
+            }
+            lastPresenceSigRef.current = pSig;
             startTransition(() => {
               setState((prev) => ({ ...prev, operators: msg.operators }));
             });
@@ -946,13 +971,16 @@ export function useLiveTransmission(
         }
         if (unmountedRef.current) return;
         setWsStatus('reconnecting');
-        const exp = Math.min(reconnectAttemptRef.current, 4);
-        const delay = ev.code === 4403 ? Math.min(15_000, 1200 * 2 ** exp) : Math.min(10_000, 800 * 2 ** exp);
+        if (typeof document !== 'undefined' && document.hidden) {
+          return;
+        }
+        const exp = Math.min(reconnectAttemptRef.current, 5);
+        const delay = ev.code === 4403 ? Math.min(30_000, 2000 * 2 ** exp) : Math.min(30_000, 1500 * 2 ** exp);
         reconnectAttemptRef.current += 1;
         if (ev.code === 4403) {
           setOperatorShieldSession(null);
           void ensureOperatorShieldSession('Mateusz Mitek').finally(() => {
-            if (!unmountedRef.current) {
+            if (!unmountedRef.current && (typeof document === 'undefined' || !document.hidden)) {
               reconnectTimerRef.current = window.setTimeout(connect, delay);
             }
           });
@@ -965,6 +993,8 @@ export function useLiveTransmission(
         // onclose handles reconnect cleanly
       };
     }
+
+    connectFnRef.current = connect;
 
     let initialConnectTimer: number | null = null;
     void Promise.race([
@@ -1000,21 +1030,30 @@ export function useLiveTransmission(
     };
   }, [flashNotice]);
 
-  // Resilient HTTP state fallback when WebSocket is temporarily unavailable or reconnecting
+  // Resilient HTTP state fallback when WebSocket is persistently unavailable (throttled to 45s for mobile battery/RAM)
   useEffect(() => {
     if (wsStatus === 'connected') return;
     let active = true;
     const poll = () => {
       if (typeof document !== 'undefined' && document.hidden) return;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      if (reconnectAttemptRef.current < 2) return;
       shieldFetch('/api/state')
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (active && !unmountedRef.current && data?.ok && data.state) {
+            const incomingSig = `${data.state.syncRevision}|${data.state.chatMessages?.length ?? 0}|${data.state.chatMessages?.[data.state.chatMessages.length - 1]?.id ?? ''}`;
+            if (hasHydratedFromServerRef.current && incomingSig === lastSyncedSigRef.current) {
+              return;
+            }
+            lastSyncedSigRef.current = incomingSig;
             const alreadyHydrated = hasHydratedFromServerRef.current;
             hasHydratedFromServerRef.current = true;
-            setState((prev) =>
-              alreadyHydrated ? mergeClientVmStatePreservingChat(prev, data.state) : data.state
-            );
+            startTransition(() => {
+              setState((prev) =>
+                alreadyHydrated ? mergeClientVmStatePreservingChat(prev, data.state) : data.state
+              );
+            });
             notifyIncomingInfraAlerts(data.state, false);
           }
         })
@@ -1022,7 +1061,7 @@ export function useLiveTransmission(
           // Retry on next interval
         });
     };
-    const timer = window.setInterval(poll, 10_000);
+    const timer = window.setInterval(poll, 45_000);
     return () => {
       active = false;
       window.clearInterval(timer);
@@ -1033,9 +1072,20 @@ export function useLiveTransmission(
   useEffect(() => {
     const syncNow = () => {
       if (document.visibilityState === 'hidden') return;
-      const wsOpen = Boolean(wsRef.current && wsRef.current.readyState === WebSocket.OPEN);
-      if (wsOpen && wsRef.current) {
-        wsRef.current.send(JSON.stringify({ type: 'ping', t0: Date.now() } satisfies WsClientMessage));
+      const ws = wsRef.current;
+      const wsOpen = Boolean(ws && ws.readyState === WebSocket.OPEN);
+      if (wsOpen && ws) {
+        ws.send(JSON.stringify({ type: 'ping', t0: Date.now() } satisfies WsClientMessage));
+      } else if (
+        (!ws || ws.readyState === WebSocket.CLOSED) &&
+        connectFnRef.current
+      ) {
+        if (reconnectTimerRef.current !== null) {
+          window.clearTimeout(reconnectTimerRef.current);
+          reconnectTimerRef.current = null;
+        }
+        reconnectAttemptRef.current = 0;
+        connectFnRef.current();
       }
       if (pendingFrameRef.current && highFreqTelemetryRef.current) {
         const frame = pendingFrameRef.current;
@@ -1053,37 +1103,24 @@ export function useLiveTransmission(
         });
       }
       const nowMs = Date.now();
-      if (wsOpen && nowMs - lastVisibilitySyncMsRef.current < 30_000) {
+      if (nowMs - lastVisibilitySyncMsRef.current < 60_000) {
         return;
       }
       lastVisibilitySyncMsRef.current = nowMs;
-      if (!wsOpen) {
-        shieldFetch('/api/state')
+      if (wsOpen) {
+        shieldFetch('/api/spontaneous-chat/state')
           .then((res) => (res.ok ? res.json() : null))
           .then((data) => {
-            if (!unmountedRef.current && data?.ok && data.state) {
-              const alreadyHydrated = hasHydratedFromServerRef.current;
-              hasHydratedFromServerRef.current = true;
-              setState((prev) =>
-                alreadyHydrated ? mergeClientVmStatePreservingChat(prev, data.state) : data.state
-              );
-              notifyIncomingInfraAlerts(data.state, false);
+            if (!unmountedRef.current && data?.ok && data.spontaneousChat) {
+              startTransition(() => {
+                setSpontaneousChat(data.spontaneousChat);
+              });
             }
           })
           .catch(() => {
             // Non-fatal
           });
       }
-      shieldFetch('/api/spontaneous-chat/state')
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data) => {
-          if (!unmountedRef.current && data?.ok && data.spontaneousChat) {
-            setSpontaneousChat(data.spontaneousChat);
-          }
-        })
-        .catch(() => {
-          // Non-fatal
-        });
     };
     document.addEventListener('visibilitychange', syncNow);
     window.addEventListener('online', syncNow);

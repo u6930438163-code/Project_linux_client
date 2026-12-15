@@ -102,7 +102,7 @@ const SpontaneousCountdownBadge: React.FC<{
       if (typeof document === 'undefined' || !document.hidden) {
         setNowMs(Date.now());
       }
-    }, 5000);
+    }, 30_000);
     return () => window.clearInterval(id);
   }, [enabled, rhythmMode]);
 
@@ -557,7 +557,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
   const [expandedWidgets, setExpandedWidgets] = useState<Record<string, boolean>>({});
   const [pendingUserText, setPendingUserText] = useState<string | null>(null);
   const [messageDisplayLimit, setMessageDisplayLimit] = useState(() =>
-    typeof window !== 'undefined' && window.innerWidth < 768 ? 24 : 40
+    typeof window !== 'undefined' && window.innerWidth < 768 ? 10 : 18
   );
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -583,7 +583,12 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
       return;
     }
     if ((lastMsgId && lastMsgId !== prevLastMsgIdRef.current) || chatSending) {
-      container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+      const isCompact = typeof window !== 'undefined' && window.innerWidth < 768;
+      if (isCompact) {
+        container.scrollTop = container.scrollHeight;
+      } else {
+        container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+      }
       prevLastMsgIdRef.current = lastMsgId;
     }
   }, [lastMsgId, chatSending, state.chatMessages.length]);

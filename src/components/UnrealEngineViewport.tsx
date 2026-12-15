@@ -693,7 +693,7 @@ export const UnrealEngineViewport: React.FC<UnrealEngineViewportProps> = ({
       const activeMotion =
         curState.powerState === 'RUNNING' &&
         (curState.doubleVpn.tunnelActive || Boolean(curState.localLockdown?.active));
-      const minIntervalMs = activeMotion ? (isMobileGpu ? 40 : 33) : 140;
+      const minIntervalMs = activeMotion ? (isMobileGpu ? 100 : 33) : 200;
       if (nowMs - lastGpuRenderMs >= minIntervalMs) {
         lastGpuRenderMs = nowMs;
         const dt = nextDeltaSec(0.08);
