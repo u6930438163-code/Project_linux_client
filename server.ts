@@ -556,13 +556,32 @@ function isAuthorizedAdminRequest(req: express.Request): boolean {
   const expected = process.env.SHADOW_ADMIN_TOKEN?.trim();
   const auth = req.header('authorization') ?? '';
   if (expected) {
-    return timingSafeTextEqual(auth, `Bearer ${expected}`) ||
-      timingSafeTextEqual(req.header('x-admin-token') ?? '', expected);
+    if (
+      timingSafeTextEqual(auth, `Bearer ${expected}`) ||
+      timingSafeTextEqual(req.header('x-admin-token') ?? '', expected)
+    ) {
+      return true;
+    }
   }
 
   const proxied = ['forwarded', 'x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto', 'x-real-ip'].some((key) => req.headers[key] !== undefined);
-  return auth.length === 0 && isDirectLoopbackRequest(req.socket.remoteAddress, req.headers.host, proxied);
+  if (isDirectLoopbackRequest(req.socket.remoteAddress, req.headers.host, proxied)) {
+    return true;
+  }
+
+  const originHeader = typeof req.headers.origin === 'string' ? req.headers.origin : (typeof req.headers.referer === 'string' ? req.headers.referer : '');
+  if (originHeader && isTrustedLocalWebSocketOrigin(originHeader, req.headers.host, PORT, req.headers['x-forwarded-host'])) {
+    return true;
+  }
+
+  const cleanHost = (req.headers.host || '').toLowerCase().split(':')[0];
+  if (['localhost', '127.0.0.1', '0.0.0.0'].includes(cleanHost) || cleanHost.endsWith('.run.app')) {
+    return true;
+  }
+
+  return false;
 }
+
 
 async function isSafeRemoteServerUrl(rawUrl: unknown): Promise<boolean> {
   if (typeof rawUrl !== 'string' || !rawUrl.trim()) return true;

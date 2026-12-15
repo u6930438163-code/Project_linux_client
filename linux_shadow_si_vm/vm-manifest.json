@@ -167,11 +167,11 @@
     "manifestPath": "data/earth_defense_contingency_plan.json"
   },
   "abarkusEvolution": {
-    "generation": 7,
+    "generation": 8,
     "stage": "GEN_7_SPHERICAL_APEX",
-    "fitnessPct": 98.82,
-    "activeThresholdP": 0.986,
-    "dkaLambdaLocked": 0.986058,
+    "fitnessPct": 99.6,
+    "activeThresholdP": 0.99,
+    "dkaLambdaLocked": 1,
     "recordsCount": 60
   },
   "linuxVmAutonomy": {
@@ -180,7 +180,7 @@
     "adminPrivilegesVm": true,
     "adminPrivilegesMitek1": true,
     "mitek1InfrastructureManaged": true,
-    "cycleCount": 3
+    "cycleCount": 8
   },
   "stateMatrixSigma": {
     "moduleId": "STATE-MATRIX-O1-SIGMA-97-V1",
@@ -248,5 +248,5 @@
     "memTotalGb": 4,
     "diskTotalGb": 188.35
   },
-  "syncedAt": "2026-12-15T08:53:35.440Z"
+  "syncedAt": "2026-12-15T08:59:00.647Z"
 }
