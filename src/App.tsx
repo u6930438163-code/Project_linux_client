@@ -695,27 +695,39 @@ function AuthenticatedApp() {
     <div
       className={`${
         isChatView ? 'min-h-[100dvh] lg:h-[100dvh] lg:overflow-hidden' : 'min-h-[100dvh]'
-      } bg-[#03060c] text-slate-100 block lg:flex w-full max-w-full overflow-x-clip border-t-2 border-t-cyan-400/75`}
+      } bg-[#090a0c] text-zinc-100 block lg:flex w-full max-w-full overflow-x-clip border-t-2 border-t-amber-400/85`}
     >
-      {/* Desktop Collapsible Workspace Sidebar (252px expanded / 72px icon rail) */}
+      {/* Desktop Collapsible Architectural Command Rail (256px expanded / 72px icon rail) */}
       <aside
         data-testid="workspace-sidebar"
-        className={`hidden lg:flex flex-col shrink-0 border-r border-cyan-500/15 bg-[#050a12] transition-[width] duration-150 ${
-          sidebarCollapsed ? 'w-[72px]' : 'w-[252px]'
+        className={`hidden lg:flex flex-col shrink-0 border-r border-zinc-800/85 bg-[#0d0f13] transition-[width] duration-150 ${
+          sidebarCollapsed ? 'w-[72px]' : 'w-[256px]'
         } ${isChatView ? 'h-[100dvh]' : 'sticky top-0 h-[100dvh]'}`}
       >
-        {/* Brand Header */}
-        <div className="h-14 px-3.5 border-b border-slate-800/80 flex items-center justify-between gap-2 shrink-0">
+        {/* Signal 1.0 Brand Masthead */}
+        <div className="h-14 px-3.5 border-b border-zinc-800/80 flex items-center justify-between gap-2 shrink-0 bg-[#101217]">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500/20 to-sky-500/10 border border-cyan-400/45 shadow-[0_0_16px_rgba(34,211,238,0.18)] flex items-center justify-center shrink-0">
-              <Cpu className="w-4 h-4 text-cyan-300" />
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400/20 via-amber-500/10 to-zinc-900 border border-amber-400/45 flex items-center justify-center shrink-0">
+              <svg
+                viewBox="0 0 24 24"
+                className="w-4.5 h-4.5 text-amber-300"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 12h3.5l2.2-5.5 3.6 11 2.4-5.5H21" />
+                <circle cx="19.5" cy="12" r="1.5" fill="currentColor" stroke="none" />
+              </svg>
             </div>
             {!sidebarCollapsed && (
               <div className="min-w-0">
-                <span className="block font-display text-sm font-semibold tracking-tight text-slate-50 truncate">
+                <span className="block font-display text-[13.5px] font-bold tracking-tight text-zinc-50 truncate">
                   {formattedVersionBadge}
                 </span>
-                <span className="block text-[10px] font-mono text-cyan-300/90 truncate tabular-nums">
+                <span className="block text-[10px] font-mono text-amber-300/90 truncate tabular-nums">
                   {state.endpoint.vmName} · 1:1 {soleOperatorLabel}
                 </span>
               </div>
@@ -726,7 +738,7 @@ function AuthenticatedApp() {
             data-testid="sidebar-collapse-btn"
             onClick={() => setSidebarCollapsed((c) => !c)}
             aria-label={sidebarCollapsed ? 'Rozwiń pasek boczny' : 'Zwiń pasek boczny'}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 transition-colors cursor-pointer shrink-0"
+            className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/70 transition-colors cursor-pointer shrink-0"
           >
             {sidebarCollapsed ? (
               <PanelLeftOpen className="w-4 h-4" />
@@ -739,12 +751,12 @@ function AuthenticatedApp() {
         {/* Navigation Groups */}
         <nav
           aria-label="Główna nawigacja klienta transmisji"
-          className="flex-1 overflow-y-auto px-2.5 py-3 space-y-5"
+          className="flex-1 overflow-y-auto px-2.5 py-3.5 space-y-5"
         >
           {NAV_GROUPS.map((group) => (
             <div key={group.title} className="space-y-1">
               {!sidebarCollapsed && (
-                <div className="px-2.5 pb-1 text-[11px] font-medium text-slate-500">
+                <div className="px-2.5 pb-1 text-[10px] font-mono uppercase tracking-[0.14em] text-zinc-500">
                   {group.title}
                 </div>
               )}
@@ -761,12 +773,12 @@ function AuthenticatedApp() {
                     onClick={() => handleSelectView(item.id)}
                     className={`w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-lg text-[13px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
                       active
-                        ? 'bg-cyan-500/12 text-cyan-300 border border-cyan-400/25'
-                        : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60 border border-transparent'
+                        ? 'bg-amber-400/12 text-amber-200 border border-amber-400/35'
+                        : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/55 border border-transparent'
                     }`}
                   >
                     <span className="flex items-center gap-2.5 min-w-0">
-                      <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-cyan-400' : 'text-slate-400'}`} />
+                      <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-amber-400' : 'text-zinc-500'}`} />
                       {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
                     </span>
                     {!sidebarCollapsed && item.id === 'chat' && spontaneousUnreadCount > 0 && (
@@ -780,7 +792,7 @@ function AuthenticatedApp() {
                     {!sidebarCollapsed && item.id === 'hyperspace' && hyperspaceUnreadCount > 0 && (
                       <span
                         data-testid="nav-hyperspace-unread-badge"
-                        className="text-[11px] font-mono font-semibold text-cyan-300 tabular-nums shrink-0"
+                        className="text-[11px] font-mono font-semibold text-amber-300 tabular-nums shrink-0"
                       >
                         {hyperspaceUnreadCount}
                       </span>
@@ -792,30 +804,30 @@ function AuthenticatedApp() {
           ))}
         </nav>
 
-        {/* Compact System Pulse & Air-Gap Footer */}
-        <div className="p-3 border-t border-slate-800/80 space-y-2.5 shrink-0 bg-[#070b12]">
+        {/* Precision Hardware Telemetry & Air-Gap Footer */}
+        <div className="p-3 border-t border-zinc-800/80 space-y-2.5 shrink-0 bg-[#101217]">
           {!sidebarCollapsed && (
             <div className="space-y-2 text-[11px] font-mono">
-              <div className="flex items-center justify-between text-slate-400">
-                <span>vCPU / GPU</span>
-                <span className="text-slate-200 tabular-nums">
+              <div className="flex items-center justify-between text-zinc-400">
+                <span className="uppercase tracking-wider text-[10px] text-zinc-500">vCPU / GPU</span>
+                <span className="text-zinc-200 tabular-nums">
                   {state.resources.allocatedVcpu}/{state.resources.hostTotalVcpu} · {state.resources.allocatedVramGb}G
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-1.5">
-                <div className="h-1 rounded-full bg-slate-800 overflow-hidden" title={`vCPU ${vcpuPct}%`}>
-                  <div className="h-full bg-cyan-400 rounded-full" style={{ width: `${vcpuPct}%` }} />
+                <div className="h-1.5 rounded-full bg-zinc-800 overflow-hidden" title={`vCPU ${vcpuPct}%`}>
+                  <div className="h-full bg-amber-400 rounded-full" style={{ width: `${vcpuPct}%` }} />
                 </div>
-                <div className="h-1 rounded-full bg-slate-800 overflow-hidden" title={`GPU VRAM ${vramPct}%`}>
-                  <div className="h-full bg-sky-400 rounded-full" style={{ width: `${vramPct}%` }} />
+                <div className="h-1.5 rounded-full bg-zinc-800 overflow-hidden" title={`GPU VRAM ${vramPct}%`}>
+                  <div className="h-full bg-emerald-400 rounded-full" style={{ width: `${vramPct}%` }} />
                 </div>
               </div>
-              <div className="flex items-center justify-between text-[10px] text-slate-400 pt-0.5">
+              <div className="flex items-center justify-between text-[10px] text-zinc-400 pt-0.5">
                 <span className={vpnActive ? 'text-emerald-400' : 'text-rose-400'}>
-                  {localLockdownActive ? 'Air-Gap 0-WAN' : vpnActive ? 'Tarcza 1:1 + VPN' : 'VPN Blokada'}
+                  {localLockdownActive ? 'Air-Gap 0-WAN' : vpnActive ? '● Tarcza 1:1 + VPN' : '✖ VPN Blokada'}
                 </span>
-                <span className="tabular-nums text-slate-500">
-                  s{state.schemaVersion ?? 4} · RAID {state.raidMirror?.syncPercent ?? 100}% · #{state.syncRevision}
+                <span className="tabular-nums text-zinc-500">
+                  RAID {state.raidMirror?.syncPercent ?? 100}% · #{state.syncRevision}
                 </span>
               </div>
             </div>
@@ -834,7 +846,7 @@ function AuthenticatedApp() {
             className={`w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap cursor-pointer disabled:opacity-60 ${
               localLockdownActive
                 ? 'bg-rose-600 border-rose-400 text-white hover:bg-rose-500'
-                : 'bg-slate-900/90 border-slate-800 text-slate-300 hover:border-rose-500/50 hover:text-rose-200'
+                : 'bg-[#161920] border-zinc-800 text-zinc-300 hover:border-rose-500/50 hover:text-rose-200'
             }`}
           >
             {localLockdownActive ? (
@@ -849,40 +861,40 @@ function AuthenticatedApp() {
         </div>
       </aside>
 
-      {/* Right Main Column: Clean Top Bar + Viewport */}
+      {/* Right Main Column: Precision Telemetry Top Bar + Viewport */}
       <div className={`flex-1 min-w-0 flex flex-col ${isChatView ? 'min-h-[100dvh] lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden' : ''}`}>
-        {/* Clean Top Bar (fluid single-row on mobile and desktop) */}
+        {/* Top Telemetry Bar (fluid single-row on mobile and desktop) */}
         <header
           className={`${
             isChatView ? 'relative' : 'sticky top-0'
-          } z-30 min-h-12 sm:min-h-14 shrink-0 border-b border-slate-800/75 bg-[#05080e]/95 lg:bg-[#05080e]/90 backdrop-blur-md`}
+          } z-30 min-h-12 sm:min-h-14 shrink-0 border-b border-zinc-800/85 bg-[#0c0e12]/95 lg:bg-[#0c0e12]/92 backdrop-blur-md`}
         >
           <div className="min-h-12 sm:min-h-14 px-2.5 sm:px-5 py-1.5 sm:py-2 flex items-center justify-between gap-2 sm:gap-3">
-            {/* Left Zone: Mobile Menu + Breadcrumb & Real Live Telemetry Status */}
+            {/* Left Zone: Mobile Menu + Breadcrumb & Unboxed Live Telemetry */}
             <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1 overflow-hidden">
               <button
                 type="button"
                 data-testid="mobile-menu-btn"
                 onClick={() => setMobileNavOpen((v) => !v)}
                 aria-label="Otwórz nawigację"
-                className="lg:hidden min-h-[44px] min-w-[44px] -ml-1.5 inline-flex items-center justify-center rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/70 active:scale-95 transition-all cursor-pointer shrink-0"
+                className="lg:hidden min-h-[44px] min-w-[44px] -ml-1.5 inline-flex items-center justify-center rounded-lg text-zinc-300 hover:text-white hover:bg-zinc-800/70 active:scale-95 transition-all cursor-pointer shrink-0"
               >
                 {mobileNavOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
 
               <div className="flex items-center gap-1.5 text-sm min-w-0 flex-1 sm:flex-initial">
-                <span className="hidden sm:inline font-display font-semibold text-cyan-300 whitespace-nowrap shrink-0">
+                <span className="hidden sm:inline font-display font-bold tracking-tight text-amber-300 whitespace-nowrap shrink-0">
                   {formattedVersionBadge}
                 </span>
-                <ChevronRight className="hidden sm:inline w-3.5 h-3.5 text-slate-600 shrink-0" />
-                <span className="font-display font-semibold text-slate-100 truncate">
+                <ChevronRight className="hidden sm:inline w-3.5 h-3.5 text-zinc-600 shrink-0" />
+                <span className="font-display font-semibold text-zinc-100 truncate">
                   {VIEW_LABELS[activeView]}
                 </span>
               </div>
 
-              <span className="hidden xl:inline text-slate-700 shrink-0" aria-hidden="true">·</span>
+              <span className="hidden xl:inline text-zinc-700 shrink-0" aria-hidden="true">·</span>
 
-              <div className="hidden xl:flex items-center gap-2 text-xs font-mono text-slate-400 min-w-0 flex-1 tabular-nums">
+              <div className="hidden xl:flex items-center gap-2 text-xs font-mono text-zinc-400 min-w-0 flex-1 tabular-nums">
                 <span
                   className={
                     localLockdownActive
@@ -892,21 +904,22 @@ function AuthenticatedApp() {
                         : 'text-emerald-400 whitespace-nowrap shrink-0'
                   }
                 >
+                  {localLockdownActive ? '▲ ' : !streamAllowed ? '✖ ' : '● '}
                   {streamStatusText}
                 </span>
-                <span className="shrink-0 text-slate-600" aria-hidden="true">·</span>
-                <span className="text-slate-200 whitespace-nowrap shrink-0">
+                <span className="shrink-0 text-zinc-700" aria-hidden="true">·</span>
+                <span className="text-zinc-200 whitespace-nowrap shrink-0">
                   1:1 {soleOperatorLabel}
                 </span>
-                <span className="shrink-0 text-slate-600" aria-hidden="true">·</span>
+                <span className="shrink-0 text-zinc-700" aria-hidden="true">·</span>
                 <span
                   data-testid="global-active-engine-status"
                   title={`Wyłączny wbudowany silnik Omega 97 · ${state.vllmHybrid.primary.vllmModel}`}
-                  className="truncate min-w-0 text-cyan-300"
+                  className="truncate min-w-0 text-amber-200/90"
                 >
                   {state.vllmHybrid.primary.vllmModel}
                 </span>
-                <span className="shrink-0 text-slate-600" aria-hidden="true">·</span>
+                <span className="shrink-0 text-zinc-700" aria-hidden="true">·</span>
                 <span className={kernelUnlocked ? 'text-emerald-300 whitespace-nowrap shrink-0' : 'text-rose-300 whitespace-nowrap shrink-0'}>
                   {kernelUnlocked ? 'KERNEL ODBLOKOWANY' : 'KERNEL ZABLOKOWANY'}
                 </span>
@@ -926,7 +939,7 @@ function AuthenticatedApp() {
               </div>
             </div>
 
-            {/* Right Zone: Command Palette Trigger + Single Primary CTA */}
+            {/* Right Zone: Subagent Link, Command Palette & Signal Amber Primary CTA */}
             <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 max-w-full shrink-0">
               {syncNotice && (
                 <span
@@ -943,11 +956,11 @@ function AuthenticatedApp() {
                 onClick={() => setActiveView('subagent')}
                 title="Subagent Linux_Shadow_SI_VM @ Mitek_1: PODŁĄCZONY 1:1 — otwórz panel przetwarzania poleceń"
                 aria-label={`Subagent Linux_Shadow_SI_VM: PODŁĄCZONY (${linuxVmSubagentStatus?.totalExecutions ?? 0} wyk.)`}
-                className="hidden md:inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 text-xs font-mono text-cyan-200 hover:bg-cyan-500/20 hover:border-cyan-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="hidden md:inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-amber-400/35 bg-amber-400/10 text-xs font-mono text-amber-200 hover:bg-amber-400/18 hover:border-amber-400/60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Shield className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                <Shield className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                 <span>Shadow 1:1 · Mitek_1</span>
-                <span className="text-cyan-300/85 tabular-nums">
+                <span className="text-amber-300/85 tabular-nums">
                   {linuxVmSubagentStatus?.totalExecutions ?? 0} wyk.
                 </span>
               </button>
@@ -957,11 +970,11 @@ function AuthenticatedApp() {
                 data-testid="command-palette-trigger"
                 onClick={() => setCommandPaletteOpen(true)}
                 aria-label="Otwórz szybkie wyszukiwanie"
-                className="inline-flex items-center justify-center gap-2 min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 px-2 sm:px-3 py-1.5 rounded-lg border border-slate-800 bg-[#0b1019] text-xs text-slate-400 hover:text-slate-200 hover:border-slate-700 active:scale-95 transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 min-h-[40px] min-w-[40px] sm:min-h-0 sm:min-w-0 px-2 sm:px-3 py-1.5 rounded-lg border border-zinc-800 bg-[#14171d] text-xs text-zinc-400 hover:text-zinc-100 hover:border-zinc-700 active:scale-95 transition-all whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Search className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                 <span className="hidden sm:inline">Szukaj</span>
-                <kbd className="hidden sm:inline ml-1 px-1.5 py-0.5 text-[10px] font-mono text-slate-400 bg-slate-900 border border-slate-700/80 rounded">
+                <kbd className="hidden sm:inline ml-1 px-1.5 py-0.5 text-[10px] font-mono text-zinc-400 bg-zinc-900 border border-zinc-700/80 rounded">
                   ⌘K
                 </kbd>
               </button>
@@ -970,7 +983,7 @@ function AuthenticatedApp() {
                 <button
                   type="button"
                   onClick={() => handleSelectView('chat')}
-                  className="lg:hidden inline-flex items-center gap-1 min-h-[40px] px-2.5 py-1.5 rounded-lg border border-slate-800 bg-[#0b1019] text-xs font-medium text-cyan-300 hover:border-cyan-500/50 active:scale-95 transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                  className="lg:hidden inline-flex items-center gap-1 min-h-[40px] px-2.5 py-1.5 rounded-lg border border-zinc-800 bg-[#14171d] text-xs font-medium text-amber-300 hover:border-amber-400/50 active:scale-95 transition-all whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <MessageSquare className="w-3.5 h-3.5" />
                   <span>Czat</span>
@@ -982,7 +995,7 @@ function AuthenticatedApp() {
                 data-testid="top-sync-btn"
                 onClick={() => triggerSync('Ręczna synchronizacja systemu')}
                 disabled={syncing}
-                className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[40px] sm:min-h-0 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-xs sm:text-[13px] font-semibold bg-cyan-400 text-slate-950 hover:bg-cyan-300 active:scale-[0.98] disabled:opacity-60 transition-all whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[40px] sm:min-h-0 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-xs sm:text-[13px] font-semibold bg-amber-400 text-zinc-950 hover:bg-amber-300 active:scale-[0.98] disabled:opacity-60 transition-all whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
                 <span className="sm:hidden">Sync</span>
@@ -995,18 +1008,43 @@ function AuthenticatedApp() {
         {/* Mobile Drawer Navigation (< lg) */}
         {mobileNavOpen && (
           <div
-            className="lg:hidden fixed inset-0 z-40 bg-slate-950/85"
+            className="lg:hidden fixed inset-0 z-40 bg-black/80"
             onClick={() => setMobileNavOpen(false)}
           >
             <nav
               aria-label="Nawigacja mobilna"
               onClick={(e) => e.stopPropagation()}
-              className="w-72 max-w-[85vw] h-full bg-[#080c14] border-r border-slate-800 p-4 flex flex-col justify-between overflow-y-auto overscroll-y-contain orb-animate-in"
+              className="w-72 max-w-[85vw] h-full bg-[#0d0f13] border-r border-zinc-800 p-4 flex flex-col justify-between overflow-y-auto overscroll-y-contain orb-animate-in"
             >
               <div className="space-y-5">
+                <div className="pb-3 border-b border-zinc-800/80 flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-amber-400/15 border border-amber-400/40 flex items-center justify-center shrink-0">
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="w-4 h-4 text-amber-300"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M3 12h3.5l2.2-5.5 3.6 11 2.4-5.5H21" />
+                      <circle cx="19.5" cy="12" r="1.5" fill="currentColor" stroke="none" />
+                    </svg>
+                  </div>
+                  <div className="min-w-0">
+                    <div className="font-display text-sm font-bold text-zinc-50 truncate">
+                      {formattedVersionBadge}
+                    </div>
+                    <div className="text-[10px] font-mono text-amber-300/90 truncate">
+                      {state.endpoint.vmName} · Mitek_1
+                    </div>
+                  </div>
+                </div>
                 {NAV_GROUPS.map((group) => (
                   <div key={group.title} className="space-y-1">
-                    <div className="px-2.5 pb-1 text-[11px] font-medium text-slate-500">
+                    <div className="px-2.5 pb-1 text-[10px] font-mono uppercase tracking-[0.14em] text-zinc-500">
                       {group.title}
                     </div>
                     {group.items.map((item) => {
@@ -1019,12 +1057,12 @@ function AuthenticatedApp() {
                           onClick={() => handleSelectView(item.id)}
                           className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
                             active
-                              ? 'bg-cyan-500/12 text-cyan-300 border border-cyan-400/25'
-                              : 'text-slate-300 hover:bg-slate-800/60 border border-transparent'
+                              ? 'bg-amber-400/12 text-amber-200 border border-amber-400/35'
+                              : 'text-zinc-300 hover:bg-zinc-800/60 border border-transparent'
                           }`}
                         >
                           <span className="flex items-center gap-2.5">
-                            <Icon className="w-4 h-4" />
+                            <Icon className={`w-4 h-4 ${active ? 'text-amber-400' : 'text-zinc-500'}`} />
                             <span>{item.label}</span>
                           </span>
                           {item.id === 'chat' && spontaneousUnreadCount > 0 && (
@@ -1033,7 +1071,7 @@ function AuthenticatedApp() {
                             </span>
                           )}
                           {item.id === 'hyperspace' && hyperspaceUnreadCount > 0 && (
-                            <span className="text-xs font-mono text-cyan-300 tabular-nums">
+                            <span className="text-xs font-mono text-amber-300 tabular-nums">
                               {hyperspaceUnreadCount}
                             </span>
                           )}
@@ -1044,8 +1082,8 @@ function AuthenticatedApp() {
                 ))}
               </div>
 
-              <div className="pt-4 border-t border-slate-800 space-y-2">
-                <div className="text-xs font-mono text-slate-400 tabular-nums">
+              <div className="pt-4 border-t border-zinc-800 space-y-2">
+                <div className="text-xs font-mono text-zinc-400 tabular-nums">
                   {state.resources.allocatedVcpu}/{state.resources.hostTotalVcpu} vCPU ·{' '}
                   {state.resources.allocatedVramGb} GiB GPU · #{state.syncRevision}
                 </div>
@@ -1059,7 +1097,7 @@ function AuthenticatedApp() {
                   className={`w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg text-xs font-medium border cursor-pointer ${
                     localLockdownActive
                       ? 'bg-rose-600 border-rose-400 text-white'
-                      : 'bg-slate-900 border-slate-700 text-slate-200'
+                      : 'bg-zinc-900 border-zinc-700 text-zinc-200'
                   }`}
                 >
                   {localLockdownActive ? <Lock className="w-3.5 h-3.5" /> : <ShieldOff className="w-3.5 h-3.5" />}
@@ -1074,15 +1112,18 @@ function AuthenticatedApp() {
         <main
           className={`flex-1 w-full max-w-[1440px] mx-auto px-2 sm:px-6 overflow-x-clip ${
             isChatView
-              ? 'min-h-0 flex flex-col py-1.5 sm:py-3 gap-2 sm:gap-2.5'
+              ? 'min-h-0 flex flex-col py-2 sm:py-3.5 gap-2 sm:gap-2.5'
               : 'py-4 sm:py-6 pb-24 lg:pb-16 space-y-5'
           }`}
         >
           {/* Compact Page Heading for non-chat views (Chat maximizes full viewport height) */}
           {!isChatView && (
-            <div className="flex flex-wrap items-end justify-between gap-3 pb-3 border-b border-slate-800/70">
+            <div className="flex flex-wrap items-end justify-between gap-3 pb-3.5 border-b border-zinc-800/80">
               <div className="space-y-1 min-w-0 max-w-full">
-                <h1 className="font-display text-lg sm:text-2xl font-semibold text-slate-100 [overflow-wrap:anywhere]">
+                <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-amber-400/90">
+                  {formattedVersionBadge} · {state.endpoint.vmName}
+                </div>
+                <h1 className="font-display text-lg sm:text-2xl font-bold text-zinc-50 [overflow-wrap:anywhere]">
                   {activeView === 'fleet'
                     ? 'Flota · Mapa Taktyczna Układu Słonecznego'
                     : activeView === 'mitek1_abarkus'
@@ -1105,9 +1146,9 @@ function AuthenticatedApp() {
                                       ? 'Połączenie · Double VPN, GitHub i Dziennik'
                                       : `${state.endpoint.vmName} · Transmisja Unreal Engine 5.6`}
                 </h1>
-                <p className="text-xs font-mono text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums">
-                  <span className="text-slate-200">{streamStatusText}</span>
-                  <span aria-hidden="true">·</span>
+                <p className="text-xs font-mono text-zinc-400 flex flex-wrap items-center gap-x-2 gap-y-1 tabular-nums">
+                  <span className="text-zinc-200">{streamStatusText}</span>
+                  <span aria-hidden="true" className="text-zinc-600">·</span>
                   <span className={vpnActive ? 'text-emerald-400' : 'text-rose-400'}>
                     {localLockdownActive
                       ? 'Firewall: DROP ALL WAN'
@@ -1115,17 +1156,17 @@ function AuthenticatedApp() {
                         ? 'Double VPN: aktywny'
                         : 'Double VPN: zablokowany'}
                   </span>
-                  <span aria-hidden="true">·</span>
+                  <span aria-hidden="true" className="text-zinc-600">·</span>
                   <span className="text-emerald-400">
                     RAID-1 {state.raidMirror?.syncPercent ?? 100}%
                   </span>
-                  <span aria-hidden="true">·</span>
+                  <span aria-hidden="true" className="text-zinc-600">·</span>
                   <span>
                     {state.resources.allocatedVcpu}/{state.resources.hostTotalVcpu} vCPU ·{' '}
                     {state.resources.allocatedVramGb}/{state.resources.hostTotalVramGb} GiB GPU
                   </span>
-                  <span aria-hidden="true">·</span>
-                  <span>rewizja #{state.syncRevision}</span>
+                  <span aria-hidden="true" className="text-zinc-600">·</span>
+                  <span className="text-amber-300/90">rewizja #{state.syncRevision}</span>
                 </p>
               </div>
             </div>
@@ -1152,7 +1193,7 @@ function AuthenticatedApp() {
                     type="button"
                     data-testid="firewall-rules-toggle-btn"
                     onClick={() => setShowFirewallDetails((v) => !v)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-rose-400/40 bg-[#0d111a] text-rose-200 hover:border-rose-300 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-rose-400/40 bg-[#14171d] text-rose-200 hover:border-rose-300 cursor-pointer"
                   >
                     Reguły ({state.localLockdown.firewallRules.length})
                     {showFirewallDetails ? (
@@ -1165,7 +1206,7 @@ function AuthenticatedApp() {
                     type="button"
                     onClick={() => void toggleLocalFleetLockdown(false)}
                     disabled={lockdownBusy}
-                    className="px-3 py-1 rounded-lg bg-emerald-500 text-slate-950 font-sans font-semibold hover:bg-emerald-400 transition-colors cursor-pointer"
+                    className="px-3 py-1 rounded-lg bg-emerald-500 text-zinc-950 font-sans font-semibold hover:bg-emerald-400 transition-colors cursor-pointer"
                   >
                     Przywróć połączenia
                   </button>
@@ -1173,13 +1214,13 @@ function AuthenticatedApp() {
               </div>
 
               {showFirewallDetails && (
-                <div className="border-t border-rose-500/25 bg-[#080b12] px-4 py-3 grid grid-cols-1 lg:grid-cols-2 gap-3 text-[11px]">
+                <div className="border-t border-rose-500/25 bg-[#0c0e12] px-4 py-3 grid grid-cols-1 lg:grid-cols-2 gap-3 text-[11px]">
                   <div className="space-y-1.5">
                     <div className="text-rose-300 font-semibold">
                       Odpięte połączenia zewnętrzne ({state.localLockdown.detachedTargets.length})
                     </div>
                     {state.localLockdown.detachedTargets.map((target) => (
-                      <div key={target} className="text-slate-300 flex items-center gap-2">
+                      <div key={target} className="text-zinc-300 flex items-center gap-2">
                         <span className="text-rose-400 shrink-0">-</span>
                         <span>{target}</span>
                       </div>
@@ -1190,7 +1231,7 @@ function AuthenticatedApp() {
                       Aktywne reguły nftables ({state.localLockdown.firewallPolicy})
                     </div>
                     {state.localLockdown.firewallRules.map((rule) => (
-                      <div key={rule.id} className="flex items-start gap-2 text-slate-300">
+                      <div key={rule.id} className="flex items-start gap-2 text-zinc-300">
                         <span
                           className={
                             rule.action === 'DROP'
@@ -1200,7 +1241,7 @@ function AuthenticatedApp() {
                         >
                           {rule.chain} {rule.action}
                         </span>
-                        <span className="text-slate-200">{rule.target}</span>
+                        <span className="text-zinc-200">{rule.target}</span>
                       </div>
                     ))}
                   </div>
@@ -1225,7 +1266,7 @@ function AuthenticatedApp() {
               <button
                 type="button"
                 onClick={() => updateDoubleVpn({ restoreDoubleVpn: true })}
-                className="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-sans font-medium hover:bg-emerald-400 transition-colors cursor-pointer shrink-0"
+                className="px-3 py-1.5 rounded-lg bg-emerald-500 text-zinc-950 font-sans font-medium hover:bg-emerald-400 transition-colors cursor-pointer shrink-0"
               >
                 Przywróć tunel Double VPN
               </button>
