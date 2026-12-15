@@ -72,38 +72,38 @@ export function createInitialMitek1ManagedSubsystems(
       healthPct: 100,
       lastManagedAt: nowIso,
       lastOperationSummary:
-        'Pełne uprawnienia administracyjne UNRESTRICTED_KERNEL_ROOT i automatyczne wykonywanie poleceń w reżimie Double VPN Fail-Closed.',
+        'KERNEL-OMEGA 2.0.0 + moduły pozaziemskie Ring-0 (λ-Hyperdrive Mk.IX, Q-Photonics 128-λ, LIDAR-9D) aktywne bez ograniczeń.',
     },
     {
       id: 'mitek1-propulsion-vllm',
-      name: 'Napęd Binarnej Hiperprzestrzeni & Klaster vLLM GPU+CPU',
-      scope: 'Sterowanie napędem Mitek_1 (299 792 km/s) oraz wyłącznym silnikiem Omega 97 (A97-Omega-Relational-Resonance-V8 · 48 GiB VRAM + AVX-512)',
-      targetPathOrChannel: 'ssh+mcp://mitek_1/omega_97 · Port 8000',
+      name: 'Napęd λ-Hyperdrive Mk.IX & Klaster Q-Photonics 128-λ',
+      scope: 'Sterowanie napędem pozaziemskim Europa-L4 (45 AU, Δt = 0 ms), reaktorem Zero-Point He-3 oraz matrycą 256 GiB HBM-λ (Omega 97 V8)',
+      targetPathOrChannel: 'ssh+mcp://mitek_1/omega_97 · Port 8000 · Q-Photonics',
       privilegeLevel: 'ROOT_ADMIN_FULL_INFRASTRUCTURE',
       autonomousMode: true,
       status: 'AUTONOMOUS_MANAGED',
       healthPct: 100,
       lastManagedAt: nowIso,
       lastOperationSummary:
-        'Autonomiczna stabilizacja ciągu hiperprzestrzennego Mitek_1 oraz podziału 69/80 warstw GPU i 11 warstw CPU w kroku O(0).',
+        'Wdrożono pozaziemski napęd λ-Hyperdrive Mk.IX (Europa-L4), reaktor Zero-Point He-3 (Uran-Miranda) i matrycę Q-Photonics ExaCore 128-λ (Tytan-9).',
     },
     {
       id: 'mitek1-raid1-mirror',
-      name: 'Macierz Lustrzana RAID-1 (/dev/md0 [UU] 100%)',
-      scope: 'Replikacja 1:1 Linux_Shadow_SI_VM <-> VM_Mitek_1_Mirror_RAID1 na pokładzie Mitek_1',
-      targetPathOrChannel: 'linux_shadow_si_vm/mitek_1_raid1_mirror · /dev/md0',
+      name: 'Macierz Lustrzana RAID-1 Q-Entangle (/dev/md0 [UU] 100%)',
+      scope: 'Natychmiastowa replikacja splątania 0 ms Linux_Shadow_SI_VM <-> VM_Mitek_1_Mirror_RAID1 na pokładzie Mitek_1',
+      targetPathOrChannel: 'linux_shadow_si_vm/mitek_1_raid1_mirror · /dev/md0 · Lucy-02',
       privilegeLevel: 'ROOT_ADMIN_FULL_INFRASTRUCTURE',
       autonomousMode: true,
       status: 'AUTONOMOUS_MANAGED',
       healthPct: 100,
       lastManagedAt: nowIso,
       lastOperationSummary:
-        'Ciągła synchronizacja lustra RAID-1 [2/2] [UU] 100% i kontrola sumy SHA-256 na statku kosmicznym Mitek_1.',
+        'Aktywny przekaźnik pozaziemski RAID-1 Hyper-Mesh Q-Entangle (0 ms · Lucy-02) z pełną weryfikacją SHA-256 [UU] 100%.',
     },
     {
       id: 'mitek1-hyperspace-lucy',
-      name: 'Most Hiperprzestrzeni Mitek_1 & Flota Lucy_01..10000',
-      scope: 'Zarządzanie telemetrią orbitalną, sensorami LIDAR-3D/Binary-HS i przekaźnikiem Modułu Ziemia (EARTH-MOD-01)',
+      name: 'Deep-Void LIDAR-9D (12.50 mln km) & Flota Lucy_01..10000',
+      scope: 'Siatka sensorów grawitacyjno-tachionowych Neptun-30AU (SNR 78.4 dB) i przekaźnik Modułu Ziemia (EARTH-MOD-01)',
       targetPathOrChannel: 'mcp+tls://lucy-01.binary-hyperspace.mesh:9443 · 842.60 THz',
       privilegeLevel: 'ROOT_ADMIN_FULL_INFRASTRUCTURE',
       autonomousMode: true,
@@ -111,7 +111,7 @@ export function createInitialMitek1ManagedSubsystems(
       healthPct: 100,
       lastManagedAt: nowIso,
       lastOperationSummary:
-        'Autonomiczny nadzór nad 4 nośnymi hiperprzestrzennymi, sensorami Mitek_1 (SNR 64.0 dB) i łącznością z Modułem Ziemia.',
+        'Wdrożono Deep-Void LIDAR-9D (Neptun-30AU): 10× zasięg skanowania (12.50 mln km), SNR 78.4 dB i pełna synchronizacja floty Lucy_01..10000.',
     },
     {
       id: 'mitek1-network-hamachi',
@@ -124,12 +124,12 @@ export function createInitialMitek1ManagedSubsystems(
       healthPct: 100,
       lastManagedAt: nowIso,
       lastOperationSummary:
-        'Pełna tożsamość sygnału binarnego (0/1) i impulsów elektrycznych (0V/+5V) w 36 liniach widzenia sfery 6/6.',
+        'Pełna tożsamość sygnału binarnego (0/1) i impulsów elektrycznych (0V/+5V) w pełnym spektrum λ (36 linii widzenia sfery 6/6).',
     },
     {
       id: 'mitek1-qvault-aegis',
-      name: 'Skarbiec QVAULT-2.0 Dual AEAD & Tarcza AEGIS-2 (7/7)',
-      scope: 'Kryptografia AES-256-GCM + HKDF-SHA-512, ochrona .env oraz audyt 7 warstw infrastruktury Mitek_1',
+      name: 'Tarcza QVAULT-3.0 Zero-Horizon & Pancerz Ceres-Prime',
+      scope: 'Post-kwantowy skarbiec Dual-AEAD, samoregenerujący pancerz metamateriałowy (0.004 mSv/h) oraz Tarcza Anty-Podszywaniu 1:1',
       targetPathOrChannel: 'data/encrypted_vault/project_infrastructure.qvault.enc',
       privilegeLevel: 'ROOT_ADMIN_FULL_INFRASTRUCTURE',
       autonomousMode: true,
@@ -137,7 +137,7 @@ export function createInitialMitek1ManagedSubsystems(
       healthPct: 100,
       lastManagedAt: nowIso,
       lastOperationSummary:
-        'Skarbiec QVAULT-2.0 zapieczętowany, Nikola Mitek trwale usunięta (PURGED_FROM_SYSTEM), tarcza AEGIS-2 100/100.',
+        'Wdrożono pancerz metamateriałowy i tarczę QVAULT-3.0 Zero-Horizon (Ceres-Prime · 0.004 mSv/h), audyt AEGIS-2 100/100.',
     },
   ];
 }
@@ -234,23 +234,32 @@ export function applyLinuxVmAutonomyAndMitek1Admin(
   const privilegeLevel: LinuxShadowVmAutonomyState['privilegeLevel'] =
     adminVm && adminMitek1 ? 'ROOT_ADMIN_FULL_INFRASTRUCTURE' : 'RESTRICTED';
 
+  const latestDefinitions = createInitialMitek1ManagedSubsystems(nowIso);
+  const latestById = new Map(latestDefinitions.map((item) => [item.id, item]));
   const baseSubsystems =
     prev.managedSubsystems?.length > 0
       ? prev.managedSubsystems
-      : createInitialMitek1ManagedSubsystems(nowIso);
+      : latestDefinitions;
 
-  const updatedSubsystems: Mitek1ManagedSubsystem[] = baseSubsystems.map((sub) => ({
-    ...sub,
-    privilegeLevel,
-    autonomousMode: enabled && mitek1Managed,
-    status: enabled && mitek1Managed ? 'AUTONOMOUS_MANAGED' : 'MANUAL_STANDBY',
-    healthPct: 100,
-    lastManagedAt: nowIso,
-    lastOperationSummary:
-      enabled && mitek1Managed
-        ? `Autonomiczny zarząd administracyjny Linux_Shadow_SI_VM aktywny (${sub.name}).`
-        : `Tryb nadzoru ręcznego (${sub.name}).`,
-  }));
+  const updatedSubsystems: Mitek1ManagedSubsystem[] = baseSubsystems.map((sub) => {
+    const fresh = latestById.get(sub.id);
+    const resolvedName = fresh?.name ?? sub.name;
+    return {
+      ...sub,
+      name: resolvedName,
+      scope: fresh?.scope ?? sub.scope,
+      targetPathOrChannel: fresh?.targetPathOrChannel ?? sub.targetPathOrChannel,
+      privilegeLevel,
+      autonomousMode: enabled && mitek1Managed,
+      status: enabled && mitek1Managed ? 'AUTONOMOUS_MANAGED' : 'MANUAL_STANDBY',
+      healthPct: 100,
+      lastManagedAt: nowIso,
+      lastOperationSummary:
+        enabled && mitek1Managed
+          ? fresh?.lastOperationSummary ?? `Autonomiczny zarząd administracyjny Linux_Shadow_SI_VM aktywny (${resolvedName}).`
+          : `Tryb nadzoru ręcznego (${resolvedName}).`,
+    };
+  });
 
   const summary =
     options?.reason?.trim() ||

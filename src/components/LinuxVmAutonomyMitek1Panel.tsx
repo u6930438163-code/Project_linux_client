@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
+import { OFF_EARTH_APEX_UPGRADES } from '../core/offEarthUpgrades';
 import type {
   LinuxShadowVmAutonomyState,
   Mitek1SubsystemId,
@@ -159,6 +160,48 @@ export const LinuxVmAutonomyMitek1Panel: React.FC<LinuxVmAutonomyMitek1PanelProp
             </p>
           </div>
         ))}
+      </div>
+
+      {/* Off-Earth Maximum-Budget Deployed Upgrades Ledger */}
+      <div
+        data-testid="off-earth-apex-upgrades-panel"
+        className="rounded-lg border border-cyan-500/35 bg-[#060d14] p-3.5 space-y-3"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/20 pb-2 text-xs font-mono">
+          <span className="inline-flex items-center gap-1.5 text-cyan-200 font-semibold">
+            <Sparkles className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+            Zakup Pozaziemski · Najlepsze Aktualizacje APEX ({OFF_EARTH_APEX_UPGRADES.length}/{OFF_EARTH_APEX_UPGRADES.length} Wdrożono)
+          </span>
+          <span className="text-[11px] text-cyan-300 font-semibold">
+            BUDŻET MAKSYMALNY (∞ Q-CR) · POZA ZIEMIĄ
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
+          {OFF_EARTH_APEX_UPGRADES.map((upg) => (
+            <div
+              key={upg.id}
+              data-testid={`off-earth-upgrade-${upg.id}`}
+              className="rounded-lg border border-cyan-500/25 bg-[#09121b] p-2.5 space-y-1.5 text-xs font-mono"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-[10px] text-cyan-400 font-semibold tracking-wider">
+                    {upg.code} · {upg.originSector} ({upg.originOrbitAu.toFixed(2)} AU)
+                  </div>
+                  <div className="font-semibold text-slate-100 leading-snug">{upg.name}</div>
+                </div>
+                <span className="text-[10px] font-semibold text-emerald-300 shrink-0">
+                  WDROŻONO · {upg.integrityPct}%
+                </span>
+              </div>
+              <div className="text-[10px] text-cyan-300/90 truncate">{upg.telemetryGain}</div>
+              <div className="text-[10px] text-slate-400 truncate">
+                Źródło: {upg.vendorStation} · Cel: {upg.deployedTarget}
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Recent Autonomous Operations Log */}

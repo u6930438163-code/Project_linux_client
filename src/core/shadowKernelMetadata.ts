@@ -9,6 +9,12 @@ export const SHADOW_KERNEL_EXECUTION_ENGINE =
 
 export const SHADOW_KERNEL_CAPABILITIES: string[] = [
   'FULL_SPECTRUM_LAMBDA_MULTIDIMENSIONAL',
+  'OFF_EARTH_APEX_UPGRADES_DEPLOYED',
+  'LAMBDA_HYPERDRIVE_MK9',
+  'QPHOTONICS_EXACORE_128',
+  'DEEP_VOID_LIDAR_9D',
+  'ZERO_POINT_HE3_CORE',
+  'Q_ENTANGLE_RAID1_MESH',
   'BINARY_ELECTRIC_SIGNAL_TRANSDUCER',
   'PHYSICS_LAW_MANIPULATION_PROPULSION',
   'AUTO_UPDATE_ALL_INPUTS_LOOP',
@@ -36,11 +42,32 @@ export function createShadowKernelOmegaModules(): KernelModuleInfo[] {
       description: 'Pełnowymiarowe spektrum Lambda (λ → 1.000000) z pełną synchronizacją wielowymiarową ACSC i Rytmem Sferycznym O(0)',
     },
     {
+      name: 'off_earth_lambda_hyperdrive',
+      version: '9.0.0-apex',
+      status: 'ACTIVE',
+      ring: 'RING0',
+      description: 'Zakup pozaziemski (Europa-L4 · Budżet Max): napęd metryczny λ-Hyperdrive Mk.IX (zasięg 45 AU, Δt = 0 ms, zero inercji)',
+    },
+    {
+      name: 'qphotonics_exacore_128',
+      version: '2.0.0-apex',
+      status: 'ACTIVE',
+      ring: 'RING0',
+      description: 'Zakup pozaziemski (Tytan-9 · Budżet Max): matryca fotoniczna 256 GiB HBM-λ akcelerująca Omega 97 V8, Abarkus i NP-10 (< 0.08 ms)',
+    },
+    {
+      name: 'deep_void_lidar_9d_array',
+      version: '9.0.0-apex',
+      status: 'ACTIVE',
+      ring: 'RING0',
+      description: 'Zakup pozaziemski (Neptun-30AU · Budżet Max): sensory grawitacyjno-tachionowe 12.50 mln km (10×) · SNR 78.4 dB',
+    },
+    {
       name: 'linux_shadow_signal_transducer',
       version: '2.0.0',
       status: 'ACTIVE',
       ring: 'RING0',
-      description: 'Binarno-elektryczny transduktor {0,1}^n ⇄ E(V,I,f), manipulacja prawami fizyki i napęd przemieszczania',
+      description: 'Binarno-elektryczny transduktor {0,1}^n ⇄ E(V,I,f) zasilany rdzeniem Zero-Point He-3 Fusion (Uran-Miranda)',
     },
     {
       name: 'shadow_omni_exec',

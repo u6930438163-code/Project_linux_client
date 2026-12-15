@@ -215,6 +215,23 @@ export const FleetModulePanel: React.FC<FleetModulePanelProps> = ({
 
   return (
     <div className="space-y-5" data-testid="fleet-tactical-module-panel">
+      {/* Off-Earth Maximum-Budget APEX Upgrade Deployment Strip */}
+      <div
+        data-testid="fleet-off-earth-apex-strip"
+        className="border border-cyan-500/35 bg-[#07111a] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono"
+      >
+        <div className="flex items-center gap-2 min-w-0 text-cyan-100">
+          <Sparkles className="w-4 h-4 text-cyan-400 shrink-0" />
+          <span className="truncate">
+            <strong className="text-cyan-300">ZAKUP POZAZIEMSKI APEX (6/6 WDROŻONO · BUDŻET MAX):</strong>{' '}
+            λ-Hyperdrive Mk.IX (Europa-L4) · Q-Photonics 128-λ (Tytan-9) · Deep-Void LIDAR-9D 12.50 mln km (Neptun-30AU) · QVAULT-3.0 (Ceres-Prime) · Zero-Point He-3 (Uran-Miranda)
+          </span>
+        </div>
+        <span className="text-[11px] text-emerald-300 font-semibold shrink-0 tabular-nums">
+          Mitek_1 SNR 78.4 dB · 100%
+        </span>
+      </div>
+
       {/* Top Tactical SITREP & SSH+MCP Sensor Fusion Summary Cards */}
       <div
         data-testid="fleet-tactical-sitrep-bar"
