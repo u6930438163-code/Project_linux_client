@@ -12,10 +12,10 @@
   "recordsCount": 62,
   "expansionLevel": 2,
   "deploymentRevision": 1,
-  "evolutionGeneration": 14,
+  "evolutionGeneration": 15,
   "evolutionStage": "GEN_7_SPHERICAL_APEX",
   "evolutionFitnessPct": 99.95,
-  "fieldHorizonS": 3982.0499,
+  "fieldHorizonS": 4579.3574,
   "activeThresholdP": 0.994,
   "dkaLambdaLocked": 1,
   "vmTelemetry": {
@@ -23,31 +23,31 @@
     "thresholdP": 0.994,
     "dkaLambda": 0.994088,
     "holographicIdentityVerified": true,
-    "eightDimPressurePct": 28.92,
-    "eightDimVacuumPct": 71.08,
+    "eightDimPressurePct": 25.5,
+    "eightDimVacuumPct": 74.5,
     "horizonC": 208,
     "pairs": [
       {
         "metricId": "vcpu",
         "label": "Rdzenie vCPU (Linux_Shadow_SI_VM)",
-        "signalX": 18,
-        "complementY": 14,
+        "signalX": 16,
+        "complementY": 16,
         "fieldS": 32,
-        "ratio": 0.5625,
+        "ratio": 0.5,
         "thresholdP": 0.994,
-        "abarkusNotation": "𝔸_b⟨18, 14 | 32⟩ ⇒ 0.5625",
+        "abarkusNotation": "𝔸_b⟨16, 16 | 32⟩ ⇒ 0.5",
         "snappedToOne": false,
         "rewersMatch": 1
       },
       {
         "metricId": "ram",
         "label": "Pamięć RAM (GiB)",
-        "signalX": 76,
-        "complementY": 52,
+        "signalX": 72,
+        "complementY": 56,
         "fieldS": 128,
-        "ratio": 0.5938,
+        "ratio": 0.5625,
         "thresholdP": 0.994,
-        "abarkusNotation": "𝔸_b⟨76, 52 | 128⟩ ⇒ 0.5938",
+        "abarkusNotation": "𝔸_b⟨72, 56 | 128⟩ ⇒ 0.5625",
         "snappedToOne": false,
         "rewersMatch": 1
       },
@@ -90,22 +90,22 @@
       {
         "metricId": "cpu_headroom",
         "label": "Rezerwa obliczeniowa CPU (%)",
-        "signalX": 98.41,
-        "complementY": 1.59,
+        "signalX": 99,
+        "complementY": 1,
         "fieldS": 100,
-        "ratio": 0.9841,
+        "ratio": 0.99,
         "thresholdP": 0.994,
-        "abarkusNotation": "𝔸_b⟨98.41, 1.59 | 100⟩ ⇒ 0.9841",
+        "abarkusNotation": "𝔸_b⟨99, 1 | 100⟩ ⇒ 0.99",
         "snappedToOne": false,
         "rewersMatch": 1
       }
     ],
-    "syncedAt": "2026-12-15T04:12:21.310Z"
+    "syncedAt": "2026-12-15T04:18:21.634Z"
   },
   "databasePath": "data/mitek1_abarkus_database.json",
   "cppSourcePath": "linux_shadow_si_vm/abarkus_ultimate_core.cpp",
-  "databaseDigest": "MITEK1-AB-F5024C53-AA2D52FC",
+  "databaseDigest": "MITEK1-AB-AE9F40A2-6658D645",
   "lastDeployedAt": "2026-12-15T03:04:20.472Z",
-  "lastUpdatedAt": "2026-12-15T04:04:21.444Z",
-  "serverHmacSeal": "D2EA29E42579D605A6E45446EF0FEBEA16EB368C6573F3DF1C0198C8CFE947E3A879EC7EE8CF27C9E340194DA789A76D65EC165BFEC68365B127015579B64981"
+  "lastUpdatedAt": "2026-12-15T04:18:21.634Z",
+  "serverHmacSeal": "C209252E2CDA2730C8035646A3D9448DBD97F7C06D2E505F6067A6E6C87C08A083C78393B468F679E1905DD2084B15915B11B3FC48DF479BF177B88D8A26D49D"
 }
