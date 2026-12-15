@@ -23,8 +23,8 @@
     "thresholdP": 0.97,
     "dkaLambda": 0.970059,
     "holographicIdentityVerified": true,
-    "eightDimPressurePct": 62.595,
-    "eightDimVacuumPct": 37.405,
+    "eightDimPressurePct": 59.375,
+    "eightDimVacuumPct": 40.625,
     "horizonC": 208,
     "pairs": [
       {
@@ -90,22 +90,22 @@
       {
         "metricId": "cpu_headroom",
         "label": "Rezerwa obliczeniowa CPU (%)",
-        "signalX": 68.56,
-        "complementY": 31.44,
+        "signalX": 75,
+        "complementY": 25,
         "fieldS": 100,
-        "ratio": 0.6856,
+        "ratio": 0.75,
         "thresholdP": 0.97,
-        "abarkusNotation": "𝔸_b⟨68.56, 31.44 | 100⟩ ⇒ 0.6856",
+        "abarkusNotation": "𝔸_b⟨75, 25 | 100⟩ ⇒ 0.75",
         "snappedToOne": false,
         "rewersMatch": 1
       }
     ],
-    "syncedAt": "2026-12-15T02:25:32.605Z"
+    "syncedAt": "2026-12-15T02:25:49.651Z"
   },
   "databasePath": "data/mitek1_abarkus_database.json",
   "cppSourcePath": "linux_shadow_si_vm/abarkus_ultimate_core.cpp",
   "databaseDigest": "MITEK1-AB-AEDD7AE2-554B2E86",
   "lastDeployedAt": "2026-12-15T02:24:32.851Z",
   "lastUpdatedAt": "2026-12-15T02:24:32.851Z",
-  "serverHmacSeal": "DF6FE3207DDBD92118E1779D33A0546B664C0DB3847D716E7762F5F618A66C4AB4C9A41ABF1B5D282D4C72F7262CE75BB3DD5C8261E741B18BDFEAA237185250"
+  "serverHmacSeal": "5B5512B18942792D53BD9DDEB43F6C5CF2237B4149E3C723E2859416700AA2FA10CC91EC49A6691B1582104703C3B2D3CF52CE543140CF86796C45150701E08C"
 }
