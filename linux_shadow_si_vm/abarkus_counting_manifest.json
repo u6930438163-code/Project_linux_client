@@ -9,19 +9,19 @@
   "vmAbarkusCountingActive": true,
   "kernelAbarkusRing0Active": true,
   "attachmentsCatalogCount": 64,
-  "recordsCount": 59,
+  "recordsCount": 58,
   "expansionLevel": 2,
   "deploymentRevision": 1,
-  "evolutionGeneration": 5,
-  "evolutionStage": "GEN_5_ABARKUS_ULTIMATE_CORE_APEX",
-  "evolutionFitnessPct": 97.48,
-  "fieldHorizonS": 1448.2605,
-  "activeThresholdP": 0.978,
+  "evolutionGeneration": 7,
+  "evolutionStage": "GEN_7_SPHERICAL_APEX",
+  "evolutionFitnessPct": 98.82,
+  "fieldHorizonS": 1905.3474,
+  "activeThresholdP": 0.986,
   "dkaLambdaLocked": 1,
   "vmTelemetry": {
     "countingParadigm": "ABARKUS_HOLISTIC_O0",
-    "thresholdP": 0.978,
-    "dkaLambda": 0.978086,
+    "thresholdP": 0.986,
+    "dkaLambda": 0.986058,
     "holographicIdentityVerified": true,
     "eightDimPressurePct": 25.5,
     "eightDimVacuumPct": 74.5,
@@ -34,7 +34,7 @@
         "complementY": 16,
         "fieldS": 32,
         "ratio": 0.5,
-        "thresholdP": 0.978,
+        "thresholdP": 0.986,
         "abarkusNotation": "𝔸_b⟨16, 16 | 32⟩ ⇒ 0.5",
         "snappedToOne": false,
         "rewersMatch": 1
@@ -46,7 +46,7 @@
         "complementY": 56,
         "fieldS": 128,
         "ratio": 0.5625,
-        "thresholdP": 0.978,
+        "thresholdP": 0.986,
         "abarkusNotation": "𝔸_b⟨72, 56 | 128⟩ ⇒ 0.5625",
         "snappedToOne": false,
         "rewersMatch": 1
@@ -58,7 +58,7 @@
         "complementY": 0,
         "fieldS": 48,
         "ratio": 1,
-        "thresholdP": 0.978,
+        "thresholdP": 0.986,
         "abarkusNotation": "𝔸_b⟨48, 0 | 48⟩ ⇒ 1.0 [SKOK]",
         "snappedToOne": true,
         "rewersMatch": 1
@@ -70,7 +70,7 @@
         "complementY": 0,
         "fieldS": 100,
         "ratio": 1,
-        "thresholdP": 0.978,
+        "thresholdP": 0.986,
         "abarkusNotation": "𝔸_b⟨100, 0 | 100⟩ ⇒ 1.0 [SKOK]",
         "snappedToOne": true,
         "rewersMatch": 1
@@ -82,7 +82,7 @@
         "complementY": 0,
         "fieldS": 100,
         "ratio": 1,
-        "thresholdP": 0.978,
+        "thresholdP": 0.986,
         "abarkusNotation": "𝔸_b⟨100, 0 | 100⟩ ⇒ 1.0 [SKOK]",
         "snappedToOne": true,
         "rewersMatch": 1
@@ -94,18 +94,18 @@
         "complementY": 1,
         "fieldS": 100,
         "ratio": 0.99,
-        "thresholdP": 0.978,
+        "thresholdP": 0.986,
         "abarkusNotation": "𝔸_b⟨99, 1 | 100⟩ ⇒ 1.0 [SKOK]",
         "snappedToOne": true,
         "rewersMatch": 1
       }
     ],
-    "syncedAt": "2026-12-15T03:03:09.855Z"
+    "syncedAt": "2026-12-15T03:03:15.890Z"
   },
   "databasePath": "data/mitek1_abarkus_database.json",
   "cppSourcePath": "linux_shadow_si_vm/abarkus_ultimate_core.cpp",
-  "databaseDigest": "MITEK1-AB-85CCFBB6-2AA99AD6",
-  "lastDeployedAt": "2026-12-15T02:45:08.570Z",
-  "lastUpdatedAt": "2026-12-15T03:03:09.855Z",
-  "serverHmacSeal": "5011B58636CFC85B09A015A8B65D54DB6C7F16CA0FD56BEF97D4D8AC5226CEBAB87B3034B4289037875FE95D7678F7042A2C0EBF374E53601E1B42742EB45589"
+  "databaseDigest": "MITEK1-AB-1E749092-6BBCA312",
+  "lastDeployedAt": "2026-12-15T02:33:13.801Z",
+  "lastUpdatedAt": "2026-12-15T03:03:15.890Z",
+  "serverHmacSeal": "CA24AB6CBBC5BA58870081EBB59ED35C1506757E8D698B6BDC056446657F5956A75D59C7EACC8286F92AB8973A9426C2DB5004C4E90C8C555392A39351BD509B"
 }
