@@ -1,3 +1,4 @@
+import { mountOpenAiChatRoutes } from './src/core/openAiChatRoutes.ts';
 import { mountCodexCliRoutes } from './src/core/codexCliRoutes.ts';
 import crypto from 'node:crypto';
 import dns from 'node:dns/promises';
@@ -4695,6 +4696,7 @@ async function startServer(): Promise<void> {
   });
 
   mountCodexCliRoutes(app, () => Boolean(vmState.localLockdown?.active));
+  mountOpenAiChatRoutes(app, () => Boolean(vmState.localLockdown?.active) || !isLocalOperationPermitted(vmState));
 
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
