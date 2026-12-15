@@ -1,3 +1,6 @@
+import { isShadowConversationMessage } from '../core/shadowConversation';
+import { parseGeneratedUi } from '../core/generatedUi';
+import { GeneratedUiCatalog, GeneratedUiWidget } from './GeneratedUiLibrary';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
@@ -120,6 +123,7 @@ const SpontaneousCountdownBadge: React.FC<{
 SpontaneousCountdownBadge.displayName = 'SpontaneousCountdownBadge';
 
 interface NikolaChatPanelProps {
+  chatOnly?: boolean;
   state: VmTransmissionState;
   aegis2SubagentStatus?: SubagentNikolaStatusPayload | null;
   linuxVmSubagentStatus?: SubagentNikolaStatusPayload | null;
@@ -137,7 +141,7 @@ interface NikolaChatPanelProps {
     ackAll?: boolean;
     ackId?: string;
   }) => Promise<void>;
-  onSwitchView: (view: string) => void;
+  onSwitchView?: (view: string) => void;
   onScaleBurst: () => Promise<void>;
   onToggleFailover: (simulateOffline: boolean) => Promise<void>;
   onSyncSystem: () => Promise<void>;
@@ -391,6 +395,7 @@ const NikolaChatComposer: React.FC<NikolaChatComposerProps> = memo(
 NikolaChatComposer.displayName = 'NikolaChatComposer';
 
 export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
+  chatOnly = false,
   state,
   aegis2SubagentStatus,
   linuxVmSubagentStatus,
@@ -435,23 +440,24 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
     }
   }, [spontaneousChat?.unreadCount, onMarkSpontaneousRead]);
 
+  const conversationMessages = useMemo(() => chatOnly ? state.chatMessages.filter(isShadowConversationMessage) : state.chatMessages, [state.chatMessages, chatOnly]);
   const autonomousMsgCount = useMemo(
-    () => state.chatMessages.filter((m) => Boolean(m.spontaneousMeta)).length,
-    [state.chatMessages]
+    () => conversationMessages.filter((m) => Boolean(m.spontaneousMeta)).length,
+    [conversationMessages]
   );
   const pinnedMsgCount = useMemo(
-    () => state.chatMessages.filter((m) => Boolean(m.pinned)).length,
-    [state.chatMessages]
+    () => conversationMessages.filter((m) => Boolean(m.pinned)).length,
+    [conversationMessages]
   );
   const filteredChatMessages = useMemo(() => {
     if (chatFilter === 'autonomous') {
-      return state.chatMessages.filter((m) => Boolean(m.spontaneousMeta));
+      return conversationMessages.filter((m) => Boolean(m.spontaneousMeta));
     }
     if (chatFilter === 'pinned') {
-      return state.chatMessages.filter((m) => Boolean(m.pinned));
+      return conversationMessages.filter((m) => Boolean(m.pinned));
     }
-    return state.chatMessages;
-  }, [state.chatMessages, chatFilter]);
+    return conversationMessages;
+  }, [conversationMessages, chatFilter]);
 
   const handleAddMemory = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -711,7 +717,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
       }
       case 'switch-view': {
         if (action.payload) {
-          onSwitchView(action.payload);
+          onSwitchView?.(action.payload);
         }
         break;
       }
@@ -808,7 +814,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleSend(`/root ${widget.command}`, true)}
+                  onClick={() => { if (window.confirm(`Wykonać ponownie polecenie administratora?\n${widget.command}`)) void handleSend(`/root ${widget.command}`, true); }}
                   disabled={chatSending || !vpnActive}
                   className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-emerald-500/50 text-[11px] text-emerald-300 hover:border-emerald-400 disabled:opacity-40 cursor-pointer"
                 >
@@ -1017,7 +1023,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
           <div key={widget.id} className="space-y-1.5">
             <div className="text-[11px] font-mono text-slate-400">{widget.title}</div>
             <div className="flex flex-wrap items-center gap-2">
-              {widget.actions.map((act) => (
+              {widget.actions.filter(act => !chatOnly || act.actionType === 'send-prompt').map((act) => (
                 <button
                   key={act.id}
                   type="button"
@@ -1083,31 +1089,31 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                   (Linux_Shadow_SI_VM · v{state.systemVersion ?? '10.0.0-SOVEREIGN-APEX'})
                 </span>
               </h2>
-              <button
+              {!chatOnly && (<button
                 type="button"
                 data-testid="nikola-subagent-status"
-                onClick={() => onSwitchView('subagent')}
+                onClick={() => onSwitchView?.('subagent')}
                 title={`Wyłączny kanał 1:1 Mateusz Mitek ⇄ Shadow (${linuxVmSubagentStatus?.totalExecutions ?? 0} wyk. · Mitek_1)`}
                 className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-mono text-cyan-300/95 hover:text-cyan-200 tabular-nums whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {`1:1 ${state.sovereignLink?.soleOperatorName ?? 'Mateusz Mitek'} · ${linuxVmSubagentStatus?.totalExecutions ?? 0} wyk. · O(0)`}
-              </button>
+              </button>)}
             </div>
             <p
               data-testid="dual-rhythm-maxim-bar"
               className="hidden sm:block text-[11px] font-mono text-slate-400 truncate mt-0.5"
             >
-              <span className="text-emerald-300/95">Tarcza Anty-Podszywaniu 1:1 AKTYWNA</span>
+              <span className="text-slate-300">Mitek_1 · Kanał Shadow</span>
               {' · '}
-              <span className="text-cyan-300/90">Polecenia /root ODBLOKOWANE</span>
+              <span className="text-cyan-300/90">{state.kernelRoot?.unlocked ? 'Status /root: odblokowany w aplikacji' : 'Status /root: zablokowany'}</span>
               {' · '}
-              <span className="text-slate-300">Sfera O(0): wiemy co robić</span>
+              <span className="text-slate-400">Stan deklarowany przez backend</span>
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 relative min-w-0 max-w-full shrink-0">
-          {onUpdateVllmHybrid && (
+          {!chatOnly && onUpdateVllmHybrid && (
             <label className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono border border-slate-800 bg-[#0d1422] text-slate-200 hover:border-slate-700 transition-colors shrink-0">
               <Cpu className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
               <span className="sr-only">Aktywny silnik czatu</span>
@@ -1131,7 +1137,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
             </label>
           )}
 
-          <button
+          {!chatOnly && (<button
             type="button"
             data-testid="chat-hyperspace-notif-btn"
             onClick={() => {
@@ -1150,7 +1156,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
             <span className="tabular-nums font-semibold text-cyan-300">
               ({state.lucyNotifications?.unreadCount ?? 0})
             </span>
-          </button>
+          </button>)}
 
           <button
             type="button"
@@ -1171,7 +1177,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
           </button>
 
           {/* Hyperspace Notifications Popover */}
-          {showHyperspaceNotifs && (
+          {!chatOnly && showHyperspaceNotifs && (
             <div
               data-testid="chat-hyperspace-notif-drawer"
               className="absolute right-0 top-11 z-30 w-80 sm:w-96 max-w-[calc(100%-1rem)] rounded-xl border border-slate-700/90 bg-[#0c121e] p-3.5 space-y-3 shadow-2xl"
@@ -1269,7 +1275,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                 </button>
               )}
 
-              <button
+              {!chatOnly && (<button
                 type="button"
                 data-testid="chat-poll-all-reports-btn"
                 onClick={() => {
@@ -1281,7 +1287,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
               >
                 <Bell className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                 <span>{lucyPolling ? 'Pobieranie raportów...' : 'Raporty 5 kategorii'}</span>
-              </button>
+              </button>)}
 
               {onTriggerProactive && (
                 <button
@@ -1334,7 +1340,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                 type="button"
                 onClick={() => {
                   setShowToolsMenu(false);
-                  void onClearChat();
+                  if (window.confirm('Wyczyścić historię czatu?')) void onClearChat();
                 }}
                 className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-mono text-slate-400 hover:bg-rose-500/10 hover:text-rose-300 transition-colors cursor-pointer text-left"
               >
@@ -1698,7 +1704,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
       )}
 
       {/* Slim Dismissible Sovereign v10.0 Security & Anti-Impersonation Strip */}
-      {showAuditBanner && (
+      {!chatOnly && showAuditBanner && (
         <div
           data-testid="chat-nikola-revoked-banner"
           className="border-b px-3 sm:px-4 py-1.5 text-[11px] font-mono flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-emerald-500/25 bg-emerald-950/20 text-emerald-200/90"
@@ -1713,7 +1719,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
             {onSwitchView && (
               <button
                 type="button"
-                onClick={() => onSwitchView('sovereign_nexus')}
+                onClick={() => onSwitchView?.('sovereign_nexus')}
                 className="text-emerald-300 hover:text-emerald-200 underline underline-offset-2 cursor-pointer whitespace-nowrap"
               >
                 Tarcza 1:1
@@ -1769,6 +1775,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
         )}
         {filteredChatMessages.slice(-messageDisplayLimit).map((msg: NikolaChatMessage, msgIdx: number, visibleArr) => {
           const isUser = msg.role === 'user';
+          const generatedUi = isUser ? {text:msg.content,widgets:[]} : parseGeneratedUi(msg.content);
           const isRecentTurn = msgIdx >= visibleArr.length - 2;
           const isLucyNotification = msg.role === 'system' && Boolean(msg.notificationMeta);
 
@@ -1992,7 +1999,8 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                             : 'rounded-2xl rounded-tl-sm border-slate-800/80 bg-[#0c121e] text-slate-200 w-full'
                   }`}
                 >
-                  {isUser ? msg.content : <RichMarkdownRenderer content={msg.content} />}
+                  {isUser ? msg.content : <RichMarkdownRenderer content={generatedUi.text} />}
+                  {!isUser && generatedUi.widgets.map((widget,index)=><GeneratedUiWidget key={msg.id+'-ui-'+index} widget={widget} state={state} onSend={handleSend} onNavigate={onSwitchView} busy={chatSending}/>)}
                 </div>
 
                 {/* Step-0 Spherical Rhythm & Algebra 97 Hairline Collapsible Summary */}
@@ -2293,7 +2301,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
         {/* On-Demand Quick Prompts & Interactive Widgets Drawer */}
         {showQuickTray && (
           <div className="rounded-xl border border-slate-800/90 bg-[#06090f] p-2.5 space-y-2">
-            <div className="flex flex-wrap items-center gap-1.5">
+            {!chatOnly && <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500 mr-1">
                 Szybkie komendy:
               </span>
@@ -2311,8 +2319,9 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                   {q.label}
                 </button>
               ))}
-            </div>
+            </div>}
 
+            <GeneratedUiCatalog state={state} onSend={handleSend} onNavigate={onSwitchView} busy={chatSending}/>
             {onSummonChatWidget && (
               <div
                 data-testid="chat-interactive-library-bar"
@@ -2427,7 +2436,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                 }`}
               >
                 <Cpu className="w-3.5 h-3.5 text-cyan-400" />
-                {subagentMode ? 'Subagent AI: AKTYWNY' : 'Subagent AI'}
+                {subagentMode ? 'Narzędzia Shadow: aktywne' : 'Narzędzia Shadow'}
               </button>
 
               <button
@@ -2460,7 +2469,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                 Załącz
               </button>
 
-              <button
+              {!chatOnly && (<button
                 type="button"
                 onClick={handleAttachStationPhoto}
                 disabled={!vpnActive}
@@ -2468,7 +2477,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
               >
                 <Camera className="w-3.5 h-3.5" />
                 Stacja UE5
-              </button>
+              </button>)}
 
               <button
                 type="button"
@@ -2482,7 +2491,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                 }`}
               >
                 <LayoutGrid className="w-3.5 h-3.5 text-cyan-400" />
-                Akcje i UI
+                {chatOnly ? 'Biblioteka UI' : 'Akcje i UI'}
               </button>
 
               <input
