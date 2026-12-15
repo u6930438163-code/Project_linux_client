@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, memo, useMemo, useState } from 'react';
-import ReactMarkdown from 'react-markdown';
+import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import {
   BarChart3,
@@ -226,135 +226,144 @@ function extractPlainText(node: React.ReactNode): string {
   return '';
 }
 
-export const RichMarkdownRenderer: React.FC<{ content: string }> = memo(({ content }) => {
-  const [copiedCode, setCopiedCode] = useState<string | null>(null);
-  const processedContent = useMemo(() => preprocessMarkdownMath(content), [content]);
+const REMARK_PLUGINS = [remarkGfm];
 
-  const handleCopy = (code: string) => {
+const CopyCodeButton: React.FC<{ code: string }> = memo(({ code }) => {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = () => {
     navigator.clipboard?.writeText(code).catch(() => {});
-    setCopiedCode(code);
-    window.setTimeout(() => setCopiedCode((prev) => (prev === code ? null : prev)), 1600);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1600);
   };
 
   return (
-    <div className="space-y-2.5 text-[14px] leading-[1.72] text-slate-100 break-words [overflow-wrap:anywhere] min-w-0 max-w-full">
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
-        components={{
-          p: ({ children }) => {
-            const plain = extractPlainText(children).trim();
-            if (plain.startsWith('✓ [Auto-Sync') || plain.startsWith('[Auto-Sync')) {
-              return (
-                <p className="rounded-lg border border-emerald-500/20 bg-emerald-950/20 px-3 py-2 text-[12px] leading-relaxed font-mono text-emerald-200/90 tabular-nums">
-                  {children}
-                </p>
-              );
-            }
-            return <p className="leading-[1.72]">{children}</p>;
-          },
-          hr: () => (
-            <hr className="my-3 border-0 h-px bg-gradient-to-r from-cyan-500/35 via-slate-700/50 to-transparent" />
-          ),
-          a: ({ href, children }) => {
-            const safeHref =
-              typeof href === 'string' && /^https?:\/\//i.test(href.trim()) ? href.trim() : null;
-            if (!safeHref) {
-              return <span className="text-cyan-300 underline decoration-dotted">{children}</span>;
-            }
-            return (
-              <a
-                href={safeHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-cyan-300 underline decoration-cyan-400/50 underline-offset-2 hover:text-cyan-200 transition-colors"
-              >
-                {children}
-              </a>
-            );
-          },
-          strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
-          em: ({ children }) => <em className="italic text-cyan-200/90">{children}</em>,
-          ul: ({ children }) => (
-            <ul className="space-y-1.5 pl-4 list-disc marker:text-cyan-400/80">{children}</ul>
-          ),
-          ol: ({ children }) => (
-            <ol className="space-y-1.5 pl-5 list-decimal marker:text-cyan-400/80">{children}</ol>
-          ),
-          li: ({ children }) => <li className="leading-[1.7]">{children}</li>,
-          h1: ({ children }) => (
-            <h3 className="font-display text-[16px] font-semibold text-white pt-1.5">{children}</h3>
-          ),
-          h2: ({ children }) => (
-            <h4 className="font-display text-[14.5px] font-semibold text-cyan-100 pt-1">{children}</h4>
-          ),
-          h3: ({ children }) => (
-            <h5 className="font-display text-[13.5px] font-semibold text-cyan-200/90 pt-0.5">{children}</h5>
-          ),
-          blockquote: ({ children }) => (
-            <blockquote className="rounded-lg border border-cyan-500/20 bg-cyan-950/15 px-3.5 py-2 text-slate-300">
-              {children}
-            </blockquote>
-          ),
-          table: ({ children }) => (
-            <div className="overflow-x-auto rounded-lg border border-slate-800/85 bg-[#060a12]">
-              <table className="w-full text-xs font-mono tabular-nums border-collapse">{children}</table>
-            </div>
-          ),
-          thead: ({ children }) => <thead className="bg-[#0b1220] text-cyan-200">{children}</thead>,
-          th: ({ children }) => (
-            <th className="text-left px-3 py-2 border-b border-slate-800 font-semibold">{children}</th>
-          ),
-          td: ({ children }) => (
-            <td className="px-3 py-2 border-b border-slate-800/50 text-slate-200">{children}</td>
-          ),
-          code: ({ className, children, ...props }) => {
-            const raw = String(children ?? '').replace(/\n$/, '');
-            const mathToken = !className ? decodeMathToken(raw) : null;
-            if (mathToken) {
-              return <MathFormulaView latex={mathToken.latex} display={mathToken.display} />;
-            }
-            const isBlock = Boolean(className) || raw.includes('\n');
-            if (!isBlock) {
-              return (
-                <code
-                  className="rounded px-1.5 py-0.5 text-[12px] font-mono bg-[#070c16] border border-slate-700/65 text-cyan-200 break-words [overflow-wrap:anywhere]"
-                  {...props}
-                >
-                  {children}
-                </code>
-              );
-            }
-            const lang = className?.replace(/^language-/, '') || 'code';
-            return (
-              <div className="rounded-lg border border-slate-800/85 bg-[#060a12] overflow-hidden my-2">
-                <div className="flex items-center justify-between px-3 py-1.5 border-b border-slate-800/80 bg-[#0b111e] text-[11px] font-mono text-slate-400">
-                  <span>{lang}</span>
-                  <button
-                    type="button"
-                    onClick={() => handleCopy(raw)}
-                    className="inline-flex items-center gap-1 text-slate-300 hover:text-cyan-300 cursor-pointer transition-colors"
-                  >
-                    {copiedCode === raw ? (
-                      <>
-                        <Check className="w-3 h-3 text-emerald-400" />
-                        Skopiowano
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3 h-3" />
-                        Kopiuj
-                      </>
-                    )}
-                  </button>
-                </div>
-                <pre className="p-3 text-[12px] font-mono text-slate-200 overflow-x-auto whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
-                  <code>{raw}</code>
-                </pre>
-              </div>
-            );
-          },
-        }}
+    <button
+      type="button"
+      onClick={handleCopy}
+      className="inline-flex items-center gap-1 text-zinc-300 hover:text-amber-300 cursor-pointer transition-colors"
+    >
+      {copied ? (
+        <>
+          <Check className="w-3 h-3 text-emerald-400" />
+          Skopiowano
+        </>
+      ) : (
+        <>
+          <Copy className="w-3 h-3" />
+          Kopiuj
+        </>
+      )}
+    </button>
+  );
+});
+CopyCodeButton.displayName = 'CopyCodeButton';
+
+const MARKDOWN_COMPONENTS: Components = {
+  p: ({ children }) => {
+    const plain = extractPlainText(children).trim();
+    if (plain.startsWith('✓ [Auto-Sync') || plain.startsWith('[Auto-Sync')) {
+      return (
+        <p className="rounded-lg border border-emerald-500/20 bg-emerald-950/20 px-3 py-2 text-[12px] leading-relaxed font-mono text-emerald-200/90 tabular-nums">
+          {children}
+        </p>
+      );
+    }
+    return <p className="leading-[1.72]">{children}</p>;
+  },
+  hr: () => (
+    <hr className="my-3 border-0 h-px bg-gradient-to-r from-amber-400/35 via-zinc-700/50 to-transparent" />
+  ),
+  a: ({ href, children }) => {
+    const safeHref =
+      typeof href === 'string' && /^https?:\/\//i.test(href.trim()) ? href.trim() : null;
+    if (!safeHref) {
+      return <span className="text-amber-300 underline decoration-dotted">{children}</span>;
+    }
+    return (
+      <a
+        href={safeHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-amber-300 underline decoration-amber-400/50 underline-offset-2 hover:text-amber-200 transition-colors"
       >
+        {children}
+      </a>
+    );
+  },
+  strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
+  em: ({ children }) => <em className="italic text-amber-200/90">{children}</em>,
+  ul: ({ children }) => (
+    <ul className="space-y-1.5 pl-4 list-disc marker:text-amber-400/80">{children}</ul>
+  ),
+  ol: ({ children }) => (
+    <ol className="space-y-1.5 pl-5 list-decimal marker:text-amber-400/80">{children}</ol>
+  ),
+  li: ({ children }) => <li className="leading-[1.7]">{children}</li>,
+  h1: ({ children }) => (
+    <h3 className="font-display text-[16px] font-semibold text-white pt-1.5">{children}</h3>
+  ),
+  h2: ({ children }) => (
+    <h4 className="font-display text-[14.5px] font-semibold text-amber-100 pt-1">{children}</h4>
+  ),
+  h3: ({ children }) => (
+    <h5 className="font-display text-[13.5px] font-semibold text-amber-200/90 pt-0.5">{children}</h5>
+  ),
+  blockquote: ({ children }) => (
+    <blockquote className="rounded-lg border border-amber-400/20 bg-amber-950/15 px-3.5 py-2 text-zinc-300">
+      {children}
+    </blockquote>
+  ),
+  table: ({ children }) => (
+    <div className="overflow-x-auto rounded-lg border border-zinc-800/85 bg-[#0b0d11]">
+      <table className="w-full text-xs font-mono tabular-nums border-collapse">{children}</table>
+    </div>
+  ),
+  thead: ({ children }) => <thead className="bg-[#12151b] text-amber-200">{children}</thead>,
+  th: ({ children }) => (
+    <th className="text-left px-3 py-2 border-b border-zinc-800 font-semibold">{children}</th>
+  ),
+  td: ({ children }) => (
+    <td className="px-3 py-2 border-b border-zinc-800/50 text-zinc-200">{children}</td>
+  ),
+  code: ({ className, children, ...props }) => {
+    const raw = String(children ?? '').replace(/\n$/, '');
+    const mathToken = !className ? decodeMathToken(raw) : null;
+    if (mathToken) {
+      return <MathFormulaView latex={mathToken.latex} display={mathToken.display} />;
+    }
+    const isBlock = Boolean(className) || raw.includes('\n');
+    if (!isBlock) {
+      return (
+        <code
+          className="rounded px-1.5 py-0.5 text-[12px] font-mono bg-[#0b0d11] border border-zinc-700/65 text-amber-200 break-words [overflow-wrap:anywhere]"
+          {...props}
+        >
+          {children}
+        </code>
+      );
+    }
+    const lang = className?.replace(/^language-/, '') || 'code';
+    return (
+      <div className="rounded-lg border border-zinc-800/85 bg-[#0b0d11] overflow-hidden my-2">
+        <div className="flex items-center justify-between px-3 py-1.5 border-b border-zinc-800/80 bg-[#12151b] text-[11px] font-mono text-zinc-400">
+          <span>{lang}</span>
+          <CopyCodeButton code={raw} />
+        </div>
+        <pre className="p-3 text-[12px] font-mono text-zinc-200 overflow-x-auto whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+          <code>{raw}</code>
+        </pre>
+      </div>
+    );
+  },
+};
+
+export const RichMarkdownRenderer: React.FC<{ content: string }> = memo(({ content }) => {
+  const processedContent = useMemo(() => preprocessMarkdownMath(content), [content]);
+
+  return (
+    <div className="space-y-2.5 text-[14px] leading-[1.72] text-zinc-100 break-words [overflow-wrap:anywhere] min-w-0 max-w-full">
+      <ReactMarkdown remarkPlugins={REMARK_PLUGINS} components={MARKDOWN_COMPONENTS}>
         {processedContent}
       </ReactMarkdown>
     </div>

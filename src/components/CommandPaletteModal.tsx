@@ -102,18 +102,18 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Paleta poleceń Linux_Shadow_SI_VM"
+      aria-label="Paleta poleceń Linux_shadow_signal 1.0"
       data-testid="command-palette-modal"
-      className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-start justify-center pt-[12vh] px-4"
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-start justify-center pt-[12vh] px-4"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl rounded-xl border border-slate-700/80 bg-[#0b1019] shadow-2xl overflow-hidden orb-animate-in"
+        className="w-full max-w-xl rounded-2xl border border-zinc-800 bg-[#111317] shadow-2xl overflow-hidden orb-animate-in"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
       >
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-800/90">
-          <Search className="w-4 h-4 text-slate-400 shrink-0" />
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-zinc-800/90 bg-[#14171d]">
+          <Search className="w-4 h-4 text-amber-400 shrink-0" />
           <input
             ref={inputRef}
             data-testid="command-palette-input"
@@ -121,13 +121,13 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Przejdź do widoku lub uruchom akcję (np. Czat, Konsola, Synchronizuj, Baza)..."
-            className="flex-1 bg-transparent text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none"
+            className="flex-1 bg-transparent text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
             aria-label="Zamknij paletę poleceń"
-            className="p-1 rounded-md text-slate-400 hover:text-slate-100 hover:bg-slate-800/70 transition-colors cursor-pointer"
+            className="p-1 rounded-md text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/70 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -135,7 +135,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
 
         <div className="max-h-[54vh] overflow-y-auto py-2">
           {filtered.length === 0 ? (
-            <div className="px-4 py-8 text-center text-xs text-slate-400">
+            <div className="px-4 py-8 text-center text-xs text-zinc-400">
               Brak dopasowanych widoków ani akcji dla „{query}”.
             </div>
           ) : (
@@ -154,29 +154,29 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                   }}
                   className={`w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-cyan-500/12 text-slate-100'
-                      : 'text-slate-300 hover:bg-slate-800/50'
+                      ? 'bg-amber-400/12 text-zinc-50'
+                      : 'text-zinc-300 hover:bg-zinc-800/50'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div
                       className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
                         isSelected
-                          ? 'border-cyan-400/40 bg-cyan-500/15 text-cyan-300'
-                          : 'border-slate-800 bg-slate-900/70 text-slate-400'
+                          ? 'border-amber-400/45 bg-amber-400/15 text-amber-300'
+                          : 'border-zinc-800 bg-zinc-900/70 text-zinc-400'
                       }`}
                     >
                       <Icon className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
                       <div className="text-sm font-medium truncate">{action.label}</div>
-                      <div className="text-xs text-slate-400 truncate">{action.description}</div>
+                      <div className="text-xs text-zinc-400 truncate">{action.description}</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-[11px] text-slate-500">{action.group}</span>
+                    <span className="text-[11px] text-zinc-500">{action.group}</span>
                     {action.shortcut && (
-                      <kbd className="px-1.5 py-0.5 text-[10px] font-mono text-slate-300 bg-slate-900 border border-slate-700/80 rounded">
+                      <kbd className="px-1.5 py-0.5 text-[10px] font-mono text-zinc-300 bg-zinc-900 border border-zinc-700/80 rounded">
                         {action.shortcut}
                       </kbd>
                     )}
@@ -187,7 +187,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
           )}
         </div>
 
-        <div className="px-4 py-2 border-t border-slate-800/80 bg-[#080c14] flex items-center justify-between text-[11px] font-mono text-slate-500">
+        <div className="px-4 py-2 border-t border-zinc-800/80 bg-[#0d0f13] flex items-center justify-between text-[11px] font-mono text-zinc-500">
           <span>↑↓ Nawigacja · Enter Wybierz · Esc Zamknij</span>
           <span>Ctrl+K / ⌘K</span>
         </div>

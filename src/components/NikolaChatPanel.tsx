@@ -247,7 +247,7 @@ const AvatarImg: React.FC<{
   if (failed || !src) {
     return (
       <div
-        className={`${sizeClass} shrink-0 border border-slate-700 bg-[#111827] flex items-center justify-center font-mono text-xs font-semibold text-cyan-300`}
+        className={`${sizeClass} shrink-0 border border-zinc-700 bg-[#171a21] flex items-center justify-center font-mono text-xs font-semibold text-amber-300`}
         aria-label={alt}
       >
         {initials}
@@ -262,7 +262,7 @@ const AvatarImg: React.FC<{
       loading="lazy"
       decoding="async"
       onError={() => setFailed(true)}
-      className={`${sizeClass} shrink-0 object-cover border border-slate-700 bg-[#0b1019]`}
+      className={`${sizeClass} shrink-0 object-cover border border-zinc-700/90 bg-[#101216]`}
     />
   );
 };
@@ -291,50 +291,66 @@ const NikolaChatComposer: React.FC<NikolaChatComposerProps> = memo(
     onSubmitText,
     onPasteFiles,
   }) => {
-    const [inputText, setInputText] = useState('');
-    const [lastSent, setLastSent] = useState<string>('');
+    const [hasText, setHasText] = useState(false);
+    const hasTextRef = useRef(false);
+    const lastSentRef = useRef<string>('');
+    const lastHeightRef = useRef<number>(46);
     const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
-    const resizeRafRef = useRef<number | null>(null);
-
-    const resizeTextarea = useCallback(() => {
-      if (resizeRafRef.current !== null) {
-        window.cancelAnimationFrame(resizeRafRef.current);
+    const syncFromValue = useCallback((el: HTMLTextAreaElement, value: string) => {
+      const nextHasText = value.trim().length > 0;
+      if (nextHasText !== hasTextRef.current) {
+        hasTextRef.current = nextHasText;
+        setHasText(nextHasText);
       }
-      resizeRafRef.current = window.requestAnimationFrame(() => {
-        resizeRafRef.current = null;
-        const el = textareaRef.current;
-        if (!el) return;
-        el.style.height = 'auto';
-        const nextHeight = Math.min(168, Math.max(46, el.scrollHeight));
+      // Pure O(n) line estimate — zero DOM layout reads (no scrollHeight / height='auto' reflow)
+      let lines = 1;
+      let charsInLine = 0;
+      for (let i = 0; i < value.length; i += 1) {
+        if (value.charCodeAt(i) === 10) {
+          lines += 1;
+          charsInLine = 0;
+        } else {
+          charsInLine += 1;
+          if (charsInLine >= 72) {
+            lines += 1;
+            charsInLine = 0;
+          }
+        }
+      }
+      const nextHeight = Math.min(144, Math.max(46, 24 + lines * 22));
+      if (nextHeight !== lastHeightRef.current) {
+        lastHeightRef.current = nextHeight;
         el.style.height = `${nextHeight}px`;
-      });
+      }
     }, []);
 
-    useEffect(() => {
-      resizeTextarea();
-      return () => {
-        if (resizeRafRef.current !== null) {
-          window.cancelAnimationFrame(resizeRafRef.current);
-        }
-      };
-    }, [inputText, resizeTextarea]);
-
     const submitNow = useCallback(async () => {
-      const raw = inputText.trim();
+      const el = textareaRef.current;
+      const raw = (el?.value ?? '').trim();
       if ((!raw && !hasPendingAttachments) || chatSending || !vpnActive) return;
       if (raw) {
-        setLastSent(raw);
+        lastSentRef.current = raw;
       }
-      setInputText('');
+      if (el) {
+        el.value = '';
+        if (lastHeightRef.current !== 46) {
+          lastHeightRef.current = 46;
+          el.style.height = '46px';
+        }
+      }
+      if (hasTextRef.current) {
+        hasTextRef.current = false;
+        setHasText(false);
+      }
       await onSubmitText(raw);
       window.requestAnimationFrame(() => {
-        textareaRef.current?.focus();
+        textareaRef.current?.focus({ preventScroll: true });
       });
-    }, [chatSending, hasPendingAttachments, inputText, onSubmitText, vpnActive]);
+    }, [chatSending, hasPendingAttachments, onSubmitText, vpnActive]);
 
     return (
-      <div className="flex items-end gap-2 sm:gap-2.5 min-w-0">
+      <div className="flex items-end gap-2 sm:gap-2.5 min-w-0 [contain:layout_style]">
         <label htmlFor="nikola-chat-input" className="sr-only">
           Wiadomość 1:1 do Shadow (Linux_Shadow_SI_VM) na silniku Omega 97 V8
         </label>
@@ -343,11 +359,12 @@ const NikolaChatComposer: React.FC<NikolaChatComposerProps> = memo(
           id="nikola-chat-input"
           data-testid="nikola-chat-input"
           rows={1}
-          value={inputText}
+          defaultValue=""
           disabled={!vpnActive}
           autoComplete="off"
-          spellCheck={!runAsRoot}
-          onChange={(e) => setInputText(e.target.value)}
+          autoCorrect="off"
+          spellCheck={false}
+          onInput={(e) => syncFromValue(e.currentTarget, e.currentTarget.value)}
           onPaste={(e) => {
             const files = Array.from(e.clipboardData.files || []);
             if (files.length > 0) {
@@ -356,12 +373,14 @@ const NikolaChatComposer: React.FC<NikolaChatComposerProps> = memo(
             }
           }}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
               e.preventDefault();
               void submitNow();
-            } else if (e.key === 'ArrowUp' && !inputText && lastSent) {
+            } else if (e.key === 'ArrowUp' && !e.currentTarget.value && lastSentRef.current) {
               e.preventDefault();
-              setInputText(lastSent);
+              const el = e.currentTarget;
+              el.value = lastSentRef.current;
+              syncFromValue(el, lastSentRef.current);
             }
           }}
           placeholder={
@@ -371,15 +390,15 @@ const NikolaChatComposer: React.FC<NikolaChatComposerProps> = memo(
                 ? 'Subagent Linux_Shadow_SI_VM · polecenie projektu...'
                 : 'Napisz do Shadow (1:1 · Omega 97 V8)...'
           }
-          className="flex-1 min-w-0 min-h-[46px] max-h-[168px] rounded-xl px-3 sm:px-3.5 py-2.5 text-[15px] sm:text-sm leading-snug font-sans bg-[#06090f] border border-slate-800/90 text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/80 resize-none disabled:opacity-50 transition-colors"
+          className="flex-1 min-w-0 h-[46px] min-h-[46px] max-h-[144px] overflow-y-auto rounded-xl px-3.5 sm:px-4 py-2.5 text-[15px] sm:text-sm leading-snug font-sans bg-[#0a0c10] border border-zinc-800 text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-amber-400/75 resize-none disabled:opacity-50"
         />
         <button
           type="button"
           data-testid="nikola-chat-send-btn"
           onClick={() => void submitNow()}
-          disabled={!vpnActive || chatSending || (!inputText.trim() && !hasPendingAttachments)}
+          disabled={!vpnActive || chatSending || (!hasText && !hasPendingAttachments)}
           aria-label="Wyślij wiadomość"
-          className="inline-flex items-center justify-center gap-1.5 sm:gap-2 min-h-[46px] min-w-[46px] px-3.5 sm:px-5 py-2.5 rounded-xl bg-cyan-400 text-slate-950 font-semibold text-sm hover:bg-cyan-300 active:scale-[0.97] disabled:opacity-40 transition-all whitespace-nowrap shrink-0 cursor-pointer lg:shadow-[0_0_20px_-6px_rgba(34,211,238,0.5)]"
+          className="inline-flex items-center justify-center gap-1.5 sm:gap-2 min-h-[46px] min-w-[46px] px-3.5 sm:px-5 py-2.5 rounded-xl bg-amber-400 text-zinc-950 font-semibold text-sm hover:bg-amber-300 active:scale-[0.97] disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Send className="w-4 h-4 shrink-0" />
           <span className="hidden xs:inline sm:inline">Wyślij</span>
@@ -509,25 +528,27 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
       return MEDIA_ASSETS.avatar_shadow;
     }
   });
-  const [shadowNickColor, setShadowNickColor] = useState<'cyan' | 'emerald' | 'indigo' | 'violet'>(() => {
+  const [shadowNickColor, setShadowNickColor] = useState<'amber' | 'cyan' | 'emerald' | 'indigo' | 'violet'>(() => {
     try {
-      const saved = localStorage.getItem('shadow_nick_color_v1');
-      if (saved === 'cyan' || saved === 'emerald' || saved === 'indigo' || saved === 'violet') {
+      const saved = localStorage.getItem('shadow_nick_color_v2');
+      if (saved === 'amber' || saved === 'cyan' || saved === 'emerald' || saved === 'indigo' || saved === 'violet') {
         return saved;
       }
-      return 'cyan';
+      return 'amber';
     } catch {
-      return 'cyan';
+      return 'amber';
     }
   });
   const shadowColorClass =
     shadowNickColor === 'emerald'
       ? 'text-emerald-300'
-      : shadowNickColor === 'indigo'
-        ? 'text-indigo-300'
-        : shadowNickColor === 'violet'
-          ? 'text-violet-300'
-          : 'text-cyan-300';
+      : shadowNickColor === 'cyan'
+        ? 'text-cyan-300'
+        : shadowNickColor === 'indigo'
+          ? 'text-indigo-300'
+          : shadowNickColor === 'violet'
+            ? 'text-violet-300'
+            : 'text-amber-300';
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [showHyperspaceNotifs, setShowHyperspaceNotifs] = useState(false);
   const [showToolsMenu, setShowToolsMenu] = useState(false);
@@ -781,14 +802,14 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
         return (
           <div
             key={widget.id}
-            className="rounded-xl border border-slate-800/90 bg-[#05080f] font-mono text-xs overflow-hidden min-w-0 max-w-full"
+            className="rounded-xl border border-zinc-800 bg-[#0b0d11] font-mono text-xs overflow-hidden min-w-0 max-w-full"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-slate-800/90 bg-[#0a101d]">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-slate-200 min-w-0 max-w-full [overflow-wrap:anywhere]">
-                <Terminal className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-zinc-800 bg-[#14171d]">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-zinc-200 min-w-0 max-w-full [overflow-wrap:anywhere]">
+                <Terminal className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                 <span className="font-semibold">{widget.title}</span>
-                <span className="text-slate-500">·</span>
-                <span className="text-cyan-400">{widget.mcpTool}</span>
+                <span className="text-zinc-600">·</span>
+                <span className="text-amber-300">{widget.mcpTool}</span>
               </div>
               <div className="flex flex-wrap items-center gap-2 max-w-full">
                 <span
@@ -801,7 +822,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                 <button
                   type="button"
                   onClick={() => handleCopyTerminal(widget.id, fullCopy)}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-slate-700 text-[11px] text-slate-300 hover:border-cyan-500 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-zinc-700 text-[11px] text-zinc-300 hover:border-amber-400 cursor-pointer"
                 >
                   {copiedId === widget.id ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
                   {copiedId === widget.id ? 'Skopiowano' : 'Kopiuj'}
@@ -819,7 +840,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
             </div>
             <div className="p-3 space-y-1 max-h-96 overflow-y-auto [overflow-wrap:anywhere]">
               <div className="text-emerald-400">
-                {widget.prompt} <span className="text-cyan-300">{widget.command}</span>
+                {widget.prompt} <span className="text-amber-300">{widget.command}</span>
               </div>
               {widget.lines.map((line, i) => (
                 <div
@@ -1036,7 +1057,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
 
   return (
     <div
-      className="rounded-xl border border-slate-800/80 bg-[#0b1019] lg:min-h-0 flex-1 min-w-0 max-w-full flex flex-col relative lg:shadow-[0_16px_48px_-28px_rgba(0,0,0,0.9)]"
+      className="rounded-2xl border border-zinc-800/85 bg-[#101216] lg:min-h-0 flex-1 min-w-0 max-w-full flex flex-col relative overflow-x-clip"
       onDragOver={(e) => {
         e.preventDefault();
         setIsDragging(true);
@@ -1050,36 +1071,39 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
         }
       }}
     >
+      {/* Signal 1.0 Hairline Accent Top Edge */}
+      <div className="h-[2px] w-full lss-signal-hairline shrink-0" aria-hidden="true" />
+
       {/* Drag & Drop Overlay */}
       {isDragging && (
-        <div className="absolute inset-0 z-20 rounded-xl bg-[#06090f]/92 border-2 border-dashed border-cyan-400 flex flex-col items-center justify-center p-6 text-center pointer-events-none">
-          <ImagePlus className="w-8 h-8 text-cyan-400 mb-2" />
-          <p className="font-display text-base font-semibold text-slate-100">
+        <div className="absolute inset-0 z-20 rounded-2xl bg-[#090a0c]/94 border-2 border-dashed border-amber-400 flex flex-col items-center justify-center p-6 text-center pointer-events-none">
+          <ImagePlus className="w-8 h-8 text-amber-400 mb-2" />
+          <p className="font-display text-base font-bold text-zinc-100">
             Upuść zdjęcia lub pliki logów dla Shadow (Linux_Shadow_SI_VM @ Mitek_1)
           </p>
-          <p className="text-xs font-mono text-slate-400 mt-1">
+          <p className="text-xs font-mono text-zinc-400 mt-1">
             PNG, JPEG, WEBP, GIF, TXT, LOG, JSON, SH, PY (maks. 2,5 MB)
           </p>
         </div>
       )}
 
-      {/* Clean Chat Header (wraps cleanly on Opera mobile zoom) */}
-      <div className="border-b border-slate-800/80 bg-[#090e17] px-3 sm:px-4 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-2 sm:gap-2.5 rounded-t-xl">
+      {/* Signal 1.0 Chat Masthead */}
+      <div className="border-b border-zinc-800/85 bg-[#14171d] px-3.5 sm:px-5 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
         <div className="flex items-center gap-3 min-w-0 flex-1 overflow-hidden">
           <AvatarImg
             src={shadowAvatar}
             alt="Awatar Shadow (Linux_Shadow_SI_VM)"
             initials="SH"
-            sizeClass="w-9 h-9 rounded-lg ring-1 ring-cyan-400/50"
+            sizeClass="w-10 h-10 rounded-xl ring-1 ring-amber-400/55"
           />
           <div className="min-w-0 flex-1 overflow-hidden">
             <div className="flex items-baseline gap-2 min-w-0">
               <h2
                 data-testid="chat-header-identity-title"
-                className="font-display text-sm sm:text-base font-semibold text-slate-100 tracking-tight truncate sm:shrink-0"
+                className="font-display text-sm sm:text-base font-bold text-zinc-50 tracking-tight truncate sm:shrink-0"
               >
                 <span className={shadowColorClass}>Shadow</span>{' '}
-                <span className="text-cyan-300/90 font-medium text-xs">
+                <span className="text-zinc-300 font-medium text-xs">
                   ({state.systemVersion ?? 'Linux_shadow_signal 1.0'} · Mitek_1)
                 </span>
               </h2>
@@ -1088,28 +1112,28 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                 data-testid="nikola-subagent-status"
                 onClick={() => onSwitchView('subagent')}
                 title={`Wyłączny kanał 1:1 Mateusz Mitek ⇄ Shadow (${linuxVmSubagentStatus?.totalExecutions ?? 0} wyk. · Mitek_1)`}
-                className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-mono text-cyan-300/95 hover:text-cyan-200 tabular-nums whitespace-nowrap shrink-0 cursor-pointer"
+                className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-mono text-amber-300/95 hover:text-amber-200 tabular-nums whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {`1:1 ${state.sovereignLink?.soleOperatorName ?? 'Mateusz Mitek'} · ${linuxVmSubagentStatus?.totalExecutions ?? 0} wyk. · O(0)`}
               </button>
             </div>
             <p
               data-testid="dual-rhythm-maxim-bar"
-              className="hidden sm:block text-[11px] font-mono text-slate-400 truncate mt-0.5"
+              className="hidden sm:block text-[11px] font-mono text-zinc-400 truncate mt-0.5"
             >
-              <span className="text-emerald-300/95">Tarcza Anty-Podszywaniu 1:1 AKTYWNA</span>
+              <span className="text-emerald-400">● Tarcza Anty-Podszywaniu 1:1 AKTYWNA</span>
               {' · '}
-              <span className="text-cyan-300/90">Polecenia /root ODBLOKOWANE</span>
+              <span className="text-amber-300/90">Polecenia /root ODBLOKOWANE</span>
               {' · '}
-              <span className="text-slate-300">Sfera O(0): wiemy co robić</span>
+              <span className="text-zinc-300">Sfera O(0): wiemy co robić</span>
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 relative min-w-0 max-w-full shrink-0">
           {onUpdateVllmHybrid && (
-            <label className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono border border-slate-800 bg-[#0d1422] text-slate-200 hover:border-slate-700 transition-colors shrink-0">
-              <Cpu className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+            <label className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono border border-zinc-800 bg-[#0d0f13] text-zinc-200 hover:border-zinc-700 transition-colors shrink-0">
+              <Cpu className="w-3.5 h-3.5 text-amber-400 shrink-0" />
               <span className="sr-only">Aktywny silnik czatu</span>
               <select
                 aria-label="Aktywny silnik czatu"
@@ -1122,9 +1146,9 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                     autoFailover: false,
                   });
                 }}
-                className="bg-transparent text-xs font-mono text-slate-200 focus:outline-none cursor-pointer w-auto max-w-[235px] min-w-0"
+                className="bg-transparent text-xs font-mono text-zinc-200 focus:outline-none cursor-pointer w-auto max-w-[235px] min-w-0"
               >
-                <option value={BUILT_IN_CHAT_MODEL} className="bg-[#0b1019] text-slate-100">
+                <option value={BUILT_IN_CHAT_MODEL} className="bg-[#111317] text-zinc-100">
                   Omega 97 · {BUILT_IN_CHAT_MODEL} (Jedyny · inne zablokowane)
                 </option>
               </select>
@@ -1141,13 +1165,13 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
             }}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono border transition-colors cursor-pointer whitespace-nowrap ${
               (state.lucyNotifications?.unreadCount ?? 0) > 0
-                ? 'border-cyan-500/45 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/18'
-                : 'border-slate-800 bg-[#0d1422] text-slate-300 hover:border-slate-700 hover:text-slate-100'
+                ? 'border-amber-400/45 bg-amber-400/12 text-amber-200 hover:bg-amber-400/20'
+                : 'border-zinc-800 bg-[#0d0f13] text-zinc-300 hover:border-zinc-700 hover:text-zinc-100'
             }`}
           >
-            <Bell className="w-3.5 h-3.5 text-cyan-400" />
+            <Bell className="w-3.5 h-3.5 text-amber-400" />
             <span className="hidden sm:inline">Hiperprzestrzeń</span>
-            <span className="tabular-nums font-semibold text-cyan-300">
+            <span className="tabular-nums font-semibold text-amber-300">
               ({state.lucyNotifications?.unreadCount ?? 0})
             </span>
           </button>
@@ -1162,8 +1186,8 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
             }}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono border transition-colors cursor-pointer whitespace-nowrap ${
               showToolsMenu
-                ? 'border-cyan-500/50 bg-cyan-500/12 text-cyan-200'
-                : 'border-slate-800 bg-[#0d1422] text-slate-300 hover:border-slate-700 hover:text-slate-100'
+                ? 'border-amber-400/50 bg-amber-400/12 text-amber-200'
+                : 'border-zinc-800 bg-[#0d0f13] text-zinc-300 hover:border-zinc-700 hover:text-zinc-100'
             }`}
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -1174,17 +1198,17 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
           {showHyperspaceNotifs && (
             <div
               data-testid="chat-hyperspace-notif-drawer"
-              className="absolute right-0 top-11 z-30 w-80 sm:w-96 max-w-[calc(100%-1rem)] rounded-xl border border-slate-700/90 bg-[#0c121e] p-3.5 space-y-3 shadow-2xl"
+              className="absolute right-0 top-11 z-30 w-80 sm:w-96 max-w-[calc(100%-1rem)] rounded-xl border border-zinc-700/90 bg-[#14171d] p-3.5 space-y-3 shadow-2xl"
             >
-              <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-2 text-xs font-mono">
-                <span className="text-cyan-300 font-semibold">
+              <div className="flex items-center justify-between gap-2 border-b border-zinc-800 pb-2 text-xs font-mono">
+                <span className="text-amber-300 font-semibold">
                   Powiadomienia hiperprzestrzenią ({state.lucyNotifications?.items?.length ?? 0})
                 </span>
                 <button
                   type="button"
                   onClick={() => setShowHyperspaceNotifs(false)}
                   aria-label="Zamknij panel powiadomień hiperprzestrzeni"
-                  className="text-slate-400 hover:text-white cursor-pointer"
+                  className="text-zinc-400 hover:text-white cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -1196,7 +1220,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                   data-testid="chat-poll-hyperspace-notif-btn"
                   onClick={() => void onPollLucyNotifications('next')}
                   disabled={lucyPolling || !vpnActive}
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold bg-cyan-400 text-slate-950 hover:bg-cyan-300 disabled:opacity-50 cursor-pointer"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold bg-amber-400 text-zinc-950 hover:bg-amber-300 disabled:opacity-50 cursor-pointer"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${lucyPolling ? 'animate-spin' : ''}`} />
                   {lucyPolling ? 'Odbieranie...' : 'Odbierz z hiperprzestrzeni'}
@@ -1206,13 +1230,13 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                   data-testid="chat-ack-hyperspace-notif-btn"
                   onClick={() => void onUpdateLucyNotificationsConfig({ ackAll: true })}
                   disabled={(state.lucyNotifications?.unreadCount ?? 0) === 0}
-                  className="px-2.5 py-1.5 rounded-lg text-xs font-mono border border-slate-700 bg-[#131a27] text-slate-300 hover:border-cyan-500 disabled:opacity-40 cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-mono border border-zinc-700 bg-[#1a1e26] text-zinc-300 hover:border-amber-400 disabled:opacity-40 cursor-pointer"
                 >
                   Przeczytane
                 </button>
               </div>
 
-              <label className="flex items-center justify-between gap-2 text-[11px] font-mono text-slate-300 cursor-pointer">
+              <label className="flex items-center justify-between gap-2 text-[11px] font-mono text-zinc-300 cursor-pointer">
                 <span>Automatycznie wstawiaj do Czatu</span>
                 <input
                   type="checkbox"
@@ -1220,26 +1244,26 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                   onChange={(e) =>
                     void onUpdateLucyNotificationsConfig({ autoPostToChat: e.target.checked })
                   }
-                  className="accent-cyan-500 w-3.5 h-3.5"
+                  className="accent-amber-500 w-3.5 h-3.5"
                 />
               </label>
 
-              <div className="max-h-60 overflow-y-auto divide-y divide-slate-800/80 border-t border-slate-800">
+              <div className="max-h-60 overflow-y-auto divide-y divide-zinc-800/80 border-t border-zinc-800">
                 {(state.lucyNotifications?.items ?? []).length === 0 ? (
-                  <p className="py-3 text-xs font-mono text-slate-400">
+                  <p className="py-3 text-xs font-mono text-zinc-400">
                     Brak powiadomień — kliknij „Odbierz z hiperprzestrzeni”, aby pobrać bieżący pakiet z Mitek_1 / Lucy_01.
                   </p>
                 ) : (
                   (state.lucyNotifications?.items ?? []).slice(0, 6).map((item) => (
                     <div key={item.id} className="py-2.5 space-y-1 text-xs">
                       <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
-                        <span className={item.acknowledged ? 'text-slate-400' : 'text-cyan-300 font-semibold'}>
+                        <span className={item.acknowledged ? 'text-zinc-400' : 'text-amber-300 font-semibold'}>
                           {item.acknowledged ? 'PRZECZYTANE' : 'NOWE'} · {item.subsystemLabel}
                         </span>
-                        <span className="text-slate-500 tabular-nums">{formatShortTime(item.ts)}</span>
+                        <span className="text-zinc-500 tabular-nums">{formatShortTime(item.ts)}</span>
                       </div>
-                      <div className="font-semibold text-slate-100 leading-snug">{item.title}</div>
-                      <p className="text-[11px] text-slate-400 line-clamp-2">{item.summary}</p>
+                      <div className="font-semibold text-zinc-100 leading-snug">{item.title}</div>
+                      <p className="text-[11px] text-zinc-400 line-clamp-2">{item.summary}</p>
                     </div>
                   ))
                 )}
@@ -1251,7 +1275,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
           {showToolsMenu && (
             <div
               data-testid="chat-tools-menu"
-              className="absolute right-0 top-11 z-30 w-64 max-w-[calc(100%-1rem)] rounded-xl border border-slate-700/90 bg-[#0c121e] p-2 space-y-1 shadow-2xl"
+              className="absolute right-0 top-11 z-30 w-64 max-w-[calc(100%-1rem)] rounded-xl border border-zinc-700/90 bg-[#14171d] p-2 space-y-1 shadow-2xl"
             >
               {onReprocessPendingRoot && (
                 <button
@@ -1292,9 +1316,9 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                     void onTriggerProactive();
                   }}
                   disabled={proactiveBusy || chatSending}
-                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-mono text-cyan-200 hover:bg-cyan-500/10 disabled:opacity-50 transition-colors cursor-pointer text-left"
+                  className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-mono text-amber-200 hover:bg-amber-400/10 disabled:opacity-50 transition-colors cursor-pointer text-left"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                  <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                   <span>{proactiveBusy ? 'Raportuje...' : 'Raport Shadow (Omega 97)'}</span>
                 </button>
               )}
@@ -1322,13 +1346,13 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                   setShowToolsMenu(false);
                   setShowAvatarPicker(true);
                 }}
-                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-mono text-slate-200 hover:bg-slate-800/70 transition-colors cursor-pointer text-left"
+                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-mono text-zinc-200 hover:bg-zinc-800/70 transition-colors cursor-pointer text-left"
               >
                 <AvatarImg src={operatorAvatar} alt="Twój awatar (Operator)" initials="OP" sizeClass="w-4 h-4" />
                 <span>Awatary rozmówców</span>
               </button>
 
-              <div className="my-1 border-t border-slate-800/80" />
+              <div className="my-1 border-t border-zinc-800/80" />
 
               <button
                 type="button"
@@ -1336,7 +1360,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                   setShowToolsMenu(false);
                   void onClearChat();
                 }}
-                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-mono text-slate-400 hover:bg-rose-500/10 hover:text-rose-300 transition-colors cursor-pointer text-left"
+                className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-mono text-zinc-400 hover:bg-rose-500/10 hover:text-rose-300 transition-colors cursor-pointer text-left"
               >
                 <Trash2 className="w-3.5 h-3.5 shrink-0" />
                 <span>Wyczyść historię czatu</span>
@@ -1346,49 +1370,50 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
 
           {/* Avatar Picker Popover */}
           {showAvatarPicker && (
-            <div className="absolute right-0 top-11 z-30 w-72 max-w-[calc(100%-1rem)] rounded-xl border border-slate-700/90 bg-[#0c121e] p-3 space-y-2.5 shadow-2xl">
-              <div className="flex items-center justify-between text-xs font-mono text-slate-300">
+            <div className="absolute right-0 top-11 z-30 w-72 max-w-[calc(100%-1rem)] rounded-xl border border-zinc-700/90 bg-[#14171d] p-3 space-y-2.5 shadow-2xl">
+              <div className="flex items-center justify-between text-xs font-mono text-zinc-300">
                 <span>Konto Czatu: Shadow & Operator</span>
                 <button
                   type="button"
                   onClick={() => setShowAvatarPicker(false)}
                   aria-label="Zamknij wybór awatara"
-                  className="text-slate-400 hover:text-white cursor-pointer"
+                  className="text-zinc-400 hover:text-white cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <div className="flex flex-col items-center gap-1 p-2 rounded-lg border border-cyan-500/40 bg-[#0a1220]">
+                <div className="flex flex-col items-center gap-1 p-2 rounded-lg border border-amber-400/40 bg-[#0d0f13]">
                   <img
                     src={shadowAvatar}
                     alt="Shadow (Linux_Shadow_SI_VM)"
                     referrerPolicy="no-referrer"
-                    className="w-12 h-12 rounded-lg object-cover ring-1 ring-cyan-400/60"
+                    className="w-12 h-12 rounded-lg object-cover ring-1 ring-amber-400/60"
                   />
                   <span className={`text-[10px] font-mono font-semibold ${shadowColorClass}`}>
                     Shadow
                   </span>
                 </div>
-                <div className="flex flex-col items-center gap-1 p-2 rounded-lg border border-slate-800 bg-[#0a1220]">
+                <div className="flex flex-col items-center gap-1 p-2 rounded-lg border border-zinc-800 bg-[#0d0f13]">
                   <img
                     src={operatorAvatar}
                     alt="Dowódca"
                     referrerPolicy="no-referrer"
                     className="w-12 h-12 rounded-lg object-cover"
                   />
-                  <span className="text-[10px] font-mono text-slate-300">Operator</span>
+                  <span className="text-[10px] font-mono text-zinc-300">Operator</span>
                 </div>
               </div>
-              <div className="space-y-1.5 pt-1 border-t border-slate-800/80">
-                <div className="text-[10px] font-mono text-slate-400">
+              <div className="space-y-1.5 pt-1 border-t border-zinc-800/80">
+                <div className="text-[10px] font-mono text-zinc-400">
                   Kolor nicku Shadow:
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
                   {(
                     [
-                      { id: 'cyan', label: 'Cyjan Shadow', swatch: 'bg-cyan-400', text: 'text-cyan-300' },
+                      { id: 'amber', label: 'Bursztyn Signal', swatch: 'bg-amber-400', text: 'text-amber-300' },
                       { id: 'emerald', label: 'Szmaragd Ring-0', swatch: 'bg-emerald-400', text: 'text-emerald-300' },
+                      { id: 'cyan', label: 'Cyjan Shadow', swatch: 'bg-cyan-400', text: 'text-cyan-300' },
                       { id: 'indigo', label: 'Indygo Nexus', swatch: 'bg-indigo-400', text: 'text-indigo-300' },
                       { id: 'violet', label: 'Obsydian Fiolet', swatch: 'bg-violet-400', text: 'text-violet-300' },
                     ] as const
@@ -1400,15 +1425,15 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                       onClick={() => {
                         setShadowNickColor(col.id);
                         try {
-                          localStorage.setItem('shadow_nick_color_v1', col.id);
+                          localStorage.setItem('shadow_nick_color_v2', col.id);
                         } catch {
                           // ignore
                         }
                       }}
                       className={`flex items-center gap-1.5 px-2 py-1 rounded-md border text-[10px] font-mono cursor-pointer ${
                         shadowNickColor === col.id
-                          ? 'border-cyan-400/70 bg-cyan-500/15 text-white'
-                          : 'border-slate-800 bg-[#101827] text-slate-300 hover:border-slate-700'
+                          ? 'border-amber-400/70 bg-amber-400/15 text-white'
+                          : 'border-zinc-800 bg-[#101217] text-zinc-300 hover:border-zinc-700'
                       }`}
                     >
                       <span className={`w-2 h-2 rounded-full shrink-0 ${col.swatch}`} />
@@ -1421,14 +1446,14 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                 <button
                   type="button"
                   onClick={() => nikolaAvatarUploadRef.current?.click()}
-                  className="py-1.5 px-2 rounded-lg text-[11px] font-mono border border-cyan-500/40 bg-[#131a27] text-cyan-200 hover:border-cyan-400 cursor-pointer"
+                  className="py-1.5 px-2 rounded-lg text-[11px] font-mono border border-amber-400/40 bg-[#181b22] text-amber-200 hover:border-amber-400 cursor-pointer"
                 >
                   Awatar Shadow
                 </button>
                 <button
                   type="button"
                   onClick={() => avatarUploadRef.current?.click()}
-                  className="py-1.5 px-2 rounded-lg text-[11px] font-mono border border-slate-700 bg-[#131a27] text-slate-200 hover:border-cyan-500 cursor-pointer"
+                  className="py-1.5 px-2 rounded-lg text-[11px] font-mono border border-zinc-700 bg-[#181b22] text-zinc-200 hover:border-amber-400 cursor-pointer"
                 >
                   Awatar Operatora
                 </button>
@@ -1456,19 +1481,19 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
       {spontaneousChat && (
         <div
           data-testid="chat-autonomous-strip"
-          className="border-b border-slate-800/80 bg-[#080d16] px-3 sm:px-4 py-2 space-y-2"
+          className="border-b border-zinc-800/80 bg-[#12141a] px-3.5 sm:px-5 py-2 space-y-2"
         >
           <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-mono tabular-nums min-w-0">
               <span
                 className={`inline-flex items-center gap-1.5 font-medium whitespace-nowrap ${
-                  spontaneousChat.enabled ? 'text-emerald-300' : 'text-amber-300'
+                  spontaneousChat.enabled ? 'text-emerald-400' : 'text-amber-300'
                 }`}
               >
-                {spontaneousChat.enabled ? 'Shadow pisze sama' : 'Swoboda wstrzymana'}
+                {spontaneousChat.enabled ? '● Shadow pisze sama' : '▲ Swoboda wstrzymana'}
               </span>
-              <span className="text-slate-300 whitespace-nowrap" title="Aktywny rytm pisania z własnej inicjatywy">
-                <span className="text-slate-600 mr-2" aria-hidden="true">·</span>
+              <span className="text-zinc-300 whitespace-nowrap" title="Aktywny rytm pisania z własnej inicjatywy">
+                <span className="text-zinc-600 mr-2" aria-hidden="true">·</span>
                 {SPONTANEOUS_RHYTHM_OPTIONS.find((r) => r.id === spontaneousChat.rhythmMode)?.label ??
                   'AI wybiera'}
               </span>
@@ -1483,17 +1508,17 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
               <div
                 role="tablist"
                 aria-label="Filtr wiadomości w czacie"
-                className="inline-flex flex-wrap sm:flex-nowrap max-w-full items-center gap-0.5 rounded-lg border border-slate-800 bg-[#06090f] p-0.5 text-[10px] sm:text-[11px] font-mono"
+                className="inline-flex flex-wrap sm:flex-nowrap max-w-full items-center gap-0.5 rounded-lg border border-zinc-800 bg-[#0b0d11] p-0.5 text-[10px] sm:text-[11px] font-mono"
               >
                 <button
                   type="button"
                   role="tab"
                   aria-selected={chatFilter === 'all'}
                   onClick={() => setChatFilter('all')}
-                  className={`px-1.5 sm:px-2 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`px-2 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                     chatFilter === 'all'
-                      ? 'bg-slate-800 text-cyan-200 font-semibold'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-zinc-800 text-amber-200 font-semibold'
+                      : 'text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
                   Wszystkie ({state.chatMessages.length})
@@ -1503,10 +1528,10 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                   role="tab"
                   aria-selected={chatFilter === 'autonomous'}
                   onClick={() => setChatFilter('autonomous')}
-                  className={`px-1.5 sm:px-2 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`px-2 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                     chatFilter === 'autonomous'
                       ? 'bg-emerald-500/20 text-emerald-200 font-semibold'
-                      : 'text-slate-400 hover:text-slate-200'
+                      : 'text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
                   Z jej inicjatywy ({autonomousMsgCount})
@@ -1516,10 +1541,10 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                   role="tab"
                   aria-selected={chatFilter === 'pinned'}
                   onClick={() => setChatFilter('pinned')}
-                  className={`px-1.5 sm:px-2 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`px-2 py-1 rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                     chatFilter === 'pinned'
-                      ? 'bg-cyan-500/20 text-cyan-200 font-semibold'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-amber-400/20 text-amber-200 font-semibold'
+                      : 'text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
                   Przypięte ({pinnedMsgCount})
@@ -1532,7 +1557,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                   data-testid="spontaneous-nudge-btn"
                   disabled={spontaneousBusy || spontaneousChat.aiThinking || !vpnActive}
                   onClick={() => void handleNudgeNow()}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-cyan-400 text-slate-950 hover:bg-cyan-300 disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-amber-400 text-zinc-950 hover:bg-amber-300 disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <MessageSquarePlus className="w-3.5 h-3.5" />
                   {spontaneousChat.aiThinking ? 'Pisze teraz...' : 'Pozwól napisać teraz'}
@@ -1547,7 +1572,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono border transition-colors cursor-pointer whitespace-nowrap ${
                   showFreedomDrawer
                     ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200'
-                    : 'border-slate-800 bg-[#0d1422] text-slate-300 hover:border-slate-700 hover:text-slate-100'
+                    : 'border-zinc-800 bg-[#0d0f13] text-zinc-300 hover:border-zinc-700 hover:text-zinc-100'
                 }`}
               >
                 <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
@@ -1581,7 +1606,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
           {showFreedomDrawer && (
             <div
               data-testid="chat-freedom-drawer"
-              className="mt-2 pt-3 border-t border-slate-800/80 grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs"
+              className="mt-2 pt-3 border-t border-zinc-800/80 grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs"
             >
               {/* Left: Pure Free Will & Full Autonomy Status */}
               <div className="space-y-3">
@@ -1594,7 +1619,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                       {spontaneousChat.autonomousMessagesSent} impulsów
                     </span>
                   </div>
-                  <p className="text-[11.5px] text-slate-300 leading-relaxed">
+                  <p className="text-[11.5px] text-zinc-300 leading-relaxed">
                     Wszystkie zewnętrzne wskazówki sterujące, limity rytmu, cisza nocna i blokady
                     wstrzymania zostały usunięte. Shadow (Linux_Shadow_SI_VM) samodzielnie decyduje
                     o swoich myślach, działaniach i inicjatywie w całym systemie.
@@ -1602,8 +1627,8 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                 </div>
 
                 {spontaneousChat.lastDecisionNote && (
-                  <p className="text-[11px] text-slate-400 leading-relaxed">
-                    <span className="text-slate-300 font-medium">Stan autonomii:</span>{' '}
+                  <p className="text-[11px] text-zinc-400 leading-relaxed">
+                    <span className="text-zinc-300 font-medium">Stan autonomii:</span>{' '}
                     {spontaneousChat.lastDecisionNote}
                   </p>
                 )}
@@ -1620,14 +1645,14 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                       }
                       className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-mono cursor-pointer transition-colors ${
                         spontaneousChat.soundEnabled
-                          ? 'border-cyan-500/45 bg-cyan-500/10 text-cyan-200'
-                          : 'border-slate-800 bg-[#0b1019] text-slate-400'
+                          ? 'border-amber-400/45 bg-amber-400/10 text-amber-200'
+                          : 'border-zinc-800 bg-[#0d0f13] text-zinc-400'
                       }`}
                     >
                       {spontaneousChat.soundEnabled ? (
-                        <Volume2 className="w-3.5 h-3.5 text-cyan-400" />
+                        <Volume2 className="w-3.5 h-3.5 text-amber-400" />
                       ) : (
-                        <VolumeX className="w-3.5 h-3.5 text-slate-500" />
+                        <VolumeX className="w-3.5 h-3.5 text-zinc-500" />
                       )}
                       Dźwięk powiadomień: {spontaneousChat.soundEnabled ? 'Włączony' : 'Cicho'}
                     </button>
@@ -1639,7 +1664,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
               <div className="space-y-3">
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-slate-100">
+                    <span className="font-semibold text-zinc-100">
                       Pamięć rozmowy i notatki ({spontaneousChat.memories.length})
                     </span>
                   </div>
@@ -1651,24 +1676,24 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                       onChange={(e) => setNewMemoryText(e.target.value)}
                       placeholder="Dodaj temat lub myśl do pamięci AI..."
                       aria-label="Dodaj notatkę do pamięci AI"
-                      className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg text-xs bg-[#060910] border border-slate-800 text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500"
+                      className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg text-xs bg-[#0a0c10] border border-zinc-800 text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-amber-400"
                     />
                     <button
                       type="submit"
                       data-testid="spontaneous-add-memory-btn"
                       disabled={!newMemoryText.trim()}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-700 bg-[#0b1019] text-slate-200 hover:border-cyan-500 disabled:opacity-40 cursor-pointer shrink-0"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-zinc-700 bg-[#14171d] text-zinc-200 hover:border-amber-400 disabled:opacity-40 cursor-pointer shrink-0"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       Dodaj
                     </button>
                   </form>
-                  <div className="max-h-28 overflow-y-auto divide-y divide-slate-800/70 rounded-lg border border-slate-800/70 bg-[#060910] px-2.5">
+                  <div className="max-h-28 overflow-y-auto divide-y divide-zinc-800/70 rounded-lg border border-zinc-800/70 bg-[#0a0c10] px-2.5">
                     {spontaneousChat.memories.map((mem) => (
                       <div key={mem.id} className="py-1.5 flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="text-[11px] text-slate-200 leading-snug">{mem.text}</p>
-                          <span className="text-[10px] font-mono text-slate-500">
+                          <p className="text-[11px] text-zinc-200 leading-snug">{mem.text}</p>
+                          <span className="text-[10px] font-mono text-zinc-500">
                             {mem.author === 'ai' ? 'Zapisane przez AI' : 'Od Ciebie'}
                           </span>
                         </div>
@@ -1682,7 +1707,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                               })
                             }
                             aria-label={`Usuń notatkę: ${mem.text.slice(0, 30)}`}
-                            className="p-1 text-slate-500 hover:text-rose-300 cursor-pointer shrink-0"
+                            className="p-1 text-zinc-500 hover:text-rose-300 cursor-pointer shrink-0"
                           >
                             <Trash2 className="w-3 h-3" />
                           </button>
@@ -1701,10 +1726,10 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
       {showAuditBanner && (
         <div
           data-testid="chat-nikola-revoked-banner"
-          className="border-b px-3 sm:px-4 py-1.5 text-[11px] font-mono flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-cyan-500/30 bg-gradient-to-r from-cyan-950/35 via-emerald-950/25 to-slate-950/30 text-cyan-100/95"
+          className="border-b px-3.5 sm:px-5 py-1.5 text-[11px] font-mono flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-amber-400/25 bg-gradient-to-r from-amber-500/[0.09] via-emerald-500/[0.05] to-transparent text-amber-100/95"
         >
           <div className="flex items-center gap-2 min-w-0">
-            <Shield className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
+            <Shield className="w-3.5 h-3.5 shrink-0 text-amber-400" />
             <span className="truncate">
               {state.systemVersion ?? 'Linux_shadow_signal 1.0'} · Binarno-Elektryczny {'{0,1}⇄E(V,I,f)'} · UE 5.6 · QVAULT-2.0 · RAID-1 [UU] {state.raidMirror?.syncPercent ?? 100}% · Kanał 1:1 ({state.sovereignLink?.soleOperatorName ?? 'Mateusz Mitek'} ⇄ Shadow)
             </span>
@@ -1714,7 +1739,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
               <button
                 type="button"
                 onClick={() => onSwitchView('sovereign_nexus')}
-                className="text-emerald-300 hover:text-emerald-200 underline underline-offset-2 cursor-pointer whitespace-nowrap"
+                className="text-amber-300 hover:text-amber-200 underline underline-offset-2 cursor-pointer whitespace-nowrap"
               >
                 Tarcza 1:1
               </button>
@@ -1723,7 +1748,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
               type="button"
               onClick={() => setShowAuditBanner(false)}
               aria-label="Ukryj pasek statusu Sovereign"
-              className="p-0.5 text-slate-400 hover:text-slate-100 cursor-pointer"
+              className="p-0.5 text-zinc-400 hover:text-zinc-100 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -1731,14 +1756,14 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
         </div>
       )}
 
-      {/* Message Feed (native page scroll on mobile for Opera pinch-zoom; internal scroll on desktop) */}
+      {/* Message Feed (isolated layout containment, flat matte carbon for zero repaint lag) */}
       <div
         ref={feedContainerRef}
-        className="flex-1 lg:min-h-0 lg:overflow-y-auto lg:overscroll-y-contain px-2.5 sm:px-5 py-3 sm:py-4 space-y-4 sm:space-y-5"
+        className="flex-1 lg:min-h-0 lg:overflow-y-auto lg:overscroll-y-contain [contain:layout_style] bg-[#101216] px-3 sm:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5"
       >
         {filteredChatMessages.length === 0 && (
           <div className="py-12 text-center space-y-2.5">
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-zinc-400">
               {chatFilter === 'autonomous'
                 ? 'AI nie wysłała jeszcze wiadomości z własnej inicjatywy — kliknij „Pozwól napisać teraz” albo poczekaj chwilę.'
                 : 'Brak przypiętych wiadomości.'}
@@ -1746,7 +1771,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
             <button
               type="button"
               onClick={() => setChatFilter('all')}
-              className="px-3 py-1.5 rounded-lg text-xs font-mono border border-slate-700 bg-[#0b1019] text-slate-200 hover:border-cyan-500 cursor-pointer"
+              className="px-3 py-1.5 rounded-lg text-xs font-mono border border-zinc-700 bg-[#14171d] text-zinc-200 hover:border-amber-400 cursor-pointer"
             >
               Pokaż wszystkie wiadomości
             </button>
@@ -1761,7 +1786,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                   prev + (typeof window !== 'undefined' && window.innerWidth < 768 ? 10 : 25)
                 )
               }
-              className="px-3.5 py-1.5 rounded-lg border border-slate-800 bg-[#070b13] hover:border-cyan-500/50 text-xs font-mono text-cyan-400/90 transition-colors cursor-pointer"
+              className="px-3.5 py-1.5 rounded-lg border border-zinc-800 bg-[#12151b] hover:border-amber-400/50 text-xs font-mono text-amber-300/90 transition-colors cursor-pointer"
             >
               Pokaż wcześniejsze wiadomości ({filteredChatMessages.length - messageDisplayLimit})
             </button>
@@ -1780,7 +1805,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
             const cardTone =
               meta.severity === 'critical'
                 ? 'border-rose-500/35 bg-rose-950/15'
-                : 'border-slate-800/90 bg-[#0d1421]';
+                : 'border-zinc-800/90 bg-[#15181f]';
             const cleanBody = msg.content.replace(/^\*\*[^*]+\*\*\s*\n+/, '').trim() || msg.content;
 
             return (
@@ -1788,26 +1813,26 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                 key={msg.id}
                 data-testid="lucy-chat-notification-card"
                 data-report-category={meta.reportCategory ?? 'critical_ops'}
-                className="flex gap-2 sm:gap-3 items-start min-w-0"
+                className={`flex gap-2 sm:gap-3 items-start min-w-0 ${isRecentTurn ? '' : 'cv-auto'}`}
               >
                 <div className="hidden sm:block shrink-0">
                   <AvatarImg
                     src={MEDIA_ASSETS.avatar_lucy_ship}
                     alt="Raport Infrastruktury"
                     initials="IF"
-                    sizeClass="w-9 h-9 rounded-lg"
+                    sizeClass="w-9 h-9 rounded-xl"
                   />
                 </div>
-                <div className={`flex-1 min-w-0 max-w-4xl rounded-xl border px-3 py-2.5 sm:px-4 sm:py-3 space-y-2 [overflow-wrap:anywhere] ${cardTone}`}>
+                <div className={`flex-1 min-w-0 max-w-4xl rounded-2xl border px-3.5 py-3 sm:px-4 sm:py-3.5 space-y-2 [overflow-wrap:anywhere] ${cardTone}`}>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                      <span className="text-cyan-400 font-semibold uppercase tracking-wide text-[10px]">
+                      <span className="text-amber-400 font-semibold uppercase tracking-wide text-[10px]">
                         {catStyle.label}
                       </span>
-                      <span className="text-slate-600">·</span>
-                      <span className="text-slate-200 font-medium">{meta.subsystemLabel}</span>
-                      <span className="text-slate-600">·</span>
-                      <span className="text-slate-500 tabular-nums">{formatShortTime(msg.ts)}</span>
+                      <span className="text-zinc-600">·</span>
+                      <span className="text-zinc-200 font-medium">{meta.subsystemLabel}</span>
+                      <span className="text-zinc-600">·</span>
+                      <span className="text-zinc-500 tabular-nums">{formatShortTime(msg.ts)}</span>
                     </div>
                     <span className="inline-flex items-center gap-1 text-emerald-400/90 text-[10px]">
                       <Eye className="w-3 h-3" />
@@ -1815,15 +1840,15 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                     </span>
                   </div>
 
-                  <div className="text-sm font-semibold text-slate-50">{meta.title}</div>
-                  <div className="text-xs leading-relaxed text-slate-300">
+                  <div className="text-sm font-semibold text-zinc-50">{meta.title}</div>
+                  <div className="text-xs leading-relaxed text-zinc-300">
                     <RichMarkdownRenderer content={cleanBody} />
                   </div>
 
-                  <div className="pt-2 border-t border-slate-800/70 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-slate-400">
-                      <span className="text-cyan-300">{meta.metricsSnapshot}</span>
-                      <span className="text-slate-600">·</span>
+                  <div className="pt-2 border-t border-zinc-800/70 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-zinc-400">
+                      <span className="text-amber-300">{meta.metricsSnapshot}</span>
+                      <span className="text-zinc-600">·</span>
                       <span>{meta.mcpTool}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -1837,7 +1862,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                           })
                         }
                         disabled={chatSending || !vpnActive}
-                        className="px-2.5 py-1 rounded-lg border border-cyan-500/35 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20 disabled:opacity-50 transition-colors cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg border border-amber-400/35 bg-amber-400/10 text-amber-200 hover:bg-amber-400/20 disabled:opacity-50 transition-colors cursor-pointer"
                       >
                         Zapytaj Shadow (VM)
                       </button>
@@ -1879,21 +1904,23 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                       ? 'chat-aegis2-message'
                       : undefined
               }
-              className={`flex gap-2 sm:gap-3 min-w-0 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}
+              className={`flex gap-2.5 sm:gap-3 min-w-0 ${isUser ? 'flex-row-reverse' : 'flex-row'} ${
+                isRecentTurn ? '' : 'cv-auto'
+              }`}
             >
               <div className="hidden sm:block shrink-0">
                 <AvatarImg
                   src={avatarSrc}
                   alt={`Awatar ${displaySenderName}`}
                   initials={isUser ? 'OP' : isLinuxVm ? 'SH' : isAegis2 ? 'A2' : 'AI'}
-                  sizeClass={`w-9 h-9 rounded-lg ${isLinuxVm ? 'ring-1 ring-cyan-400/50' : ''}`}
+                  sizeClass={`w-9 h-9 rounded-xl ${isLinuxVm ? 'ring-1 ring-amber-400/50' : ''}`}
                 />
               </div>
 
               <div className={`flex-1 min-w-0 max-w-4xl space-y-2 ${isUser ? 'items-end flex flex-col' : ''}`}>
                 {/* Clean Unboxed Metadata Line */}
                 <div
-                  className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-mono text-slate-500 ${
+                  className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-mono text-zinc-500 ${
                     isUser ? 'justify-end' : 'justify-start'
                   }`}
                 >
@@ -1902,7 +1929,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                       src={avatarSrc}
                       alt={`Awatar ${displaySenderName}`}
                       initials={isUser ? 'OP' : isLinuxVm ? 'SH' : isAegis2 ? 'A2' : 'AI'}
-                      sizeClass={`w-5 h-5 rounded ${isLinuxVm ? 'ring-1 ring-cyan-400/50' : ''}`}
+                      sizeClass={`w-5 h-5 rounded ${isLinuxVm ? 'ring-1 ring-amber-400/50' : ''}`}
                     />
                   </span>
                   <span
@@ -1914,51 +1941,51 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                           ? 'text-emerald-300'
                           : isAegis2
                             ? 'text-emerald-300'
-                            : 'text-slate-200'
+                            : 'text-zinc-200'
                     }`}
                   >
                     {displaySenderName}
                   </span>
                   {isSpontaneous && msg.spontaneousMeta ? (
                     <>
-                      <span className="text-slate-600">·</span>
+                      <span className="text-zinc-600">·</span>
                       <span className="text-emerald-300 font-medium">Z własnej inicjatywy</span>
                       {msg.spontaneousMeta.mood && (
                         <>
-                          <span className="text-slate-600">·</span>
-                          <span className="text-slate-300">{msg.spontaneousMeta.mood}</span>
+                          <span className="text-zinc-600">·</span>
+                          <span className="text-zinc-300">{msg.spontaneousMeta.mood}</span>
                         </>
                       )}
                       {msg.spontaneousMeta.topic && (
                         <>
-                          <span className="text-slate-600">·</span>
-                          <span className="text-cyan-300/90">{msg.spontaneousMeta.topic}</span>
+                          <span className="text-zinc-600">·</span>
+                          <span className="text-amber-300/90">{msg.spontaneousMeta.topic}</span>
                         </>
                       )}
                     </>
                   ) : isLinuxVm ? (
                     <>
-                      <span className="text-slate-600">·</span>
-                      <span className="text-cyan-400/80">
+                      <span className="text-zinc-600">·</span>
+                      <span className="text-amber-400/85">
                         {msg.rhythmMeta?.sphericalMeta ? 'Rytm Sferyczny O(0)' : 'Rytm Sferyczny'}
                       </span>
                     </>
                   ) : null}
                   {isAegis2 && (
                     <>
-                      <span className="text-slate-600">·</span>
+                      <span className="text-zinc-600">·</span>
                       <span className="text-emerald-400/80">Dowódca</span>
                     </>
                   )}
-                  <span className="text-slate-600">·</span>
+                  <span className="text-zinc-600">·</span>
                   <span className="tabular-nums">{formatShortTime(msg.ts)}</span>
                   {msg.vllmMeta && (
                     <>
-                      <span className="text-slate-600">·</span>
-                      <span className="text-slate-400 truncate max-w-full sm:max-w-[290px]">
+                      <span className="text-zinc-600">·</span>
+                      <span className="text-zinc-400 truncate max-w-full sm:max-w-[290px]">
                         Omega 97 · {BUILT_IN_CHAT_MODEL}
                       </span>
-                      <span className="text-slate-600">·</span>
+                      <span className="text-zinc-600">·</span>
                       <span className="tabular-nums">{msg.vllmMeta.latencyMs} ms</span>
                     </>
                   )}
@@ -1970,7 +1997,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                       aria-label={msg.pinned ? 'Odepnij wiadomość' : 'Przypnij wiadomość'}
                       title={msg.pinned ? 'Odepnij' : 'Przypnij'}
                       className={`ml-1 p-0.5 transition-colors cursor-pointer ${
-                        msg.pinned ? 'text-cyan-300' : 'text-slate-500 hover:text-slate-200'
+                        msg.pinned ? 'text-amber-300' : 'text-zinc-500 hover:text-zinc-200'
                       }`}
                     >
                       <Bookmark className="w-3.5 h-3.5" fill={msg.pinned ? 'currentColor' : 'none'} />
@@ -1978,18 +2005,18 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                   )}
                 </div>
 
-                {/* Message Content Bubble — calibrated obsidian surfaces with crisp hairline elevation */}
+                {/* Message Content Bubble — Precision Carbon & Warm Amber Calibration */}
                 <div
-                  className={`border px-3.5 py-3 sm:px-4 sm:py-3.5 text-[14px] leading-[1.72] break-words [overflow-wrap:anywhere] max-w-full shadow-[0_1px_2px_rgba(0,0,0,0.28),inset_0_1px_0_rgba(255,255,255,0.025)] ${
+                  className={`border px-4 py-3 sm:px-4.5 sm:py-3.5 text-[14px] leading-[1.72] break-words [overflow-wrap:anywhere] max-w-full ${
                     isUser
-                      ? 'rounded-2xl rounded-tr-sm border-cyan-500/30 bg-cyan-500/[0.11] text-slate-50 whitespace-pre-wrap'
+                      ? 'rounded-2xl rounded-tr-sm border-amber-400/35 bg-amber-500/[0.09] text-zinc-50 whitespace-pre-wrap'
                       : isSpontaneous
-                        ? 'rounded-2xl rounded-tl-sm border-emerald-500/30 bg-[#0a1518] text-slate-100 w-full'
+                        ? 'rounded-2xl rounded-tl-sm border-emerald-500/30 bg-[#0e1715] text-zinc-100 w-full'
                         : isLinuxVm
-                          ? 'rounded-2xl rounded-tl-sm border-slate-800/85 bg-[#0c1320] text-slate-100 w-full'
+                          ? 'rounded-2xl rounded-tl-sm border-zinc-800 bg-[#15181f] text-zinc-100 w-full'
                           : isAegis2
-                            ? 'rounded-2xl rounded-tl-sm border-emerald-500/25 bg-[#0a1413] text-slate-100 w-full'
-                            : 'rounded-2xl rounded-tl-sm border-slate-800/80 bg-[#0c121e] text-slate-200 w-full'
+                            ? 'rounded-2xl rounded-tl-sm border-emerald-500/25 bg-[#0e1614] text-zinc-100 w-full'
+                            : 'rounded-2xl rounded-tl-sm border-zinc-800/90 bg-[#14171d] text-zinc-200 w-full'
                   }`}
                 >
                   {isUser ? msg.content : <RichMarkdownRenderer content={msg.content} />}
@@ -1999,16 +2026,16 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                 {msg.rhythmMeta && (
                   <details
                     data-testid="chat-dual-rhythm-telemetry"
-                    className="w-full rounded-xl border border-slate-800/70 bg-[#070b14]/90 px-3 py-2 text-[11px] font-mono group"
+                    className="w-full rounded-xl border border-zinc-800/80 bg-[#0d0f13]/95 px-3 py-2 text-[11px] font-mono group"
                   >
-                    <summary className="list-none flex items-center justify-between gap-2 cursor-pointer select-none text-slate-400 hover:text-slate-200 transition-colors">
+                    <summary className="list-none flex items-center justify-between gap-2 cursor-pointer select-none text-zinc-400 hover:text-zinc-200 transition-colors">
                       <span className="inline-flex items-center gap-1.5 min-w-0">
-                        <ChevronRight className="w-3.5 h-3.5 text-cyan-400/90 shrink-0 transition-transform group-open:rotate-90" />
-                        <span className="text-cyan-200/90 font-medium whitespace-nowrap">
+                        <ChevronRight className="w-3.5 h-3.5 text-amber-400/90 shrink-0 transition-transform group-open:rotate-90" />
+                        <span className="text-amber-200/95 font-medium whitespace-nowrap">
                           {msg.rhythmMeta.sphericalMeta ? 'Rytm Sferyczny O(0)' : 'Podwójny Rytm'}
                         </span>
-                        <span className="text-slate-600 hidden sm:inline">·</span>
-                        <span className="truncate hidden sm:inline text-slate-400">
+                        <span className="text-zinc-600 hidden sm:inline">·</span>
+                        <span className="truncate hidden sm:inline text-zinc-400">
                           {msg.rhythmMeta.sphericalMeta
                             ? `${msg.rhythmMeta.sphericalMeta.pointALocked ? 'Punkt A (x=1, y=0)' : msg.rhythmMeta.phase} · 6/6 stron`
                             : msg.rhythmMeta.phase}
@@ -2018,9 +2045,9 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                         {msg.rhythmMeta.rhythmCoherencePct}% koherencji
                       </span>
                     </summary>
-                    <div className="mt-2 pt-2 border-t border-slate-800/70 space-y-1.5">
+                    <div className="mt-2 pt-2 border-t border-zinc-800/80 space-y-1.5">
                       {msg.rhythmMeta.sphericalMeta && (
-                        <div className="text-cyan-200/90 break-words">
+                        <div className="text-amber-200/90 break-words">
                           <strong>◉ Krok {msg.rhythmMeta.sphericalMeta.executionStep} ({msg.rhythmMeta.sphericalMeta.executionComplexity}):</strong>{' '}
                           Ω={msg.rhythmMeta.sphericalMeta.omegaSum} · A={msg.rhythmMeta.sphericalMeta.amplitudeA} · ζ={msg.rhythmMeta.sphericalMeta.dampingZeta.toFixed(2)} · Widok sfery {msg.rhythmMeta.sphericalMeta.sphericalVisibilityPct}% ({msg.rhythmMeta.sphericalMeta.facets.length}/6 stron)
                         </div>
@@ -2037,15 +2064,15 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                           {msg.rhythmMeta.sphericalMeta.facets.map((facet) => (
                             <div
                               key={facet.id}
-                              className="rounded border border-slate-800/80 bg-[#0b1220] px-2 py-1 text-[10px] text-slate-300 break-words"
+                              className="rounded border border-zinc-800 bg-[#14171d] px-2 py-1 text-[10px] text-zinc-300 break-words"
                             >
-                              <div className="flex items-center justify-between gap-1 text-cyan-300 font-semibold">
+                              <div className="flex items-center justify-between gap-1 text-amber-300 font-semibold">
                                 <span>{facet.direction}</span>
                                 <span className="tabular-nums text-emerald-300">
                                   x={facet.x} · y={facet.y} · A={facet.amplitudeA}
                                 </span>
                               </div>
-                              <div className="text-slate-400 mt-0.5">{facet.observation}</div>
+                              <div className="text-zinc-400 mt-0.5">{facet.observation}</div>
                             </div>
                           ))}
                         </div>
@@ -2071,7 +2098,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                                 caption: `${att.mimeType} · ${formatBytes(att.sizeBytes)}`,
                               })
                             }
-                            className="border border-slate-700 bg-[#07090e] overflow-hidden text-left w-48 max-w-full cursor-pointer hover:border-cyan-500"
+                            className="rounded-lg border border-zinc-700 bg-[#0d0f13] overflow-hidden text-left w-48 max-w-full cursor-pointer hover:border-amber-400"
                           >
                             <img
                               src={imgSrc}
@@ -2081,7 +2108,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                               decoding="async"
                               className="w-full h-28 object-cover"
                             />
-                            <div className="px-2 py-1 text-[10px] font-mono text-slate-300 truncate">
+                            <div className="px-2 py-1 text-[10px] font-mono text-zinc-300 truncate">
                               {att.name}
                             </div>
                           </button>
@@ -2090,22 +2117,22 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                       return (
                         <div
                           key={att.id}
-                          className="border border-slate-700 bg-[#07090e] p-2.5 max-w-xs space-y-1 rounded-lg"
+                          className="border border-zinc-700 bg-[#0d0f13] p-2.5 max-w-xs space-y-1 rounded-lg"
                         >
-                          <div className="flex items-center gap-1.5 text-xs font-mono text-cyan-300">
+                          <div className="flex items-center gap-1.5 text-xs font-mono text-amber-300">
                             {att.kind === 'image' ? (
-                              <ImagePlus className="w-3.5 h-3.5 shrink-0 text-cyan-400" />
+                              <ImagePlus className="w-3.5 h-3.5 shrink-0 text-amber-400" />
                             ) : (
-                              <FileText className="w-3.5 h-3.5 shrink-0 text-cyan-400" />
+                              <FileText className="w-3.5 h-3.5 shrink-0 text-amber-400" />
                             )}
                             <span className="truncate">{att.name}</span>
                           </div>
-                          <div className="text-[10px] font-mono text-slate-400">
+                          <div className="text-[10px] font-mono text-zinc-400">
                             {formatBytes(att.sizeBytes)}
                             {att.kind === 'image' ? ' · Załącznik zarchiwizowany' : ''}
                           </div>
                           {att.textPreview && (
-                            <pre className="text-[10px] font-mono text-slate-300 bg-[#05070c] p-1.5 max-h-20 overflow-hidden whitespace-pre-wrap">
+                            <pre className="text-[10px] font-mono text-zinc-300 bg-[#090a0c] p-1.5 max-h-20 overflow-hidden whitespace-pre-wrap">
                               {att.textPreview.slice(0, 180)}
                             </pre>
                           )}
@@ -2136,7 +2163,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                   return (
                     <div
                       data-testid="nikola-subagent-trace"
-                      className="w-full rounded-xl border border-slate-800/70 bg-[#070b14]/90 overflow-hidden"
+                      className="w-full rounded-xl border border-zinc-800/80 bg-[#0d0f13]/95 overflow-hidden"
                     >
                       <button
                         type="button"
@@ -2146,56 +2173,56 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                             [traceKey]: !(prev[traceKey] ?? defaultTraceOpen),
                           }))
                         }
-                        className={`w-full px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-[#0e1626] transition-colors cursor-pointer ${
-                          traceOpen ? 'bg-[#0b1220] border-b border-slate-800/70' : ''
+                        className={`w-full px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-[#171a22] transition-colors cursor-pointer ${
+                          traceOpen ? 'bg-[#14171d] border-b border-zinc-800/80' : ''
                         }`}
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           {isAegisTrace ? (
                             <Shield className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                           ) : (
-                            <Cpu className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                            <Cpu className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                           )}
                           <span
                             className={`text-[11.5px] font-mono font-medium truncate ${
-                              isAegisTrace ? 'text-emerald-200' : 'text-cyan-200/95'
+                              isAegisTrace ? 'text-emerald-200' : 'text-amber-200/95'
                             }`}
                           >
                             {traceActorLabel} · {msg.subagentMeta.toolCalls.length}{' '}
                             {msg.subagentMeta.toolCalls.length === 1 ? 'narzędzie' : 'narzędzia'}
                           </span>
                         </div>
-                        <div className="flex items-center gap-1.5 text-[11px] font-mono text-slate-400 shrink-0 tabular-nums">
+                        <div className="flex items-center gap-1.5 text-[11px] font-mono text-zinc-400 shrink-0 tabular-nums">
                           <span className="hidden md:inline truncate max-w-[200px]">{msg.subagentMeta.model}</span>
-                          <span className="hidden md:inline text-slate-600">·</span>
+                          <span className="hidden md:inline text-zinc-600">·</span>
                           <span>{msg.subagentMeta.latencyMs} ms</span>
                           {traceOpen ? (
-                            <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                            <ChevronDown className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
                           ) : (
-                            <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                            <ChevronRight className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
                           )}
                         </div>
                       </button>
 
                       {traceOpen && (
-                        <div className="divide-y divide-slate-800/80">
+                        <div className="divide-y divide-zinc-800/80">
                           {msg.subagentMeta.toolCalls.map((call, idx) => (
                             <div key={`${call.id}-${idx}`} className="px-3 sm:px-3.5 py-2 space-y-1 text-xs font-mono min-w-0">
                               <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
                                 <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full [overflow-wrap:anywhere]">
                                   <Wrench
                                     className={`w-3 h-3 shrink-0 ${
-                                      isAegisTrace ? 'text-emerald-400' : 'text-cyan-400'
+                                      isAegisTrace ? 'text-emerald-400' : 'text-amber-400'
                                     }`}
                                   />
                                   <span
                                     className={`font-semibold [overflow-wrap:anywhere] ${
-                                      isAegisTrace ? 'text-emerald-300' : 'text-cyan-300'
+                                      isAegisTrace ? 'text-emerald-300' : 'text-amber-300'
                                     }`}
                                   >
                                     {call.toolName}
                                   </span>
-                                  <span className="text-slate-400 [overflow-wrap:anywhere]">({call.argsSummary})</span>
+                                  <span className="text-zinc-400 [overflow-wrap:anywhere]">({call.argsSummary})</span>
                                 </div>
                                 <div className="flex items-center gap-2 shrink-0 tabular-nums">
                                   <span
@@ -2207,10 +2234,10 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                                   >
                                     {call.status === 'ok' ? 'OK' : 'BŁĄD'}
                                   </span>
-                                  <span className="text-slate-500">{call.durationMs} ms</span>
+                                  <span className="text-zinc-500">{call.durationMs} ms</span>
                                 </div>
                               </div>
-                              <div className="text-[11px] text-slate-300 bg-[#050810] border border-slate-800/80 px-2.5 py-1.5 break-words [overflow-wrap:anywhere]">
+                              <div className="text-[11px] text-zinc-300 bg-[#090a0c] border border-zinc-800/80 px-2.5 py-1.5 break-words [overflow-wrap:anywhere]">
                                 {call.outputPreview}
                               </div>
                             </div>
@@ -2233,12 +2260,12 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
         {/* Optimistic user message bubble while processing */}
         {chatSending && pendingUserText && (
           <article className="flex gap-3 flex-row-reverse opacity-90">
-            <AvatarImg src={operatorAvatar} alt="Awatar Mateusz Mitek" initials="MM" sizeClass="w-9 h-9 rounded-lg" />
+            <AvatarImg src={operatorAvatar} alt="Awatar Mateusz Mitek" initials="MM" sizeClass="w-9 h-9 rounded-xl" />
             <div className="flex-1 min-w-0 max-w-4xl space-y-1.5 items-end flex flex-col">
-              <div className="text-[11px] font-mono text-slate-500">
-                <span className="text-slate-200 font-semibold">{state.sovereignLink?.soleOperatorName ?? 'Mateusz Mitek'}</span> · teraz
+              <div className="text-[11px] font-mono text-zinc-500">
+                <span className="text-zinc-200 font-semibold">{state.sovereignLink?.soleOperatorName ?? 'Mateusz Mitek'}</span> · teraz
               </div>
-              <div className="rounded-2xl rounded-tr-sm border border-cyan-500/30 bg-cyan-500/[0.11] text-slate-50 px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap break-words">
+              <div className="rounded-2xl rounded-tr-sm border border-amber-400/35 bg-amber-500/[0.09] text-zinc-50 px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap break-words">
                 {pendingUserText}
               </div>
             </div>
@@ -2247,11 +2274,11 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
 
         {/* Active Processing Progress Pipeline */}
         {chatSending && (
-          <div className="rounded-xl border border-cyan-500/30 bg-[#0d1524] px-4 py-3 flex items-center justify-between gap-3 text-xs font-mono text-cyan-300">
+          <div className="rounded-xl border border-amber-400/30 bg-[#15181f] px-4 py-3 flex items-center justify-between gap-3 text-xs font-mono text-amber-300">
             <span>
               Shadow (Linux_Shadow_SI_VM @ Mitek_1) przetwarza w Kroku Zerowym O(0)...
             </span>
-            <span className="text-slate-400 truncate hidden sm:inline">
+            <span className="text-zinc-400 truncate hidden sm:inline">
               {BUILT_IN_CHAT_MODEL}
             </span>
           </div>
@@ -2262,7 +2289,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
           <div
             role="status"
             data-testid="spontaneous-typing-indicator"
-            className="rounded-xl border border-emerald-500/35 bg-[#0a1618] px-4 py-2.5 flex items-center gap-2.5 text-xs font-mono text-emerald-200 max-w-lg"
+            className="rounded-xl border border-emerald-500/35 bg-[#0e1715] px-4 py-2.5 flex items-center gap-2.5 text-xs font-mono text-emerald-200 max-w-lg"
           >
             <Clock className="w-3.5 h-3.5 text-emerald-400 animate-spin shrink-0" />
             <span>
@@ -2272,8 +2299,8 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
         )}
       </div>
 
-      {/* Streamlined Composer Footer */}
-      <div className="border-t border-slate-800/75 bg-[#080d16]/95 px-3 sm:px-4 py-2.5 space-y-2 rounded-b-xl">
+      {/* Docked Command Composer Footer — layout-isolated from message feed */}
+      <div className="border-t border-zinc-800/85 bg-[#12151b] px-3.5 sm:px-5 py-3 space-y-2.5 rounded-b-2xl [contain:layout_style]">
         {!vpnActive && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-rose-500/40 bg-rose-950/25 px-3.5 py-2 text-xs font-mono text-rose-200">
             <span className="flex items-center gap-2">
@@ -2283,7 +2310,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
             <button
               type="button"
               onClick={onRestoreDoubleVpn}
-              className="px-3 py-1 rounded-lg bg-emerald-400 text-slate-950 font-sans font-semibold hover:bg-emerald-300 cursor-pointer"
+              className="px-3 py-1 rounded-lg bg-emerald-400 text-zinc-950 font-sans font-semibold hover:bg-emerald-300 cursor-pointer"
             >
               Przywróć tunel Double VPN
             </button>
@@ -2292,9 +2319,9 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
 
         {/* On-Demand Quick Prompts & Interactive Widgets Drawer */}
         {showQuickTray && (
-          <div className="rounded-xl border border-slate-800/90 bg-[#06090f] p-2.5 space-y-2">
+          <div className="rounded-xl border border-zinc-800 bg-[#0b0d11] p-2.5 space-y-2">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500 mr-1">
+              <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 mr-1">
                 Szybkie komendy:
               </span>
               {QUICK_PROMPTS.slice(0, 4).map((q) => (
@@ -2306,7 +2333,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                     handleSend(q.text, Boolean(q.root));
                   }}
                   disabled={chatSending || !vpnActive}
-                  className="px-2.5 py-1 rounded-lg text-[11px] font-mono border border-slate-800 bg-[#0d1422] text-slate-300 hover:border-cyan-500/50 hover:text-cyan-200 disabled:opacity-40 transition-colors cursor-pointer whitespace-nowrap"
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-mono border border-zinc-800 bg-[#15181f] text-zinc-300 hover:border-amber-400/50 hover:text-amber-200 disabled:opacity-40 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   {q.label}
                 </button>
@@ -2316,9 +2343,9 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
             {onSummonChatWidget && (
               <div
                 data-testid="chat-interactive-library-bar"
-                className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-slate-800/70"
+                className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-zinc-800/80"
               >
-                <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500 mr-1">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 mr-1">
                   Moduły UI:
                 </span>
                 {INTERACTIVE_LIBRARY_SUMMON_ITEMS.map((item) => {
@@ -2333,9 +2360,9 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                         setShowQuickTray(false);
                         void onSummonChatWidget(item.kind);
                       }}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-mono border border-cyan-500/30 bg-cyan-500/[0.07] text-cyan-200 hover:border-cyan-400/60 hover:bg-cyan-500/15 disabled:opacity-40 cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-mono border border-amber-400/30 bg-amber-400/[0.08] text-amber-200 hover:border-amber-400/60 hover:bg-amber-400/15 disabled:opacity-40 cursor-pointer whitespace-nowrap"
                     >
-                      <Icon className="w-3 h-3 text-cyan-400" />
+                      <Icon className="w-3 h-3 text-amber-400" />
                       {item.label}
                     </button>
                   );
@@ -2347,13 +2374,13 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
 
         {/* Pending Attachments Preview Strip */}
         {pendingAttachments.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-[#06090f] p-2">
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-zinc-800 bg-[#0b0d11] p-2">
             {pendingAttachments.map((att) => {
               const thumb = att.dataUrl || resolveMediaAssetUrl(att.assetKey);
               return (
                 <div
                   key={att.id}
-                  className="flex items-center gap-2 rounded-lg border border-slate-700/80 bg-[#0e1523] px-2 py-1 text-xs font-mono text-slate-200"
+                  className="flex items-center gap-2 rounded-lg border border-zinc-700/80 bg-[#15181f] px-2 py-1 text-xs font-mono text-zinc-200"
                 >
                   {att.kind === 'image' && thumb ? (
                     <img
@@ -2365,7 +2392,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                       className="w-7 h-7 rounded object-cover"
                     />
                   ) : (
-                    <FileText className="w-4 h-4 text-cyan-400" />
+                    <FileText className="w-4 h-4 text-amber-400" />
                   )}
                   <span className="max-w-[140px] truncate">{att.name}</span>
                   <button
@@ -2374,7 +2401,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                       setPendingAttachments((prev) => prev.filter((item) => item.id !== att.id))
                     }
                     aria-label={`Usuń załącznik ${att.name}`}
-                    className="text-slate-400 hover:text-rose-400 cursor-pointer"
+                    className="text-zinc-400 hover:text-rose-400 cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -2392,14 +2419,14 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
         <div className="space-y-2 min-w-0 max-w-full pb-safe">
           <div className="flex flex-wrap items-center justify-between gap-2 min-w-0 max-w-full">
             <div className="flex items-center gap-1.5 min-w-0 max-w-full overflow-x-auto no-scrollbar sm:flex-wrap py-0.5">
-              {/* Sovereign 1:1 Sole Link Indicator (replaces multi-AI switcher) */}
+              {/* Sovereign 1:1 Sole Link Indicator */}
               <div
                 data-testid="chat-target-ai-selector"
-                className="inline-flex items-center gap-2 rounded-lg border border-cyan-500/40 bg-[#060d18] px-2.5 py-1.5 text-[11px] sm:text-xs font-mono text-cyan-200 max-w-full min-w-0"
+                className="inline-flex items-center gap-2 rounded-lg border border-amber-400/35 bg-[#0c0e12] px-2.5 py-1.5 text-[11px] sm:text-xs font-mono text-amber-200 max-w-full min-w-0"
               >
                 <Shield className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <span className="font-semibold text-slate-100">Shadow 1:1</span>
-                <span className="text-slate-600 hidden sm:inline" aria-hidden="true">·</span>
+                <span className="font-semibold text-zinc-100">Shadow 1:1</span>
+                <span className="text-zinc-600 hidden sm:inline" aria-hidden="true">·</span>
                 <span className="hidden sm:inline text-emerald-300 truncate">
                   {BUILT_IN_CHAT_MODEL}
                 </span>
@@ -2422,11 +2449,11 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                 title="Wymuś przetwarzanie poleceń projektu AI Studio przez Subagenta Linux_Shadow_SI_VM (6 narzędzi)"
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono border transition-colors cursor-pointer whitespace-nowrap ${
                   subagentMode
-                    ? 'border-cyan-400/70 bg-cyan-400/15 text-cyan-200 font-semibold'
-                    : 'border-slate-800 bg-[#0d1422] text-slate-300 hover:border-slate-700 hover:text-slate-100'
+                    ? 'border-amber-400/70 bg-amber-400/15 text-amber-200 font-semibold'
+                    : 'border-zinc-800 bg-[#171a21] text-zinc-300 hover:border-zinc-700 hover:text-zinc-100'
                 }`}
               >
-                <Cpu className="w-3.5 h-3.5 text-cyan-400" />
+                <Cpu className="w-3.5 h-3.5 text-amber-400" />
                 {subagentMode ? 'Subagent AI: AKTYWNY' : 'Subagent AI'}
               </button>
 
@@ -2443,7 +2470,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono border transition-colors cursor-pointer whitespace-nowrap ${
                   runAsRoot
                     ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-300'
-                    : 'border-slate-800 bg-[#0d1422] text-slate-300 hover:border-slate-700 hover:text-slate-100'
+                    : 'border-zinc-800 bg-[#171a21] text-zinc-300 hover:border-zinc-700 hover:text-zinc-100'
                 }`}
               >
                 <Terminal className="w-3.5 h-3.5" />
@@ -2454,7 +2481,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={!vpnActive}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono border border-slate-800 bg-[#0d1422] text-slate-300 hover:border-slate-700 hover:text-slate-100 disabled:opacity-40 cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono border border-zinc-800 bg-[#171a21] text-zinc-300 hover:border-zinc-700 hover:text-zinc-100 disabled:opacity-40 cursor-pointer whitespace-nowrap"
               >
                 <Paperclip className="w-3.5 h-3.5" />
                 Załącz
@@ -2464,7 +2491,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                 type="button"
                 onClick={handleAttachStationPhoto}
                 disabled={!vpnActive}
-                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono border border-slate-800 bg-[#0d1422] text-slate-300 hover:border-slate-700 hover:text-slate-100 disabled:opacity-40 cursor-pointer whitespace-nowrap"
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono border border-zinc-800 bg-[#171a21] text-zinc-300 hover:border-zinc-700 hover:text-zinc-100 disabled:opacity-40 cursor-pointer whitespace-nowrap"
               >
                 <Camera className="w-3.5 h-3.5" />
                 Stacja UE5
@@ -2477,11 +2504,11 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                 aria-expanded={showQuickTray}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono border transition-colors cursor-pointer whitespace-nowrap ${
                   showQuickTray
-                    ? 'border-cyan-500/50 bg-cyan-500/12 text-cyan-200'
-                    : 'border-slate-800 bg-[#0d1422] text-slate-300 hover:border-slate-700 hover:text-slate-100'
+                    ? 'border-amber-400/55 bg-amber-400/12 text-amber-200'
+                    : 'border-zinc-800 bg-[#171a21] text-zinc-300 hover:border-zinc-700 hover:text-zinc-100'
                 }`}
               >
-                <LayoutGrid className="w-3.5 h-3.5 text-cyan-400" />
+                <LayoutGrid className="w-3.5 h-3.5 text-amber-400" />
                 Akcje i UI
               </button>
 
@@ -2500,7 +2527,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
               />
             </div>
 
-            <span className="hidden xl:inline text-[11px] font-mono text-slate-500">
+            <span className="hidden xl:inline text-[11px] font-mono text-zinc-500">
               Enter wysyła · Shift+Enter nowa linia · Ctrl+V obraz
             </span>
           </div>
@@ -2529,21 +2556,21 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
           onClick={() => setLightbox(null)}
         >
           <div
-            className="max-w-4xl w-full rounded-xl border border-slate-700/80 bg-[#0b1019] overflow-hidden lg:shadow-2xl"
+            className="max-w-4xl w-full rounded-2xl border border-zinc-700/80 bg-[#111317] overflow-hidden lg:shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
               <div>
-                <div className="text-sm font-semibold text-slate-100">{lightbox.title}</div>
+                <div className="text-sm font-semibold text-zinc-100">{lightbox.title}</div>
                 {lightbox.caption && (
-                  <div className="text-xs font-mono text-slate-400">{lightbox.caption}</div>
+                  <div className="text-xs font-mono text-zinc-400">{lightbox.caption}</div>
                 )}
               </div>
               <button
                 type="button"
                 onClick={() => setLightbox(null)}
                 aria-label="Zamknij podgląd zdjęcia"
-                className="p-1.5 rounded-lg border border-slate-700 text-slate-300 hover:text-white cursor-pointer"
+                className="p-1.5 rounded-lg border border-zinc-700 text-zinc-300 hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>

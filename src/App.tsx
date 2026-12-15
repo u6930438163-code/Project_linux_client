@@ -867,7 +867,7 @@ function AuthenticatedApp() {
         <header
           className={`${
             isChatView ? 'relative' : 'sticky top-0'
-          } z-30 min-h-12 sm:min-h-14 shrink-0 border-b border-zinc-800/85 bg-[#0c0e12]/95 lg:bg-[#0c0e12]/92 backdrop-blur-md`}
+          } z-30 min-h-12 sm:min-h-14 shrink-0 border-b border-zinc-800/85 bg-[#0c0e12]`}
         >
           <div className="min-h-12 sm:min-h-14 px-2.5 sm:px-5 py-1.5 sm:py-2 flex items-center justify-between gap-2 sm:gap-3">
             {/* Left Zone: Mobile Menu + Breadcrumb & Unboxed Live Telemetry */}
@@ -1295,12 +1295,12 @@ function AuthenticatedApp() {
             <div
               role="status"
               data-testid="global-spontaneous-notif-banner"
-              className="shrink-0 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/40 bg-[#0b131c] px-4 py-2.5 text-xs text-slate-200"
+              className="shrink-0 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/40 bg-[#101614] px-4 py-2.5 text-xs text-zinc-200"
             >
               <div className="flex items-start gap-2.5 min-w-0 flex-1">
                 <MessageCircle className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                 <span className="min-w-0 break-words [overflow-wrap:anywhere]">
-                  <strong className="text-cyan-300">
+                  <strong className="text-amber-300">
                     Shadow (Linux_Shadow_SI_VM) napisał do Ciebie ({spontaneousUnreadCount}):
                   </strong>{' '}
                   {latestUnreadSpontaneousMsg.content.slice(0, 140)}
@@ -1322,7 +1322,7 @@ function AuthenticatedApp() {
                 <button
                   type="button"
                   onClick={() => void markSpontaneousRead()}
-                  className="px-2.5 py-1 rounded-lg border border-slate-800 bg-slate-900 text-slate-300 hover:text-white cursor-pointer whitespace-nowrap"
+                  className="px-2.5 py-1 rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-300 hover:text-white cursor-pointer whitespace-nowrap"
                 >
                   Przeczytane
                 </button>
@@ -1758,7 +1758,7 @@ function AuthenticatedApp() {
       {!isChatView && (
         <nav
           aria-label="Szybka nawigacja mobilna"
-          className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-slate-800/90 bg-[#060a12]/95 backdrop-blur-md pb-safe"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-zinc-800/90 bg-[#0c0e12] pb-safe"
         >
           <div className="grid grid-cols-5 h-14 max-w-lg mx-auto px-1">
             {(
@@ -1778,7 +1778,7 @@ function AuthenticatedApp() {
                   onTouchStart={() => prefetchViewChunk(tab.id)}
                   onClick={() => handleSelectView(tab.id)}
                   className={`flex flex-col items-center justify-center gap-0.5 min-h-[44px] rounded-lg text-[10px] font-medium transition-colors cursor-pointer ${
-                    active ? 'text-cyan-300' : 'text-slate-400 hover:text-slate-200'
+                    active ? 'text-amber-300' : 'text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
                   <Icon className="w-4 h-4" />
@@ -1789,7 +1789,7 @@ function AuthenticatedApp() {
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
-              className="flex flex-col items-center justify-center gap-0.5 min-h-[44px] rounded-lg text-[10px] font-medium text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
+              className="flex flex-col items-center justify-center gap-0.5 min-h-[44px] rounded-lg text-[10px] font-medium text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
             >
               <Menu className="w-4 h-4" />
               <span>Więcej</span>
@@ -1806,9 +1806,9 @@ function AuthenticatedApp() {
         <button
           type="button"
           onClick={() => handleSelectView('chat')}
-          className="hidden lg:inline-flex fixed bottom-5 right-5 z-40 items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-700/80 bg-[#0b1019]/95 backdrop-blur-md text-slate-100 hover:border-cyan-400/60 hover:bg-[#111827] shadow-2xl transition-colors cursor-pointer"
+          className="hidden lg:inline-flex fixed bottom-5 right-5 z-40 items-center gap-2 px-4 py-2.5 rounded-xl border border-zinc-700/85 bg-[#12151b] text-zinc-100 hover:border-amber-400/60 hover:bg-[#171a21] shadow-lg transition-colors cursor-pointer"
         >
-          <Shield className="w-4 h-4 text-cyan-400" />
+          <Shield className="w-4 h-4 text-amber-400" />
           <span className="text-xs font-medium">Wróć do czatu</span>
         </button>
       )}

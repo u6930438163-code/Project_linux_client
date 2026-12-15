@@ -401,17 +401,34 @@ const SubagentCommandComposer: React.FC<SubagentComposerProps> = memo(
     const [historyIdx, setHistoryIdx] = useState<number>(-1);
     const [validationError, setValidationError] = useState<string | null>(null);
     const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+    const lastHeightRef = useRef<number>(48);
 
-    const resizeTextarea = useCallback(() => {
+    const resizeTextarea = useCallback((value: string) => {
       const el = textareaRef.current;
       if (!el) return;
-      el.style.height = 'auto';
-      const nextHeight = Math.min(180, Math.max(48, el.scrollHeight));
-      el.style.height = `${nextHeight}px`;
+      let lines = 1;
+      let charsInLine = 0;
+      for (let i = 0; i < value.length; i += 1) {
+        if (value.charCodeAt(i) === 10) {
+          lines += 1;
+          charsInLine = 0;
+        } else {
+          charsInLine += 1;
+          if (charsInLine >= 72) {
+            lines += 1;
+            charsInLine = 0;
+          }
+        }
+      }
+      const nextHeight = Math.min(168, Math.max(48, 26 + lines * 22));
+      if (nextHeight !== lastHeightRef.current) {
+        lastHeightRef.current = nextHeight;
+        el.style.height = `${nextHeight}px`;
+      }
     }, []);
 
     useEffect(() => {
-      resizeTextarea();
+      resizeTextarea(commandText);
     }, [commandText, resizeTextarea]);
 
     useEffect(() => {
