@@ -3,23 +3,24 @@
 
 @layer base {
   :root {
-    --font-display: 'Bricolage Grotesque', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --font-display: 'Chakra Petch', 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
     --font-math: 'STIX Two Math', 'Cambria Math', 'Latin Modern Math', 'DejaVu Serif', Georgia, serif;
 
-    /* Linux_shadow_signal 1.0 — Binary-Electric Signal Token System */
-    --orb-bg: #03060c;
-    --orb-surface: #070d17;
-    --orb-surface-raised: #0c1524;
-    --orb-surface-hover: #111e33;
-    --orb-border: rgba(56, 189, 248, 0.16);
-    --orb-border-strong: rgba(16, 185, 129, 0.36);
-    --orb-accent: #38bdf8;
+    /* Linux_shadow_signal 1.0 — Precision Carbon & Telemetry Amber Instrument System */
+    --orb-bg: #090a0c;
+    --orb-surface: #111317;
+    --orb-surface-raised: #16191f;
+    --orb-surface-hover: #1d2129;
+    --orb-border: rgba(255, 255, 255, 0.085);
+    --orb-border-strong: rgba(245, 158, 11, 0.38);
+    --orb-accent: #f59e0b;
+    --orb-accent-bright: #fbbf24;
     --orb-accent-emerald: #10b981;
-    --orb-accent-soft: rgba(56, 189, 248, 0.12);
-    --orb-text: #f1f5f9;
-    --orb-muted: #94a3b8;
+    --orb-accent-soft: rgba(245, 158, 11, 0.12);
+    --orb-text: #f4f4f5;
+    --orb-muted: #a1a1aa;
   }
 
   html {
@@ -41,7 +42,7 @@
     color: var(--orb-text);
     color-scheme: dark;
     font-family: var(--font-sans);
-    letter-spacing: 0.004em;
+    letter-spacing: 0.002em;
     overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -61,9 +62,9 @@
   @media (min-width: 1024px) {
     body {
       background-image:
-        radial-gradient(ellipse 80% 45% at 25% -10%, rgba(16, 185, 129, 0.11), transparent 68%),
-        radial-gradient(ellipse 70% 42% at 85% -8%, rgba(56, 189, 248, 0.11), transparent 70%),
-        linear-gradient(180deg, rgba(6, 15, 29, 0.35) 0%, transparent 45%);
+        radial-gradient(ellipse 68% 36% at 18% -8%, rgba(245, 158, 11, 0.075), transparent 64%),
+        radial-gradient(ellipse 56% 32% at 88% -6%, rgba(16, 185, 129, 0.055), transparent 66%),
+        linear-gradient(180deg, rgba(22, 25, 31, 0.45) 0%, transparent 42%);
     }
   }
 
@@ -84,7 +85,7 @@
   h3,
   .font-display {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.015em;
   }
 
   @media (min-width: 1024px) {
@@ -136,14 +137,14 @@
   display: none;
 }
 
-/* Precision Mathematical Typography */
+/* Precision Mathematical Typography — Warm Amber-Carbon Calibration */
 .math-inline {
   font-family: var(--font-math);
   font-variant-numeric: lining-nums tabular-nums;
   font-size: 1.03em;
   letter-spacing: 0.01em;
-  color: #cffafe;
-  background-color: rgba(34, 211, 238, 0.065);
+  color: #fde68a;
+  background-color: rgba(245, 158, 11, 0.08);
   border-radius: 0.25rem;
   padding: 0.04em 0.32em;
   -webkit-box-decoration-break: clone;
@@ -158,9 +159,9 @@
   max-width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-  background: linear-gradient(180deg, rgba(10, 18, 32, 0.94) 0%, rgba(6, 11, 21, 0.98) 100%);
-  border: 1px solid rgba(34, 211, 238, 0.20);
-  box-shadow: inset 0 1px 0 rgba(34, 211, 238, 0.08), 0 4px 16px rgba(0, 0, 0, 0.28);
+  background: linear-gradient(180deg, rgba(20, 23, 29, 0.96) 0%, rgba(12, 14, 18, 0.98) 100%);
+  border: 1px solid rgba(245, 158, 11, 0.22);
+  box-shadow: inset 0 1px 0 rgba(251, 191, 36, 0.08), 0 4px 16px rgba(0, 0, 0, 0.32);
 }
 
 .math-var {
@@ -173,7 +174,7 @@
   font-size: 0.72em;
   line-height: 0;
   vertical-align: -0.22em;
-  color: rgba(103, 232, 249, 0.92);
+  color: rgba(251, 191, 36, 0.92);
 }
 
 .math-inline sup,
@@ -181,15 +182,15 @@
   font-size: 0.72em;
   line-height: 0;
   vertical-align: 0.38em;
-  color: rgba(103, 232, 249, 0.92);
+  color: rgba(251, 191, 36, 0.92);
 }
 
-/* Unified precision surface utilities */
+/* Unified Precision Carbon & Titanium Surfaces */
 .orb-panel {
   background-color: var(--orb-surface);
   border: 1px solid var(--orb-border);
-  border-radius: 0.75rem;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 1px 3px rgba(0, 0, 0, 0.22);
+  border-radius: 0.875rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 1px 3px rgba(0, 0, 0, 0.28);
 }
 
 .orb-panel-raised {
@@ -200,14 +201,25 @@
 }
 
 .orb-panel-raised:hover {
-  border-color: rgba(148, 163, 184, 0.24);
+  border-color: rgba(245, 158, 11, 0.32);
 }
 
-.orb-grid-surface {
+.orb-grid-surface,
+.lss-grid-canvas {
   background-image:
-    linear-gradient(rgba(148, 163, 184, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148, 163, 184, 0.035) 1px, transparent 1px);
-  background-size: 24px 24px;
+    linear-gradient(rgba(255, 255, 255, 0.024) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.024) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.lss-signal-hairline {
+  background: linear-gradient(
+    90deg,
+    rgba(245, 158, 11, 0.7) 0%,
+    rgba(251, 191, 36, 0.45) 38%,
+    rgba(16, 185, 129, 0.35) 72%,
+    transparent 100%
+  );
 }
 
 @keyframes orb-fade-in {
@@ -246,10 +258,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.2);
+  background: rgba(161, 161, 170, 0.22);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(34, 211, 238, 0.42);
+  background: rgba(245, 158, 11, 0.5);
 }
