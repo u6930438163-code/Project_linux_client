@@ -241,7 +241,7 @@ const CopyCodeButton: React.FC<{ code: string }> = memo(({ code }) => {
     <button
       type="button"
       onClick={handleCopy}
-      className="inline-flex items-center gap-1 text-zinc-300 hover:text-amber-300 cursor-pointer transition-colors"
+      className="inline-flex items-center gap-1 text-zinc-300 hover:text-cyan-300 cursor-pointer transition-colors"
     >
       {copied ? (
         <>
@@ -272,45 +272,45 @@ const MARKDOWN_COMPONENTS: Components = {
     return <p className="leading-[1.72]">{children}</p>;
   },
   hr: () => (
-    <hr className="my-3 border-0 h-px bg-gradient-to-r from-amber-400/35 via-zinc-700/50 to-transparent" />
+    <hr className="my-3 border-0 h-px bg-gradient-to-r from-cyan-400/40 via-zinc-700/50 to-transparent" />
   ),
   a: ({ href, children }) => {
     const safeHref =
       typeof href === 'string' && /^https?:\/\//i.test(href.trim()) ? href.trim() : null;
     if (!safeHref) {
-      return <span className="text-amber-300 underline decoration-dotted">{children}</span>;
+      return <span className="text-cyan-300 underline decoration-dotted">{children}</span>;
     }
     return (
       <a
         href={safeHref}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-amber-300 underline decoration-amber-400/50 underline-offset-2 hover:text-amber-200 transition-colors"
+        className="text-cyan-300 underline decoration-cyan-400/50 underline-offset-2 hover:text-cyan-200 transition-colors"
       >
         {children}
       </a>
     );
   },
   strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
-  em: ({ children }) => <em className="italic text-amber-200/90">{children}</em>,
+  em: ({ children }) => <em className="italic text-cyan-200/90">{children}</em>,
   ul: ({ children }) => (
-    <ul className="space-y-1.5 pl-4 list-disc marker:text-amber-400/80">{children}</ul>
+    <ul className="space-y-1.5 pl-4 list-disc marker:text-cyan-400/80">{children}</ul>
   ),
   ol: ({ children }) => (
-    <ol className="space-y-1.5 pl-5 list-decimal marker:text-amber-400/80">{children}</ol>
+    <ol className="space-y-1.5 pl-5 list-decimal marker:text-cyan-400/80">{children}</ol>
   ),
   li: ({ children }) => <li className="leading-[1.7]">{children}</li>,
   h1: ({ children }) => (
     <h3 className="font-display text-[16px] font-semibold text-white pt-1.5">{children}</h3>
   ),
   h2: ({ children }) => (
-    <h4 className="font-display text-[14.5px] font-semibold text-amber-100 pt-1">{children}</h4>
+    <h4 className="font-display text-[14.5px] font-semibold text-cyan-100 pt-1">{children}</h4>
   ),
   h3: ({ children }) => (
-    <h5 className="font-display text-[13.5px] font-semibold text-amber-200/90 pt-0.5">{children}</h5>
+    <h5 className="font-display text-[13.5px] font-semibold text-cyan-200/90 pt-0.5">{children}</h5>
   ),
   blockquote: ({ children }) => (
-    <blockquote className="rounded-lg border border-amber-400/20 bg-amber-950/15 px-3.5 py-2 text-zinc-300">
+    <blockquote className="rounded-lg border border-cyan-400/25 bg-cyan-950/15 px-3.5 py-2 text-zinc-300">
       {children}
     </blockquote>
   ),
@@ -319,7 +319,7 @@ const MARKDOWN_COMPONENTS: Components = {
       <table className="w-full text-xs font-mono tabular-nums border-collapse">{children}</table>
     </div>
   ),
-  thead: ({ children }) => <thead className="bg-[#12151b] text-amber-200">{children}</thead>,
+  thead: ({ children }) => <thead className="bg-[#12151b] text-cyan-200">{children}</thead>,
   th: ({ children }) => (
     <th className="text-left px-3 py-2 border-b border-zinc-800 font-semibold">{children}</th>
   ),
@@ -336,7 +336,7 @@ const MARKDOWN_COMPONENTS: Components = {
     if (!isBlock) {
       return (
         <code
-          className="rounded px-1.5 py-0.5 text-[12px] font-mono bg-[#0b0d11] border border-zinc-700/65 text-amber-200 break-words [overflow-wrap:anywhere]"
+          className="rounded px-1.5 py-0.5 text-[12px] font-mono bg-[#0b0d11] border border-zinc-700/65 text-cyan-200 break-words [overflow-wrap:anywhere]"
           {...props}
         >
           {children}

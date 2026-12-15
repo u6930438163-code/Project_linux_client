@@ -102,9 +102,9 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Paleta poleceń Linux_shadow_signal 1.0"
+      aria-label="Paleta poleceń Linux_shadow_signal 2.0.0"
       data-testid="command-palette-modal"
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-start justify-center pt-[12vh] px-4"
+      className="fixed inset-0 z-50 bg-black/80 flex items-start justify-center pt-[12vh] px-4"
       onClick={onClose}
     >
       <div
@@ -113,7 +113,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         onKeyDown={handleKeyDown}
       >
         <div className="flex items-center gap-3 px-4 py-3 border-b border-zinc-800/90 bg-[#14171d]">
-          <Search className="w-4 h-4 text-amber-400 shrink-0" />
+          <Search className="w-4 h-4 text-cyan-400 shrink-0" />
           <input
             ref={inputRef}
             data-testid="command-palette-input"
@@ -154,7 +154,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                   }}
                   className={`w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-amber-400/12 text-zinc-50'
+                      ? 'bg-cyan-400/12 text-zinc-50'
                       : 'text-zinc-300 hover:bg-zinc-800/50'
                   }`}
                 >
@@ -162,7 +162,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                     <div
                       className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
                         isSelected
-                          ? 'border-amber-400/45 bg-amber-400/15 text-amber-300'
+                          ? 'border-cyan-400/50 bg-cyan-400/15 text-cyan-300'
                           : 'border-zinc-800 bg-zinc-900/70 text-zinc-400'
                       }`}
                     >
