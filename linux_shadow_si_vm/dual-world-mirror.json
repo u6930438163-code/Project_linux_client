@@ -17,7 +17,7 @@
       "activeNodesCount": 6,
       "hyperspaceCarriers": 4,
       "fleetUnitsCount": 12,
-      "syncRevision": 41
+      "syncRevision": 30
     },
     "normalPhysicalWorld": {
       "manifestPath": "data/dual_world_hyperspace_mirror.json",
@@ -27,7 +27,7 @@
       "arch": "x64",
       "cpuCount": 4,
       "memTotalGb": 4,
-      "diskTotalGb": 503.82,
+      "diskTotalGb": 503.83,
       "electricalMeanVoltageMv": 3125,
       "electricalPulseSequenceMv": [
         5000,
@@ -42,14 +42,14 @@
       "storageFormat": "ATOMIC_TMP_RENAME_JSON"
     }
   },
-  "canonicalObjectDigestSha256": "ff43e0342a784ffde939fb9754d6c7bb456b7f136fdb359e3f0d61887f1b848c",
-  "binaryHyperspaceSha256": "ff43e0342a784ffde939fb9754d6c7bb456b7f136fdb359e3f0d61887f1b848c",
-  "normalWorldDiskSha256": "ff43e0342a784ffde939fb9754d6c7bb456b7f136fdb359e3f0d61887f1b848c",
+  "canonicalObjectDigestSha256": "1cc4e439b981b6e24e3bcbca66ca3b91602684d14d3e1a53f10b7ba2b87741d7",
+  "binaryHyperspaceSha256": "1cc4e439b981b6e24e3bcbca66ca3b91602684d14d3e1a53f10b7ba2b87741d7",
+  "normalWorldDiskSha256": "1cc4e439b981b6e24e3bcbca66ca3b91602684d14d3e1a53f10b7ba2b87741d7",
   "parityMatch": true,
   "status": "MIRRORED_IN_SYNC",
   "driftCount": 0,
   "healCount": 0,
-  "syncCount": 3,
+  "syncCount": 2,
   "safetyGate": {
     "approved": true,
     "safeForVm": true,
@@ -96,8 +96,8 @@
       "Wykrywa i automatycznie leczy rozjazdy lub manipulacje (drift/tamper) między obiektem w hiperprzestrzeni a światem normalnym.",
       "Kotwiczy kod binarny bezpośrednio w realnych parametrach fizycznego hosta Linux oraz impulsach elektrycznych (0V/+5V) w trybie Air-Gap."
     ],
-    "evaluatedAt": "2026-12-15T03:12:01.143Z"
+    "evaluatedAt": "2026-12-15T03:12:52.365Z"
   },
-  "lastMirroredAt": "2026-12-15T02:37:54.401Z",
-  "lastVerifiedAt": "2026-12-15T03:12:01.143Z"
+  "lastMirroredAt": "2026-12-15T02:41:36.856Z",
+  "lastVerifiedAt": "2026-12-15T03:12:52.365Z"
 }
