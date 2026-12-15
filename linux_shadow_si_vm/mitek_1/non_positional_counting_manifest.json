@@ -25,13 +25,13 @@
   "trainingEpoch": 6,
   "masteryPct": 100,
   "aiAutonomousUsageActive": true,
-  "aiAutonomousUsageCount": 2,
+  "aiAutonomousUsageCount": 1,
   "vmCountingOpsCount": 7,
   "vmTelemetryInNp10": {
-    "vcpuDecimal": 16,
-    "vcpuNp10": "NP10[7,9]",
-    "ramGbDecimal": 72,
-    "ramGbNp10": "NP10[9,9,9,9,9,9,9,9]",
+    "vcpuDecimal": 28,
+    "vcpuNp10": "NP10[1,9,9,9]",
+    "ramGbDecimal": 96,
+    "ramGbNp10": "NP10[6,9,9,9,9,9,9,9,9,9,9]",
     "vramGbDecimal": 48,
     "vramGbNp10": "NP10[3,9,9,9,9,9]",
     "omegaKeyDecimal": 97,
@@ -40,11 +40,11 @@
     "benedyktExampleNp10": "NP10[7,9]",
     "fullBasisVectorValue": 45,
     "fullBasisVectorNp10": "NP10[0,1,2,3,4,5,6,7,8,9]",
-    "syncedAt": "2026-12-15T03:01:55.487Z"
+    "syncedAt": "2026-12-15T03:04:21.079Z"
   },
   "databasePath": "data/mitek1_non_positional_db.json",
   "cppSourcePath": "linux_shadow_si_vm/mitek_1/non_positional_np10.cpp",
   "databaseDigest": "MITEK1-NP10-D76574B4-C1BB26D0",
-  "lastUpdatedAt": "2026-12-15T03:01:55.487Z",
-  "serverHmacSeal": "D9E9058AC74564481D17BDF14E303437F91F71F6E7F2639E3EAC3F7D0CB345E5847F20943984129B68F7DFD922BFA27D12E927637391A3DF8B56B03232B7FAD4"
+  "lastUpdatedAt": "2026-12-15T03:04:21.079Z",
+  "serverHmacSeal": "7F0189247C7ECF34886BF6C55F74CF24EB6AA28DA29EC1AACB6AEBD11BE26C13E8DD1060F5BA6071599A137E53F53B540DBD13E61994C5145C76642C0902E82B"
 }

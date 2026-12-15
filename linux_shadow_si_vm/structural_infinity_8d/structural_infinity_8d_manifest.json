@@ -5,8 +5,8 @@
   "vmTarget": "Linux_Shadow_SI_VM",
   "deployedInVm": true,
   "status": "DEPLOYED_8D_RESONANCE",
-  "deployedAt": "2026-12-15T02:51:12.438Z",
-  "lastUpdatedAt": "2026-12-15T02:51:12.438Z",
+  "deployedAt": "2026-12-15T03:04:20.472Z",
+  "lastUpdatedAt": "2026-12-15T03:04:20.472Z",
   "protocol97BoundKey": "11122322111",
   "cppSourcePath": "linux_shadow_si_vm/structural_infinity_8d/total_resolver_8d.cpp",
   "databaseMirrorPath": "data/structural_infinity_8d_ai.json",
@@ -30,5 +30,5 @@
   "transparencyCoefficient": 0.5119,
   "antiEquationCatalogId": "type-13-golden",
   "antiEquationHorizonC": 13,
-  "serverHmacSeal": "4DA3D25D65CA1C8D75986C7D4D605BF3D806FC0C8C8EA89EBD4D8E883AF4CEB1679C115A15CFA57FDEACD6BC82A04AE831D77E71A7118BE2029C684CF46BA107"
+  "serverHmacSeal": "E5EF690B61EC6D9AE1364A98AE7012C57A059053DD3C3BD00118A86B3D0D0B3859C62C26FA22CCFBA4CF5DF34E75A22FE52EB596AF03723F91D7D16C3DF66AA8"
 }
