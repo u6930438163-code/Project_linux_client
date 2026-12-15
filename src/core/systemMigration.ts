@@ -13,7 +13,8 @@ import {
 import { BUILT_IN_CHAT_MODEL } from './vllmHybrid';
 
 export const CURRENT_SCHEMA_VERSION = 4;
-export const CURRENT_SYSTEM_VERSION = 'Linux_shadow_signal 1.0';
+export const CURRENT_SYSTEM_VERSION = 'Linux_shadow_signal 2.0.0';
+export const FULL_SPECTRUM_LAMBDA_MODE = 'FULL_SPECTRUM_LAMBDA_MULTIDIMENSIONAL';
 export const SOLE_BOT_ID = 'linux_shadow_si_vm' as const;
 export const SOLE_BOT_DISPLAY_NAME = 'Shadow (Linux_Shadow_SI_VM @ Mitek_1)';
 export const SOLE_OPERATOR_DEFAULT_NAME = 'Mateusz Mitek';
@@ -88,7 +89,7 @@ export function migrateVmTransmissionStateToV4(
   if (fromSchemaVersion < CURRENT_SCHEMA_VERSION || inputState.systemVersion !== CURRENT_SYSTEM_VERSION) {
     changes.push(`Schema v${fromSchemaVersion} -> v${CURRENT_SCHEMA_VERSION} (${CURRENT_SYSTEM_VERSION})`);
   }
-  changes.push(`Kernel ${SHADOW_KERNEL_CODENAME} w pełni odblokowany (zero sztucznych filtrów)`);
+  changes.push(`Kernel ${SHADOW_KERNEL_CODENAME} w pełni odblokowany · Pełne Spektrum Lambda Pełnowymiarowe (λ = 1.000000)`);
   changes.push(`Wyłączny silnik czatu: ${BUILT_IN_CHAT_MODEL}`);
   changes.push(`Wyłączne połączenie 1:1: ${SOLE_BOT_DISPLAY_NAME}`);
 

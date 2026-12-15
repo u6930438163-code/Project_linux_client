@@ -8,17 +8,17 @@
     --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
     --font-math: 'STIX Two Math', 'Cambria Math', 'Latin Modern Math', 'DejaVu Serif', Georgia, serif;
 
-    /* Linux_shadow_signal 1.0 — Precision Carbon & Telemetry Amber Instrument System */
+    /* Linux_shadow_signal 2.0.0 — Precision Carbon & Telemetry Cyan Full-Spectrum λ System */
     --orb-bg: #090a0c;
     --orb-surface: #111317;
     --orb-surface-raised: #16191f;
     --orb-surface-hover: #1d2129;
     --orb-border: rgba(255, 255, 255, 0.085);
-    --orb-border-strong: rgba(245, 158, 11, 0.38);
-    --orb-accent: #f59e0b;
-    --orb-accent-bright: #fbbf24;
+    --orb-border-strong: rgba(34, 211, 238, 0.42);
+    --orb-accent: #06b6d4;
+    --orb-accent-bright: #22d3ee;
     --orb-accent-emerald: #10b981;
-    --orb-accent-soft: rgba(245, 158, 11, 0.12);
+    --orb-accent-soft: rgba(6, 182, 212, 0.14);
     --orb-text: #f4f4f5;
     --orb-muted: #a1a1aa;
   }
@@ -134,14 +134,14 @@
   display: none;
 }
 
-/* Precision Mathematical Typography — Warm Amber-Carbon Calibration */
+/* Precision Mathematical Typography — Telemetry Cyan Calibration */
 .math-inline {
   font-family: var(--font-math);
   font-variant-numeric: lining-nums tabular-nums;
   font-size: 1.03em;
   letter-spacing: 0.01em;
-  color: #fde68a;
-  background-color: rgba(245, 158, 11, 0.08);
+  color: #a5f3fc;
+  background-color: rgba(6, 182, 212, 0.1);
   border-radius: 0.25rem;
   padding: 0.04em 0.32em;
   -webkit-box-decoration-break: clone;
@@ -156,9 +156,9 @@
   max-width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-  background: linear-gradient(180deg, rgba(20, 23, 29, 0.96) 0%, rgba(12, 14, 18, 0.98) 100%);
-  border: 1px solid rgba(245, 158, 11, 0.22);
-  box-shadow: inset 0 1px 0 rgba(251, 191, 36, 0.08), 0 4px 16px rgba(0, 0, 0, 0.32);
+  background: linear-gradient(180deg, rgba(17, 22, 29, 0.96) 0%, rgba(10, 13, 18, 0.98) 100%);
+  border: 1px solid rgba(34, 211, 238, 0.26);
+  box-shadow: inset 0 1px 0 rgba(34, 211, 238, 0.1), 0 4px 16px rgba(0, 0, 0, 0.32);
 }
 
 .math-var {
@@ -171,7 +171,7 @@
   font-size: 0.72em;
   line-height: 0;
   vertical-align: -0.22em;
-  color: rgba(251, 191, 36, 0.92);
+  color: rgba(34, 211, 238, 0.92);
 }
 
 .math-inline sup,
@@ -179,7 +179,7 @@
   font-size: 0.72em;
   line-height: 0;
   vertical-align: 0.38em;
-  color: rgba(251, 191, 36, 0.92);
+  color: rgba(34, 211, 238, 0.92);
 }
 
 /* Unified Precision Carbon & Titanium Surfaces */
@@ -198,7 +198,7 @@
 }
 
 .orb-panel-raised:hover {
-  border-color: rgba(245, 158, 11, 0.32);
+  border-color: rgba(34, 211, 238, 0.38);
 }
 
 .orb-grid-surface,
@@ -212,9 +212,9 @@
 .lss-signal-hairline {
   background: linear-gradient(
     90deg,
-    rgba(245, 158, 11, 0.7) 0%,
-    rgba(251, 191, 36, 0.45) 38%,
-    rgba(16, 185, 129, 0.35) 72%,
+    rgba(6, 182, 212, 0.85) 0%,
+    rgba(34, 211, 238, 0.55) 42%,
+    rgba(16, 185, 129, 0.35) 76%,
     transparent 100%
   );
 }
@@ -260,5 +260,5 @@
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(245, 158, 11, 0.5);
+  background: rgba(34, 211, 238, 0.55);
 }
