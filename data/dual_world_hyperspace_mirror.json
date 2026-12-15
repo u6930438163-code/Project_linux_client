@@ -17,7 +17,7 @@
       "activeNodesCount": 6,
       "hyperspaceCarriers": 4,
       "fleetUnitsCount": 12,
-      "syncRevision": 15
+      "syncRevision": 16
     },
     "normalPhysicalWorld": {
       "manifestPath": "data/dual_world_hyperspace_mirror.json",
@@ -42,9 +42,9 @@
       "storageFormat": "ATOMIC_TMP_RENAME_JSON"
     }
   },
-  "canonicalObjectDigestSha256": "472a7c10dbed6cdf4caed5a6b59d8a94975d7df9bdbafbd6e9fc43e3b0575393",
-  "binaryHyperspaceSha256": "472a7c10dbed6cdf4caed5a6b59d8a94975d7df9bdbafbd6e9fc43e3b0575393",
-  "normalWorldDiskSha256": "472a7c10dbed6cdf4caed5a6b59d8a94975d7df9bdbafbd6e9fc43e3b0575393",
+  "canonicalObjectDigestSha256": "2db0389f6cede59d42e73280e0534e4ff1224a5499581cf58870ac7aafc16bdd",
+  "binaryHyperspaceSha256": "2db0389f6cede59d42e73280e0534e4ff1224a5499581cf58870ac7aafc16bdd",
+  "normalWorldDiskSha256": "2db0389f6cede59d42e73280e0534e4ff1224a5499581cf58870ac7aafc16bdd",
   "parityMatch": true,
   "status": "MIRRORED_IN_SYNC",
   "driftCount": 0,
@@ -96,8 +96,8 @@
       "Wykrywa i automatycznie leczy rozjazdy lub manipulacje (drift/tamper) między obiektem w hiperprzestrzeni a światem normalnym.",
       "Kotwiczy kod binarny bezpośrednio w realnych parametrach fizycznego hosta Linux oraz impulsach elektrycznych (0V/+5V) w trybie Air-Gap."
     ],
-    "evaluatedAt": "2026-12-15T02:37:54.784Z"
+    "evaluatedAt": "2026-12-15T02:38:38.079Z"
   },
   "lastMirroredAt": "2026-12-15T02:37:54.401Z",
-  "lastVerifiedAt": "2026-12-15T02:37:54.784Z"
+  "lastVerifiedAt": "2026-12-15T02:38:38.079Z"
 }
