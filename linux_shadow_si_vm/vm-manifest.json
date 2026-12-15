@@ -151,7 +151,7 @@
     "adminPrivilegesVm": true,
     "adminPrivilegesMitek1": true,
     "mitek1InfrastructureManaged": true,
-    "cycleCount": 49
+    "cycleCount": 41
   },
   "stateMatrixSigma": {
     "moduleId": "STATE-MATRIX-O1-SIGMA-97-V1",
@@ -169,7 +169,7 @@
     "sigmaDarkSiliconSavedPct": 39.5,
     "sigmaFaultsSealed": 0,
     "cppSourcePath": "linux_shadow_si_vm/state_matrix_sigma/state_matrix_o1_sigma.cpp",
-    "serverHmacSealPrefix": "767D0A202D7825B5714969C8"
+    "serverHmacSealPrefix": "E04A693E019711F13B8C9EBA"
   },
   "structuralInfinity8d": {
     "moduleId": "STRUCTURAL-INFINITY-8D-AI-97-V1",
@@ -185,7 +185,7 @@
     "activeCatalogId": "type-13-golden",
     "structuralFingerprint": "A97-8D-62CAEB98-12DABDA0",
     "cppSourcePath": "linux_shadow_si_vm/structural_infinity_8d/total_resolver_8d.cpp",
-    "serverHmacSealPrefix": "8786C115611EF4856C6F9A84"
+    "serverHmacSealPrefix": "383B771F64BAD9F0C0A7A1CC"
   },
   "mitekAsaEvolution": {
     "moduleId": "MITEK1-ASA-RR-MAX-EVOLUTION-V1",
@@ -202,7 +202,7 @@
     "databasePath": "data/mitek1_asa_rr_database.json",
     "cppSourcePath": "linux_shadow_si_vm/mitek_1_asa_evolution/asa_gate_chipset.cpp",
     "databaseDigest": "MITEK1-RR-4496E7BF-70AE0083",
-    "serverHmacSealPrefix": "4A8BB1C9C18383FB4E4CB263"
+    "serverHmacSealPrefix": "2C66BFDF19F96553F6D2DAFE"
   },
   "systemVersion": "10.0.0-SOVEREIGN-APEX",
   "schemaVersion": 4,
@@ -217,7 +217,7 @@
     "arch": "x64",
     "cpuCount": 4,
     "memTotalGb": 4,
-    "diskTotalGb": 188.34
+    "diskTotalGb": 503.82
   },
-  "syncedAt": "2026-12-15T03:09:15.906Z"
+  "syncedAt": "2026-12-15T03:08:37.936Z"
 }
