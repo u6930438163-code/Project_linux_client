@@ -1974,7 +1974,7 @@ export const MitekAsaEvolutionPanel: React.FC<MitekAsaEvolutionPanelProps> = ({
                           value={pipIsDoneDef}
                           onChange={(e) => setPipIsDoneDef(e.target.value)}
                           aria-label="Definicja rezultatywna is_done()"
-                          className="flex-1 min-w-[220px] px-2.5 py-1 text-xs font-mono bg-[#080d16] border border-slate-800 text-cyan-200"
+                          className="w-full sm:w-auto sm:flex-1 min-w-0 sm:min-w-[220px] px-2.5 py-1.5 sm:py-1 text-xs font-mono bg-[#080d16] border border-slate-800 text-cyan-200"
                         />
                         <button
                           type="button"
@@ -2178,7 +2178,7 @@ export const MitekAsaEvolutionPanel: React.FC<MitekAsaEvolutionPanelProps> = ({
                   value={logoPrompt}
                   onChange={(e) => setLogoPrompt(e.target.value)}
                   aria-label="Intencja Meta-Scenariusza Lvl 4"
-                  className="flex-1 min-w-[260px] px-3 py-1.5 text-xs font-mono bg-[#05080f] border border-slate-800 text-slate-100 focus:outline-none focus:border-cyan-500"
+                  className="w-full sm:w-auto sm:flex-1 min-w-0 sm:min-w-[260px] px-3 py-2 sm:py-1.5 text-xs font-mono bg-[#05080f] border border-slate-800 text-slate-100 focus:outline-none focus:border-cyan-500"
                 />
                 <button
                   type="button"

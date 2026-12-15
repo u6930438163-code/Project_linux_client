@@ -694,8 +694,8 @@ function AuthenticatedApp() {
   return (
     <div
       className={`${
-        isChatView ? 'min-h-[100dvh] lg:h-[100dvh] lg:overflow-hidden' : 'min-h-[100dvh]'
-      } bg-[#090a0c] text-zinc-100 block lg:flex w-full max-w-full overflow-x-clip border-t-2 border-t-cyan-400/90`}
+        isChatView ? 'h-[100dvh] overflow-hidden flex flex-col lg:flex-row' : 'min-h-[100dvh] block lg:flex'
+      } bg-[#090a0c] text-zinc-100 w-full max-w-full overflow-x-clip border-t-2 border-t-cyan-400/90`}
     >
       {/* Desktop Collapsible Architectural Command Rail (256px expanded / 72px icon rail) */}
       <aside
@@ -862,12 +862,12 @@ function AuthenticatedApp() {
       </aside>
 
       {/* Right Main Column: Precision Telemetry Top Bar + Viewport */}
-      <div className={`flex-1 min-w-0 flex flex-col ${isChatView ? 'min-h-[100dvh] lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden' : ''}`}>
+      <div className={`flex-1 min-w-0 flex flex-col ${isChatView ? 'h-full min-h-0 overflow-hidden' : ''}`}>
         {/* Top Telemetry Bar (fluid single-row on mobile and desktop) */}
         <header
           className={`${
             isChatView ? 'relative' : 'sticky top-0'
-          } z-30 min-h-12 sm:min-h-14 shrink-0 border-b border-zinc-800/85 bg-[#0c0e12]`}
+          } z-30 min-h-12 sm:min-h-14 shrink-0 border-b border-zinc-800/85 bg-[#0c0e12] pt-safe px-safe`}
         >
           <div className="min-h-12 sm:min-h-14 px-2.5 sm:px-5 py-1.5 sm:py-2 flex items-center justify-between gap-2 sm:gap-3">
             {/* Left Zone: Mobile Menu + Breadcrumb & Unboxed Live Telemetry */}
@@ -1014,7 +1014,7 @@ function AuthenticatedApp() {
             <nav
               aria-label="Nawigacja mobilna"
               onClick={(e) => e.stopPropagation()}
-              className="w-72 max-w-[85vw] h-full bg-[#0d0f13] border-r border-zinc-800 p-4 flex flex-col justify-between overflow-y-auto overscroll-y-contain orb-animate-in"
+              className="w-72 max-w-[85vw] h-[100dvh] bg-[#0d0f13] border-r border-zinc-800 p-4 pt-safe pb-safe flex flex-col justify-between overflow-y-auto overscroll-y-contain orb-animate-in"
             >
               <div className="space-y-5">
                 <div className="pb-3 border-b border-zinc-800/80 flex items-center gap-2.5">
@@ -1110,17 +1110,17 @@ function AuthenticatedApp() {
 
         {/* Main Content Workspace */}
         <main
-          className={`flex-1 w-full max-w-[1440px] mx-auto px-2 sm:px-6 overflow-x-clip ${
+          className={`flex-1 w-full max-w-[1440px] mx-auto overflow-x-clip px-safe ${
             isChatView
-              ? 'min-h-0 flex flex-col py-2 sm:py-3.5 gap-2 sm:gap-2.5'
-              : 'py-4 sm:py-6 pb-24 lg:pb-16 space-y-5'
+              ? 'min-h-0 flex flex-col px-0 py-0 sm:px-5 lg:px-6 sm:py-3.5 gap-0 sm:gap-2.5'
+              : 'px-2.5 sm:px-5 lg:px-6 py-3.5 sm:py-6 pb-24 lg:pb-16 space-y-4 sm:space-y-5'
           }`}
         >
           {/* Compact Page Heading for non-chat views (Chat maximizes full viewport height) */}
           {!isChatView && (
             <div className="flex flex-wrap items-end justify-between gap-3 pb-3.5 border-b border-zinc-800/80">
               <div className="space-y-1 min-w-0 max-w-full">
-                <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-amber-400/90">
+                <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-cyan-400/90">
                   {formattedVersionBadge} · {state.endpoint.vmName}
                 </div>
                 <h1 className="font-display text-lg sm:text-2xl font-bold text-zinc-50 [overflow-wrap:anywhere]">

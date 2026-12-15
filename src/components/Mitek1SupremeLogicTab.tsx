@@ -460,7 +460,7 @@ export const Mitek1SupremeLogicTab: React.FC<Mitek1SupremeLogicTabProps> = ({
 
         {/* Search & Category filters */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative flex-1 min-w-[220px] max-w-sm">
+          <div className="relative w-full sm:w-auto sm:flex-1 min-w-0 sm:min-w-[220px] max-w-sm">
             <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"

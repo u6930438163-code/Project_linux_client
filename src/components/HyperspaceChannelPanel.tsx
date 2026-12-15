@@ -1112,7 +1112,7 @@ export const HyperspaceChannelPanel: React.FC<HyperspaceChannelPanelProps> = ({
         </aside>
 
         {/* Right Column (8 cols): Active Transmission, Rescue Mission Dispatch & Two-Way Dialogue */}
-        <div className="lg:col-span-8 border border-slate-800 bg-[#0b1019] flex flex-col min-h-[580px]">
+        <div className="lg:col-span-8 border border-slate-800 bg-[#0b1019] flex flex-col min-h-[360px] sm:min-h-[520px] lg:min-h-[580px]">
           {selectedTx ? (
             <>
               {/* Active Transmission Header & Rescue Dispatch Controls */}

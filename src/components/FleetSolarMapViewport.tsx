@@ -1615,7 +1615,7 @@ export const FleetSolarMapViewport: React.FC<FleetSolarMapViewportProps> = ({
 
   return (
     <div
-      className="relative w-full h-[360px] sm:h-[560px] bg-[#030711] border border-slate-800 overflow-hidden select-none"
+      className="relative w-full h-[46dvh] min-h-[280px] max-h-[420px] sm:h-[560px] sm:max-h-none bg-[#030711] border border-slate-800 overflow-hidden select-none"
       data-testid="fleet-solar-map-viewport"
       data-selected-asset={selectedAsset?.id ?? ''}
       data-selected-contact={selectedContact?.id ?? ''}

@@ -77,6 +77,16 @@
     max-width: 100%;
   }
 
+  code {
+    overflow-wrap: anywhere;
+  }
+
+  /* Fluid horizontal scroll containment for dense tables & code blocks on phones */
+  .scroll-touch {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+
   h1,
   h2,
   h3,
@@ -121,8 +131,17 @@
   contain-intrinsic-size: auto 220px;
 }
 
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
 .pb-safe {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.px-safe {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 
 .no-scrollbar {
@@ -132,6 +151,14 @@
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* Comfortable touch hitboxes on coarse-pointer (phone/tablet) devices */
+@media (pointer: coarse) {
+  .touch-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
 }
 
 /* Precision Mathematical Typography — Telemetry Cyan Calibration */

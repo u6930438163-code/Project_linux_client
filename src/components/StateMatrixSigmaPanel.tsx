@@ -749,7 +749,7 @@ export const StateMatrixSigmaPanel: React.FC<StateMatrixSigmaPanelProps> = ({
               <span className="text-[11px] text-slate-400">{nav.stateHashO1}</span>
             </div>
 
-            <div className="grid grid-cols-6 gap-1 bg-[#060a12] p-2 border border-slate-800">
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-1 bg-[#060a12] p-2 border border-slate-800">
               {nav.vectorGrid.map((cell) => {
                 const angleRad = Math.atan2(cell.vy, cell.vx);
                 const angleDeg = Math.round((angleRad * 180) / Math.PI);

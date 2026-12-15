@@ -568,7 +568,7 @@ export const Mateusz1WorkbenchPanel: React.FC<Mateusz1WorkbenchPanelProps> = ({
           {/* Controls bar */}
           <div className="rounded-xl border border-slate-800 bg-[#0b1019] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="relative flex-1 min-w-[220px] max-w-md">
+              <div className="relative w-full sm:w-auto sm:flex-1 min-w-0 sm:min-w-[220px] max-w-md">
                 <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <label htmlFor="mateusz1-db-search" className="sr-only">
                   Szukaj w bazie danych Mateusz_1
