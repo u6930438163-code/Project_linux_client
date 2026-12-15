@@ -206,7 +206,7 @@
       "targetState": "DRILL_VERIFIED",
       "activationCount": 0,
       "lastActivatedAt": null,
-      "lastDrillAt": "2026-12-14T23:24:10.377Z"
+      "lastDrillAt": "2026-12-15T02:41:36.297Z"
     },
     {
       "id": "PLAN_B_KINETIC_ORBITAL_INTERCEPT",
@@ -233,7 +233,7 @@
       "targetState": "DRILL_VERIFIED",
       "activationCount": 0,
       "lastActivatedAt": null,
-      "lastDrillAt": "2026-12-14T23:24:10.377Z"
+      "lastDrillAt": "2026-12-15T02:41:36.297Z"
     },
     {
       "id": "PLAN_C_PLANETARY_POWER_BLACKOUT",
@@ -258,7 +258,7 @@
       "targetState": "DRILL_VERIFIED",
       "activationCount": 0,
       "lastActivatedAt": null,
-      "lastDrillAt": "2026-12-14T23:24:10.377Z"
+      "lastDrillAt": "2026-12-15T02:41:36.297Z"
     },
     {
       "id": "PLAN_D_AI_NODE_CONTINUITY",
@@ -284,7 +284,7 @@
       "targetState": "DRILL_VERIFIED",
       "activationCount": 0,
       "lastActivatedAt": null,
-      "lastDrillAt": "2026-12-14T23:24:10.377Z"
+      "lastDrillAt": "2026-12-15T02:41:36.297Z"
     },
     {
       "id": "PLAN_E_ZERO_WAN_AIRGAP_ISOLATION",
@@ -309,7 +309,7 @@
       "targetState": "DRILL_VERIFIED",
       "activationCount": 0,
       "lastActivatedAt": null,
-      "lastDrillAt": "2026-12-14T23:24:10.377Z"
+      "lastDrillAt": "2026-12-15T02:41:36.297Z"
     },
     {
       "id": "PLAN_F_ALL_BANDS_HYPERSPACE_SOS",
@@ -335,11 +335,11 @@
       "targetState": "DRILL_VERIFIED",
       "activationCount": 0,
       "lastActivatedAt": null,
-      "lastDrillAt": "2026-12-14T23:24:10.377Z"
+      "lastDrillAt": "2026-12-15T02:41:36.297Z"
     }
   ],
-  "lastDeployedAt": "2026-12-14T23:24:10.377Z",
-  "lastSynchronizedAt": "2026-12-15T02:50:59.188Z",
-  "totalDrillsRun": 3,
+  "lastDeployedAt": "2026-12-15T02:41:36.297Z",
+  "lastSynchronizedAt": "2026-12-15T02:50:53.281Z",
+  "totalDrillsRun": 0,
   "summary": "Tarcza OMEGA-SHIELD (DEFCON_1_OMEGA_SHIELD): 3 pierścienie obrony Ziemi i Układu Słonecznego aktywne (12 jednostek floty wraz z Krążownikiem MOI-01), monitorowanych 4 zagrożeń wrogich i 3 anomalii UAP, 6 planów awaryjnych A–F w pełnej gotowości."
 }
