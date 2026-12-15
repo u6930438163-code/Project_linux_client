@@ -46,7 +46,7 @@
       "label": "Czat AI (Shadow · Omega 97)",
       "endpoint": "POST /api/chat/send",
       "connected": true,
-      "executionsCount": 3
+      "executionsCount": 4
     },
     {
       "id": "vm_console",
@@ -60,10 +60,10 @@
       "label": "Jądro Ring-0 SHADOW-KERNEL-OMEGA",
       "endpoint": "POST /api/kernel/exec",
       "connected": true,
-      "executionsCount": 4
+      "executionsCount": 5
     }
   ],
-  "totalExecutions": 16,
-  "lastExecutedAt": "2026-12-15T14:29:17.672Z",
-  "syncedAt": "2026-12-15T14:29:27.228Z"
+  "totalExecutions": 18,
+  "lastExecutedAt": "2026-12-15T14:42:59.851Z",
+  "syncedAt": "2026-12-15T14:43:00.148Z"
 }
