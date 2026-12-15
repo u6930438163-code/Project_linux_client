@@ -115,9 +115,9 @@ export function migrateVmTransmissionStateToV4(
     kernelVersion: formatShadowKernelRelease(
       options.hostKernelRelease ?? inputState.endpoint.kernelVersion
     ),
-    engineName: `${CURRENT_SYSTEM_VERSION} · Full-Spectrum λ · Unreal Engine 5.6 Enterprise Apex · Binarno-Elektryczny Napęd Fizyki · Omega 97 (${BUILT_IN_CHAT_MODEL}) · RAID-1 [UU] 100%`,
+    engineName: `${CURRENT_SYSTEM_VERSION} · Omega-Kernel-97 · Holo-Sphere Nexus · Omni-Supreme AI v100.0 · Mitek_1 (${BUILT_IN_CHAT_MODEL}) · RAID-1 [UU] 100%`,
     encryptionLabel:
-      `QVAULT-2.0 Dual-AEAD + Double VPN + Anti-Impersonation 1:1 Lock · Mitek_1 ⇄ ${CURRENT_SYSTEM_VERSION} Full-Spectrum λ (${BUILT_IN_CHAT_MODEL}) · KERNEL /root ODBLOKOWANY`,
+      `QVAULT-2.0 Dual-AEAD + Double VPN + Anti-Impersonation 1:1 Lock · Mitek_1 ⇄ ${CURRENT_SYSTEM_VERSION} · Omega-Kernel-97 (${BUILT_IN_CHAT_MODEL}) · KERNEL /root ODBLOKOWANY`,
   };
 
   const nextHybrid = {

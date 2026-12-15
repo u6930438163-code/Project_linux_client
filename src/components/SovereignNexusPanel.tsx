@@ -507,7 +507,7 @@ export const SovereignNexusPanel: React.FC<SovereignNexusPanelProps> = ({
             <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-cyan-400">
               <Layers className="h-4 w-4" />
               <span>
-                {state.systemVersion ?? 'Linux_shadow_signal 1.0'} · Unified Nexus · Shadow 1:1
+                {state.systemVersion ?? 'AEON-OMEGA OS v1.0.0'} · Holo-Sphere Nexus · Shadow 1:1
               </span>
             </div>
             <h2 className="mt-1 text-lg font-semibold text-slate-100">
@@ -1114,7 +1114,7 @@ export const SovereignNexusPanel: React.FC<SovereignNexusPanelProps> = ({
           {overview?.securityMetrics && (
             <div className="rounded-xl border border-slate-800/90 bg-[#0b1019] p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono uppercase text-cyan-400">
-                <span>Liczniki Ochrony i Tarcza Anty-Podszywaniu ({state.systemVersion ?? 'Linux_shadow_signal 1.0'})</span>
+                <span>Liczniki Ochrony i Tarcza Anty-Podszywaniu ({state.systemVersion ?? 'AEON-OMEGA OS v1.0.0'})</span>
                 <span className="text-emerald-300">
                   UA Lock: {shieldStatus?.userAgentBound ? 'AKTYWNE' : 'STANDBY'} · 1:1 {shieldStatus?.soleOperatorName ?? state.sovereignLink?.soleOperatorName ?? 'Mateusz Mitek'}
                 </span>

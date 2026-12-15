@@ -192,7 +192,7 @@ const NAV_GROUPS: NavGroup[] = [
 ];
 
 const VIEW_LABELS: Record<ActiveView, string> = {
-  chat: 'Czat 1:1 · Shadow (Linux_shadow_signal 2.0.0)',
+  chat: 'Czat 1:1 · Shadow (AEON-OMEGA OS v1.0.0)',
   mitek1_abarkus: 'Mitek_1 · Baza Abarkus & Ewolucja',
   sovereign_nexus: 'Sovereign Nexus · 8 Baz, Mostek Hardware & Tarcza 1:1',
   mitek1_np10: 'Mitek_1 · Liczenie NP-10',
@@ -264,7 +264,7 @@ export default function App() {
           </div>
           <div>
             <h1 className="text-lg font-bold text-slate-100">Shadow · Uwierzytelnienie</h1>
-            <p className="text-xs text-cyan-300/80 font-mono">Linux_shadow_signal 2.0.0</p>
+            <p className="text-xs text-cyan-300/80 font-mono">AEON-OMEGA OS v1.0.0 · Omega-Kernel-97</p>
           </div>
         </div>
         <p className="text-xs text-slate-300 leading-relaxed">
@@ -504,8 +504,8 @@ function AuthenticatedApp() {
           ? 'Łączenie z węzłem...'
           : 'Ponawianie połączenia...';
 
-  const systemVersionBadge = state.systemVersion ?? 'Linux_shadow_signal 2.0.0';
-  const formattedVersionBadge = /^Linux_/i.test(systemVersionBadge)
+  const systemVersionBadge = state.systemVersion ?? 'AEON-OMEGA OS v1.0.0';
+  const formattedVersionBadge = /^(Linux_|AEON-)|\bv\d/i.test(systemVersionBadge)
     ? systemVersionBadge
     : `v${systemVersionBadge}`;
   const soleOperatorLabel = state.sovereignLink?.soleOperatorName ?? 'Mateusz Mitek';
@@ -593,7 +593,7 @@ function AuthenticatedApp() {
   );
 
   const handleChatSyncSystem = useCallback(async () => {
-    await triggerSync('Synchronizacja systemu z Czatu 1:1 Shadow (Linux_shadow_signal 2.0.0 · Full-Spectrum λ)');
+    await triggerSync('Synchronizacja systemu z Czatu 1:1 Shadow (AEON-OMEGA OS v1.0.0 · Omega-Kernel-97)');
   }, [triggerSync]);
 
   const handleChatRestoreDoubleVpn = useCallback(async () => {
@@ -601,15 +601,15 @@ function AuthenticatedApp() {
   }, [updateDoubleVpn]);
 
   const handleChatUnlockSystem = useCallback(async () => {
-    await unlockSystem('Odblokowanie i weryfikacja KERNEL /root z Czatu Linux_shadow_signal 2.0.0');
+    await unlockSystem('Odblokowanie i weryfikacja KERNEL /root z Czatu AEON-OMEGA OS v1.0.0');
   }, [unlockSystem]);
 
   const commandPaletteActions: CommandPaletteAction[] = useMemo(
     () => [
       {
         id: 'nav-chat',
-        label: 'Czat 1:1 · Linux_shadow_signal 2.0.0',
-        description: 'Wyłączne połączenie z Shadow (Linux_Shadow_SI_VM @ Mitek_1) · pełne spektrum λ (Full-Spectrum Multi-Dimensional) · Telemetry Cyan',
+        label: 'Czat 1:1 · AEON-OMEGA OS v1.0.0',
+        description: 'Wyłączne połączenie z Shadow (Linux_Shadow_SI_VM @ Mitek_1) · Holo-Sphere Nexus · Omni-Supreme AI v100.0',
         group: 'Nawigacja',
         icon: 'chat',
         onSelect: () => handleSelectView('chat'),

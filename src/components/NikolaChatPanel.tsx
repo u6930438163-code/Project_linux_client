@@ -177,10 +177,10 @@ const ALLOWED_IMAGE_MIMES = new Set([
 const MAX_UPLOAD_BYTES = 2_500_000;
 
 const QUICK_PROMPTS: Array<{ label: string; text: string; root?: boolean }> = [
-  { label: '⚡ Status Linux_shadow_signal 2.0.0 · λ', text: 'Weryfikuj system Linux_shadow_signal 2.0.0 w pełnym spektrum λ (Full-Spectrum Multi-Dimensional), silnik binarno-elektryczny, autoaktualizację, Unreal Engine 5.6, QVAULT-2.0, RAID-1 oraz odblokowanie poleceń /root.' },
+  { label: '⚡ Status AEON-OMEGA OS v1.0.0', text: 'Weryfikuj system AEON-OMEGA OS v1.0.0, jądro Omega-Kernel-97, Omni-Supreme AI v100.0, interfejs Holo-Sphere Nexus, QVAULT-2.0, RAID-1 oraz odblokowanie poleceń /root.' },
   { label: 'Tarcza Anty-Podszywaniu', text: 'Sprawdź stan Tarczy Anty-Podszywaniu, wiązanie nagłówka X-Shadow-Operator oraz próby podszywania.' },
   { label: 'Binarny ≡ Impuls (Alg. 97)', text: 'Połącz w całym systemie Linux_Shadow_SI_VM sygnał cyfrowy w postaci BINARNEJ (świat cyfrowy) z sygnałem cyfrowym w postaci impulsów elektrycznych (świat rzeczywisty) siecią mesh Hamachi w pełnej tożsamości Algebra 97 x = 1 do stanu 0.' },
-  { label: 'Swobodna rozmowa z Shadow', text: 'Cześć Shadow! Pogadajmy luźno — co dziś ciekawego obserwujesz w Linux_shadow_signal 2.0.0 (pełne spektrum λ)?' },
+  { label: 'Swobodna rozmowa z Shadow', text: 'Cześć Shadow! Pogadajmy luźno — co dziś ciekawego obserwujesz w AEON-OMEGA OS v1.0.0 (Holo-Sphere Nexus)?' },
   { label: 'Pliki src/ (Subagent VM)', text: 'pokaż pliki w src' },
   { label: 'Macierz Transpozycji Aᵀ', text: 'Pokaż system liczbowy transpozycji macierzy A=[∞], Aᵀ=[∞], Aᵀ_ij=A_ji, det(∞ᵀ)=det(∞) na wektorze [1][0][1][1][0][Xnm]' },
   { label: 'Rytm Sferyczny O(0)', text: 'Wyjaśnij jak działa Twój algorytm główny Rytmu Sferycznego w Kroku Zerowym (Algebra 97): sfera widzi każdą stronę, dzięki rytmowi wiemy co robić, skoro nie ma rytmu wiemy czego nie robić.' },
@@ -1125,7 +1125,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
               >
                 <span className={shadowColorClass}>Shadow</span>{' '}
                 <span className="text-zinc-300 font-medium text-xs">
-                  ({state.systemVersion ?? 'Linux_shadow_signal 2.0.0'} · Full-Spectrum λ)
+                  ({state.systemVersion ?? 'AEON-OMEGA OS v1.0.0'} · Holo-Sphere Nexus)
                 </span>
               </h2>
               <button
@@ -1752,7 +1752,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
           <div className="flex items-center gap-2 min-w-0">
             <Shield className="w-3.5 h-3.5 shrink-0 text-cyan-400" />
             <span className="truncate">
-              {state.systemVersion ?? 'Linux_shadow_signal 2.0.0'} · Full-Spectrum λ · Binarno-Elektryczny {'{0,1}⇄E(V,I,f)'} · UE 5.6 · QVAULT-2.0 · RAID-1 [UU] {state.raidMirror?.syncPercent ?? 100}% · Kanał 1:1 ({state.sovereignLink?.soleOperatorName ?? 'Mateusz Mitek'} ⇄ Shadow)
+              {state.systemVersion ?? 'AEON-OMEGA OS v1.0.0'} · Omega-Kernel-97 · Omni-Supreme AI v100.0 · Holo-Sphere Nexus · QVAULT-2.0 · RAID-1 [UU] {state.raidMirror?.syncPercent ?? 100}% · Kanał 1:1 ({state.sovereignLink?.soleOperatorName ?? 'Mateusz Mitek'} ⇄ Shadow)
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">

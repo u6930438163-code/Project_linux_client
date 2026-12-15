@@ -102,7 +102,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Paleta poleceń Linux_shadow_signal 2.0.0"
+      aria-label="Paleta poleceń AEON-OMEGA OS v1.0.0"
       data-testid="command-palette-modal"
       className="fixed inset-0 z-50 bg-black/80 flex items-start justify-center pt-[12vh] px-4"
       onClick={onClose}
