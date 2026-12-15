@@ -39,7 +39,7 @@
       "label": "API Subagenta AI Studio",
       "endpoint": "POST /api/subagent/linux-vm/execute",
       "connected": true,
-      "executionsCount": 8
+      "executionsCount": 9
     },
     {
       "id": "chat",
@@ -60,10 +60,10 @@
       "label": "Jądro Ring-0 SHADOW-KERNEL-OMEGA",
       "endpoint": "POST /api/kernel/exec",
       "connected": true,
-      "executionsCount": 17
+      "executionsCount": 18
     }
   ],
-  "totalExecutions": 36,
-  "lastExecutedAt": "2026-12-15T04:20:12.371Z",
-  "syncedAt": "2026-12-15T04:20:12.549Z"
+  "totalExecutions": 38,
+  "lastExecutedAt": "2026-12-15T04:23:31.282Z",
+  "syncedAt": "2026-12-15T04:23:31.455Z"
 }
