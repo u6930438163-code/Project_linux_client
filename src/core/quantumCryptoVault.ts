@@ -267,7 +267,8 @@ export function encryptWorkspaceVaultOnDisk(
   workspaceRoot: string,
   state: VmTransmissionState,
   masterSecret: Buffer,
-  nowIso = new Date().toISOString()
+  nowIso = new Date().toISOString(),
+  vaultStorageRoot?: string
 ): { state: VmTransmissionState; vault: CryptoVaultState } {
   const fileHashes = collectWorkspaceHashes(workspaceRoot);
   const merkleRootSha512 = computeWorkspaceCodeMerkleRoot(fileHashes);
@@ -288,7 +289,8 @@ export function encryptWorkspaceVaultOnDisk(
   });
 
   const envelope = encryptProjectVaultPayload(snapshotPayload, masterSecret, merkleRootSha512, nowIso);
-  const vaultDir = path.join(path.resolve(workspaceRoot), 'data', 'encrypted_vault');
+  const storageRoot = path.resolve(vaultStorageRoot || workspaceRoot);
+  const vaultDir = path.join(storageRoot, 'data', 'encrypted_vault');
   fs.mkdirSync(vaultDir, { recursive: true });
 
   const vaultFile = path.join(vaultDir, 'project_infrastructure.qvault.enc');
@@ -344,16 +346,24 @@ export function verifyWorkspaceVaultOnDisk(
   workspaceRoot: string,
   state: VmTransmissionState,
   masterSecret: Buffer,
-  nowIso = new Date().toISOString()
+  nowIso = new Date().toISOString(),
+  vaultStorageRoot?: string
 ):
   | { ok: true; state: VmTransmissionState; vault: CryptoVaultState }
   | { ok: false; error: string; tamperedFiles?: string[] } {
-  const vaultFile = path.join(
+  const primaryVaultFile = path.join(
+    path.resolve(vaultStorageRoot || workspaceRoot),
+    'data',
+    'encrypted_vault',
+    'project_infrastructure.qvault.enc'
+  );
+  const fallbackVaultFile = path.join(
     path.resolve(workspaceRoot),
     'data',
     'encrypted_vault',
     'project_infrastructure.qvault.enc'
   );
+  const vaultFile = fs.existsSync(primaryVaultFile) ? primaryVaultFile : fallbackVaultFile;
   if (!fs.existsSync(vaultFile)) {
     return {
       ok: false,

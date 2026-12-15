@@ -403,7 +403,8 @@ export function syncRaid1MirrorToMitek1OnDisk(
   state: VmTransmissionState,
   workspaceRoot = process.cwd(),
   reason = 'Replikacja lustrzana RAID-1 (1:1) Linux_Shadow_SI_VM -> VM_Mitek_1_Mirror_RAID1 @ Mitek_1',
-  nowIso = new Date().toISOString()
+  nowIso = new Date().toISOString(),
+  mirrorOutputRoot?: string
 ): { state: VmTransmissionState; logMessage: string; checksumSha256: string } {
   const snapshot = collectTrackedWorkspaceFiles(workspaceRoot);
   const currentRaid =
@@ -457,7 +458,8 @@ export function syncRaid1MirrorToMitek1OnDisk(
   });
 
   try {
-    const mirrorDir = path.resolve(workspaceRoot, DEFAULT_MIRROR_DIRECTORY);
+    const outputRoot = path.resolve(mirrorOutputRoot || workspaceRoot);
+    const mirrorDir = path.resolve(outputRoot, DEFAULT_MIRROR_DIRECTORY);
     fs.mkdirSync(mirrorDir, { recursive: true });
 
     fs.writeFileSync(
@@ -547,7 +549,7 @@ export function syncRaid1MirrorToMitek1OnDisk(
     );
 
     writeVmNexusNodesMapOnDisk(
-      workspaceRoot,
+      outputRoot,
       updatedVmNodes,
       state.endpoint.kernelVersion,
       snapshot.systemChecksumSha256,
@@ -613,13 +615,15 @@ export function syncRaid1MirrorToMitek1OnDisk(
 export function verifyRaid1MirrorIntegrityOnDisk(
   state: VmTransmissionState,
   workspaceRoot = process.cwd(),
-  nowIso = new Date().toISOString()
+  nowIso = new Date().toISOString(),
+  mirrorOutputRoot?: string
 ): { ok: boolean; state: VmTransmissionState; logMessage: string; checksumSha256: string } {
   const synced = syncRaid1MirrorToMitek1OnDisk(
     state,
     workspaceRoot,
     'Weryfikacja parzystości blokowej SHA-256 RAID-1 (Linux_Shadow_SI_VM ⇄ VM_Mitek_1_Mirror_RAID1)',
-    nowIso
+    nowIso,
+    mirrorOutputRoot
   );
   const raid = synced.state.raidMirror;
   const verifiedRaid: RaidMirrorState = {
