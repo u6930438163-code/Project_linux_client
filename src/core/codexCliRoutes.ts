@@ -11,6 +11,7 @@ const options = { cwd, timeout: 15000, maxBuffer: 128 * 1024 };
 type Flow = { id: string; phase: 'pending' | 'finished' | 'failed'; code: string | null; buffer: string; child: ChildProcess; timer: ReturnType<typeof setTimeout> };
 let flow: Flow | null = null;
 let registering = false;
+const loginPending = () => flow?.phase === 'pending';
 
 async function loginStatus() {
   try {
@@ -49,11 +50,11 @@ export function mountCodexCliRoutes(app: Express, isLocked: () => boolean) {
 
   app.post('/api/codex-cli/login/start', async (_req, res) => {
     if (isLocked()) return res.status(403).json({ ok: false, error: 'Tryb Air-Gap jest aktywny.' });
-    if (flow?.phase === 'pending') return res.status(409).json({ ok: false, error: 'Logowanie jest już uruchomione. Poczekaj na jego zakończenie lub anuluj w tym samym panelu.' });
+    if (loginPending()) return res.status(409).json({ ok: false, error: 'Logowanie jest już uruchomione. Poczekaj na jego zakończenie lub anuluj w tym samym panelu.' });
     const status = await loginStatus();
     if (!status.installed) return res.status(503).json({ ok: false, error: 'Codex CLI nie jest zainstalowany na hoście aplikacji.' });
     if (status.loggedIn) return res.status(409).json({ ok: false, error: status.chatgpt ? 'Codex jest już zalogowany przez ChatGPT.' : 'Codex używa innej metody logowania. Zmień ją w terminalu hosta.' });
-    if (flow?.phase === 'pending') return res.status(409).json({ ok: false, error: 'Logowanie już trwa.' });
+    if (loginPending()) return res.status(409).json({ ok: false, error: 'Logowanie już trwa.' });
     const child = spawn('codex', ['login', '--device-auth'], { cwd, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, NO_COLOR: '1' } });
     const f: Flow = { id: randomUUID(), phase: 'pending', code: null, buffer: '', child, timer: setTimeout(() => { if (flow === f) terminate(f); }, 12 * 60_000) };
     flow = f;
