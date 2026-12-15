@@ -17,7 +17,7 @@
   "engine": "A97-Omega-Relational-Resonance-V8",
   "geminiConfigured": false,
   "countingMode": "ABARKUS_PRIMARY",
-  "abarkusRecordsCount": 59,
+  "abarkusRecordsCount": 58,
   "kernelBridge": "SHADOW-KERNEL-OMEGA v10.0-SOVEREIGN (10.0.0-shadow-sovereign-unlocked)",
   "chatCommandPrefixes": [
     "@linux_shadow_si_vm",
@@ -47,7 +47,7 @@
       "label": "Czat AI (Shadow · Omega 97)",
       "endpoint": "POST /api/chat/send",
       "connected": true,
-      "executionsCount": 1
+      "executionsCount": 0
     },
     {
       "id": "vm_console",
@@ -64,7 +64,7 @@
       "executionsCount": 0
     }
   ],
-  "totalExecutions": 3,
-  "lastExecutedAt": "2026-12-15T02:37:17.834Z",
-  "syncedAt": "2026-12-15T02:41:06.110Z"
+  "totalExecutions": 2,
+  "lastExecutedAt": "2026-12-15T02:41:36.225Z",
+  "syncedAt": "2026-12-15T02:41:37.605Z"
 }
