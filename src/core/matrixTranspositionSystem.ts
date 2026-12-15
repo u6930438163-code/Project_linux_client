@@ -429,20 +429,6 @@ export function applyMatrixTransposition(
     state: {
       ...state,
       matrixNumericSystem: nextSystem,
-      linuxVmChatUser: state.linuxVmChatUser
-        ? {
-            ...state.linuxVmChatUser,
-            lastActiveAt: nowIso,
-            matrixNumericSystem: {
-              systemId: MATRIX_NUMERIC_SYSTEM_ID,
-              transposeLaw: 'Aᵀ_ij = A_ji',
-              infinityInvariant: 'A=[∞] · Aᵀ=[∞] · det(∞ᵀ)=det(∞)',
-              activeDimensions: `${operation.rowsA}×${operation.colsA} ↦ ${operation.rowsAT}×${operation.colsAT}`,
-              instantNumericValue: operation.instantNumericValue,
-              totalTranspositions: nextSystem.totalTranspositions,
-            },
-          }
-        : state.linuxVmChatUser,
     },
   };
 }

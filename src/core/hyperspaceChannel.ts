@@ -249,7 +249,6 @@ export function ingestRealHyperspaceTransmission(
         summary: `${transmission.senderName} (${transmission.originSector}): ${transmission.message.slice(0, 420)}`,
         metricsSnapshot: `${transmission.frequencyThz} · SNR ${transmission.signalStrengthDb} dB`,
         mcpTool,
-        postToChat: nextState.lucyNotifications?.autoPostToChat ?? true,
       },
       nowIso
     );
@@ -317,7 +316,6 @@ export function ingestRealHyperspaceReply(
         summary: entry.text.slice(0, 480),
         metricsSnapshot: `${target.frequencyThz} · ${entry.mcpTool}`,
         mcpTool: entry.mcpTool,
-        postToChat: nextState.lucyNotifications?.autoPostToChat ?? true,
       },
       nowIso
     );
@@ -772,7 +770,6 @@ export async function sendHyperspaceDialogueReply(
           summary: remoteEntry.text,
           metricsSnapshot: `Silnik ${activeEngine} · CPU ${m.cpuPercent.toFixed(1)}% · RAM ${m.memUsedGb.toFixed(1)}/${m.memTotalGb.toFixed(1)} GiB`,
           mcpTool: remoteEntry.mcpTool,
-          postToChat: nextState.lucyNotifications?.autoPostToChat ?? true,
         },
         nowIso
       );
@@ -1009,7 +1006,6 @@ export async function dispatchHyperspaceRescueMission(
           summary: mission.note,
           metricsSnapshot: `Misja ${mission.missionId} · ETA ${mission.etaMinutes} min · cel ${target.callsign}`,
           mcpTool: 'mcp.mitek1.hyperspace.dispatch',
-          postToChat: nextState.lucyNotifications?.autoPostToChat ?? true,
         },
         nowIso
       );

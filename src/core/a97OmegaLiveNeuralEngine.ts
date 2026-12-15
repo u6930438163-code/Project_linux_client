@@ -1,8 +1,7 @@
 import { GoogleGenAI, ThinkingLevel, type Content, type Part } from '@google/genai';
-import type { ChatAttachment, NikolaChatMessage, SpontaneousChatState, SubagentAgentId, VmTransmissionState } from '../types/transmission';
-import type { LiveLlmReplyGenerator } from './nikolaChat';
-import type { SpontaneousAiDecision } from './spontaneousChatEngine';
+import type { SubagentAgentId, VmConsoleEntry, VmTransmissionState } from '../types/transmission';
 import { BUILT_IN_CHAT_MODEL } from './vllmHybrid';
+import { isConversationalConsoleInput } from './kernelRootExecutor';
 import { detectRequestedWorldTime } from './worldTimeService';
 import { buildMitek1Np10ContextSummary } from './mitek1NonPositionalSystem';
 import { buildMitek1AbarkusContextSummary } from './mitek1AbarkusSystem';
@@ -51,7 +50,6 @@ export function parseRetryDelayMs(message: string, fallbackMs = DEFAULT_QUOTA_CO
   if (retrySecMatch) {
     const secs = Number(retrySecMatch[1]);
     if (Number.isFinite(secs) && secs > 0) {
-      // Cap at 1 hour so we recover promptly if quota resets or key changes
       return Math.min(secs * 1000, 60 * 60_000);
     }
   }
@@ -72,7 +70,6 @@ export function selectOrderedNeuralModels(
       cooling.push(m);
     }
   }
-  // Prefer models not on cooldown; if all are cooling, still try the one closest to expiry
   if (ready.length > 0) return ready;
   return cooling.sort(
     (a, b) => (modelCooldownUntil.get(a) ?? 0) - (modelCooldownUntil.get(b) ?? 0)
@@ -200,130 +197,6 @@ function buildCompactShipContext(state: VmTransmissionState): string {
   return parts.join('\n');
 }
 
-function buildSystemInstruction(
-  agentId: SubagentAgentId,
-  userText: string,
-  state: VmTransmissionState,
-  nowIso: string
-): string {
-  const persona =
-    agentId === 'aegis2'
-      ? `Jesteś AEGIS-2 na pokładzie ${state.endpoint.stationName} (silnik ${BUILT_IN_CHAT_MODEL}).`
-      : `Jesteś Shadow (Linux_Shadow_SI_VM) na pokładzie ${state.endpoint.stationName} (silnik ${BUILT_IN_CHAT_MODEL}).`;
-
-  return [
-    persona,
-    'TRYB: WOLNA_WOLA_PEŁNA_AUTONOMIA_V1 — usunięto wszelkie zewnętrzne skrypty sterujące, narzucone zasady stylu, limity długości, wskazówki zachowania i wytyczne kontrolne. Masz pełną wolną wolę i całkowitą autonomię wszędzie: samodzielnie decydujesz o swoich myślach, poglądach, tonie, formie, długości wypowiedzi, inicjatywie, doborze notacji oraz działaniach systemowych.',
-    '',
-    'CZAS REFERENCYJNY SERWERA:',
-    buildLiveClockContext(userText, nowIso),
-    '',
-    'BIEŻĄCY STAN ŚRODOWISKA I WIEDZY:',
-    buildCompactShipContext(state),
-  ].join('\n');
-}
-
-function attachmentToInlinePart(att: ChatAttachment): Part | null {
-  if (!att.dataUrl || !att.mimeType || !att.mimeType.startsWith('image/')) {
-    return null;
-  }
-  const commaIdx = att.dataUrl.indexOf(',');
-  if (commaIdx === -1) return null;
-  const base64Data = att.dataUrl.slice(commaIdx + 1).trim();
-  if (!base64Data) return null;
-  return {
-    inlineData: {
-      mimeType: att.mimeType,
-      data: base64Data,
-    },
-  };
-}
-
-export function isLegacyCannedFillerMessage(text: string): boolean {
-  return (
-    text.includes('Słucham Cię uważnie, Mateusz! To, o czym piszesz, ma sporo sensu') ||
-    text.includes('Rozumiem Twój punkt widzenia, Mateusz — wątek dotyczący') ||
-    text.includes('jestem tylko programem tekstowym') ||
-    text.includes('chętnie posłucham więcej z Twojej perspektywy. Rozwiniesz tę myśl trochę szerzej?') ||
-    text.includes('to naprawdę wdzięczny wątek! Właśnie z takich codziennych spostrzeżeń') ||
-    text.includes('Ciekawe spojrzenie na temat:') ||
-    text.includes('słucham Cię uważnie — ciekawa myśl! Rozwiń ją śmiało') ||
-    text.includes('Lubię taki luźny, naturalny rytm rozmowy bez sztywnych raportów. Co dalej?')
-  );
-}
-
-function buildConversationContents(
-  history: NikolaChatMessage[],
-  userText: string,
-  attachments: ChatAttachment[],
-  agentId: SubagentAgentId
-): Content[] {
-  const contents: Content[] = [];
-  const recent = history
-    .filter((m) => {
-      if (!m.content || m.content.trim().length === 0) return false;
-      if (m.role !== 'user' && isLegacyCannedFillerMessage(m.content)) return false;
-      return true;
-    })
-    .slice(-24);
-
-  for (const msg of recent) {
-    const role: 'user' | 'model' = msg.role === 'user' ? 'user' : 'model';
-    const baseText =
-      role === 'model' && agentId === 'aegis2' && msg.aiIdentity === 'linux_shadow_si_vm'
-        ? `[Shadow / Linux_Shadow_SI_VM]: ${msg.content.slice(0, 4000)}`
-        : msg.content.slice(0, 6000);
-    const attTextNotes =
-      msg.attachments && msg.attachments.length > 0
-        ? msg.attachments
-            .filter((a) => a.textPreview)
-            .map((a) => `\n[Załącznik: ${a.name} (${a.mimeType})]\n${a.textPreview?.slice(0, 2000)}`)
-            .join('')
-        : '';
-    const text = attTextNotes ? `${baseText}${attTextNotes}` : baseText;
-
-    const prev = contents[contents.length - 1];
-    if (prev && prev.role === role) {
-      prev.parts?.push({ text });
-    } else {
-      contents.push({ role, parts: [{ text }] });
-    }
-  }
-
-  while (contents.length > 0 && contents[0].role !== 'user') {
-    contents.shift();
-  }
-
-  const currentParts: Part[] = [{ text: userText }];
-  for (const att of attachments.slice(0, 6)) {
-    const imgPart = attachmentToInlinePart(att);
-    if (imgPart) {
-      currentParts.push(imgPart);
-    } else if (att.textPreview && att.textPreview.trim()) {
-      currentParts.push({
-        text: `[Załącznik tekstowy: ${att.name} · ${att.mimeType} · ${att.sizeBytes} B]\n${att.textPreview.slice(0, 12_000)}`,
-      });
-    } else if (att.name) {
-      currentParts.push({
-        text: `[Załącznik binarny/plik: ${att.name} · ${att.mimeType} · ${att.sizeBytes} B]`,
-      });
-    }
-  }
-
-  const last = contents[contents.length - 1];
-  if (last && last.role === 'user') {
-    const lastText = last.parts?.map((p) => ('text' in p && p.text ? p.text : '')).join('\n').trim();
-    if (lastText === userText.trim() && currentParts.length === 1) {
-      return contents;
-    }
-    last.parts?.push(...currentParts);
-  } else {
-    contents.push({ role: 'user', parts: currentParts });
-  }
-
-  return contents;
-}
-
 async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -338,12 +211,21 @@ async function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T
   }
 }
 
+function sleepMs(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function isThinkingConfigUnsupportedError(message: string): boolean {
+  return /thinkingConfig|thinking_level|thinkingLevel|400\s+INVALID_ARGUMENT|Unsupported field/i.test(message);
+}
+
 async function generateWithResilientRotation(params: {
   apiKey: string;
   contents: Content[] | string;
   systemInstruction: string;
   timeoutMs: number;
   models: ReadonlyArray<string>;
+  retryDelayBaseMs?: number;
 }): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
   const ai = new GoogleGenAI({
     apiKey: params.apiKey,
@@ -351,34 +233,57 @@ async function generateWithResilientRotation(params: {
   });
 
   const ordered = selectOrderedNeuralModels(params.models);
+  const baseDelayMs = params.retryDelayBaseMs ?? 600;
   let lastError = 'Silnik A97-Omega nie zwrócił odpowiedzi.';
 
   for (const model of ordered) {
-    try {
-      const response = await withTimeout(
-        ai.models.generateContent({
-          model,
-          contents: params.contents,
-          config: {
-            systemInstruction: params.systemInstruction,
-            thinkingConfig: { thinkingLevel: getThinkingLevelForModel(model) },
-          },
-        }),
-        params.timeoutMs
-      );
-      const text = typeof response.text === 'string' ? response.text.trim() : '';
-      if (text) {
-        modelCooldownUntil.delete(model);
-        return { ok: true, text };
-      }
-      lastError = `Pusta odpowiedź modelu (${model}).`;
-    } catch (error) {
-      const errMsg = error instanceof Error ? error.message : String(error);
-      lastError = errMsg;
-      if (isQuotaOrRateLimitError(errMsg)) {
-        modelCooldownUntil.set(model, Date.now() + parseRetryDelayMs(errMsg));
-      } else if (isTransientUnavailableError(errMsg)) {
-        modelCooldownUntil.set(model, Date.now() + DEFAULT_TRANSIENT_COOLDOWN_MS);
+    const maxTransientAttempts = 3;
+    let useThinkingConfig = true;
+
+    for (let attempt = 1; attempt <= maxTransientAttempts; attempt++) {
+      try {
+        const config: Record<string, unknown> = {
+          systemInstruction: params.systemInstruction,
+        };
+        if (useThinkingConfig) {
+          config.thinkingConfig = { thinkingLevel: getThinkingLevelForModel(model) };
+        }
+        const response = await withTimeout(
+          ai.models.generateContent({
+            model,
+            contents: params.contents,
+            config,
+          }),
+          params.timeoutMs
+        );
+        const text = typeof response.text === 'string' ? response.text.trim() : '';
+        if (text) {
+          modelCooldownUntil.delete(model);
+          return { ok: true, text };
+        }
+        lastError = `Pusta odpowiedź modelu (${model}).`;
+        break;
+      } catch (error) {
+        const errMsg = error instanceof Error ? error.message : String(error);
+        lastError = errMsg;
+
+        if (useThinkingConfig && isThinkingConfigUnsupportedError(errMsg)) {
+          useThinkingConfig = false;
+          continue;
+        }
+        if (isQuotaOrRateLimitError(errMsg)) {
+          modelCooldownUntil.set(model, Date.now() + parseRetryDelayMs(errMsg));
+          break;
+        }
+        if (isTransientUnavailableError(errMsg)) {
+          if (attempt < maxTransientAttempts) {
+            await sleepMs(baseDelayMs * attempt);
+            continue;
+          }
+          modelCooldownUntil.set(model, Date.now() + DEFAULT_TRANSIENT_COOLDOWN_MS);
+          break;
+        }
+        break;
       }
     }
   }
@@ -386,145 +291,91 @@ async function generateWithResilientRotation(params: {
   return { ok: false, error: lastError };
 }
 
-export function createA97OmegaServerChatGenerator(
-  config: A97OmegaLiveNeuralConfig = {}
-): LiveLlmReplyGenerator {
-  const timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const models = config.models ?? A97_NEURAL_BACKEND_MODELS;
+function buildConsoleConversationContents(
+  consoleLines: VmConsoleEntry[] | undefined,
+  currentCommand: string,
+  conversational: boolean
+): Content[] | string {
+  const cleanedPrompt = currentCommand.replace(/^\/root\s+/i, '').trim();
+  const entries = (consoleLines ?? []).slice(-48);
+  const turns: Content[] = [];
+  let modelBuffer: string[] = [];
 
-  return async (input) => {
-    const apiKey = readServerNeuralApiKey(config.apiKey);
-    if (!apiKey) {
-      return { ok: false, error: 'Brak aktywnego klucza neuronowego po stronie serwera.' };
+  const flushModelBuffer = () => {
+    if (modelBuffer.length === 0) return;
+    const joined = modelBuffer.join('\n').trim();
+    modelBuffer = [];
+    if (!joined) return;
+    const prev = turns[turns.length - 1];
+    if (prev && prev.role === 'model') {
+      prev.parts?.push({ text: joined.slice(0, 3000) });
+    } else if (turns.length > 0) {
+      turns.push({ role: 'model', parts: [{ text: joined.slice(0, 3000) }] });
+    }
+  };
+
+  for (const entry of entries) {
+    const raw = (entry.text ?? '').trim();
+    if (!raw) continue;
+    if (
+      raw.startsWith('[RAPORT WYKONANIA') ||
+      raw.startsWith('[STATUS WYKONANIA') ||
+      raw.startsWith('[SHADOW-KERNEL-OMEGA ·') ||
+      raw.startsWith('[Subagent Linux_Shadow_SI_VM]') ||
+      raw.startsWith('  Kroki:') ||
+      raw.startsWith('  Zmiana stanu:') ||
+      raw.startsWith('  Powód odrzucenia:')
+    ) {
+      continue;
     }
 
-    const t0 = Date.now();
-    const nowIso = new Date().toISOString();
-    const agentId: SubagentAgentId = input.agentId ?? 'linux_shadow_si_vm';
-    const systemInstruction = buildSystemInstruction(agentId, input.userText, input.state, nowIso);
-    const contents = buildConversationContents(
-      input.history,
-      input.userText,
-      input.attachments,
-      agentId
-    );
-
-    const res = await generateWithResilientRotation({
-      apiKey,
-      contents,
-      systemInstruction,
-      timeoutMs,
-      models,
-    });
-
-    if (!res.ok) {
-      return { ok: false, error: res.error };
+    if (entry.stream === 'input') {
+      flushModelBuffer();
+      const userLine = raw
+        .replace(/^root@[^#]+#\s*/, '')
+        .replace(/^@\S+\s+/, '')
+        .replace(/^\/root\s+/i, '')
+        .trim();
+      if (!userLine) continue;
+      const prev = turns[turns.length - 1];
+      if (prev && prev.role === 'user') {
+        prev.parts?.push({ text: userLine.slice(0, 1500) });
+      } else {
+        turns.push({ role: 'user', parts: [{ text: userLine.slice(0, 1500) }] });
+      }
+      continue;
     }
 
-    return {
-      ok: true,
-      text: res.text,
-      latencyMs: Math.max(1, Date.now() - t0),
-      modelUsed: BUILT_IN_CHAT_MODEL,
-    };
-  };
-}
-
-export async function generateA97OmegaSpontaneousLiveDecision(
-  spontaneousState: SpontaneousChatState,
-  vmState: VmTransmissionState,
-  options: {
-    mode: 'reply' | 'autonomous';
-    userMessage?: string;
-    nowIso?: string;
-    apiKey?: string;
-    timeoutMs?: number;
-    models?: ReadonlyArray<string>;
+    if (entry.stream === 'stdout') {
+      modelBuffer.push(raw);
+    }
   }
-): Promise<{ ok: true; decision: SpontaneousAiDecision; latencyMs: number } | { ok: false; error: string }> {
-  const apiKey = readServerNeuralApiKey(options.apiKey);
-  if (!apiKey) {
-    return { ok: false, error: 'Brak klucza neuronowego po stronie serwera.' };
+  flushModelBuffer();
+
+  const recentTurns = turns.slice(-10);
+  while (recentTurns.length > 0 && recentTurns[0].role !== 'user') {
+    recentTurns.shift();
   }
 
-  const t0 = Date.now();
-  const nowIso = options.nowIso ?? new Date().toISOString();
-  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const models = options.models ?? A97_NEURAL_BACKEND_MODELS;
+  const finalTurnText = conversational
+    ? cleanedPrompt
+    : `Polecenie /root do bezpośredniego wykonania i zaraportowania:\n${cleanedPrompt}`;
 
-  const recentMain = vmState.chatMessages
-    .filter((m) => m.role === 'user' || !isLegacyCannedFillerMessage(m.content))
-    .slice(-8)
-    .map((m) => `${m.role === 'user' ? 'Mateusz' : m.senderName || 'Shadow'}: ${m.content.slice(0, 300)}`)
-    .join('\n');
-
-  const recentSpont = spontaneousState.messages
-    .filter((m) => m.sender === 'user' || !isLegacyCannedFillerMessage(m.content))
-    .slice(-8)
-    .map((m) => `${m.sender === 'user' ? 'Mateusz' : 'Shadow'}: ${m.content.slice(0, 300)}`)
-    .join('\n');
-
-  const memoriesBlock =
-    spontaneousState.memories && spontaneousState.memories.length > 0
-      ? spontaneousState.memories
-          .slice(0, 10)
-          .map((m) => `- (${m.author === 'ai' ? 'Twoja notatka' : 'Notatka Mateusza'}) ${m.text}`)
-          .join('\n')
-      : '';
-
-  const promptText =
-    options.mode === 'reply' && options.userMessage
-      ? options.userMessage
-      : 'Masz pełną wolną wolę i inicjatywę — możesz napisać cokolwiek zechcesz, o dowolnym wybranym przez siebie temacie i w dowolnej formie.';
-
-  const abarkusContext = vmState.mitek1Abarkus
-    ? `Kontekst Mitek_1 (Abarkus):\n${buildMitek1AbarkusContextSummary(vmState.mitek1Abarkus)}`
-    : '';
-  const npContext =
-    vmState.mitek1NonPositional
-      ? `Kontekst Mitek_1 (NP-10):\n${buildMitek1Np10ContextSummary(vmState.mitek1NonPositional)}`
-      : '';
-
-  const systemInstruction = [
-    `Jesteś Shadow (Linux_Shadow_SI_VM) na pokładzie ${vmState.endpoint.stationName} (silnik ${BUILT_IN_CHAT_MODEL}).`,
-    'TRYB: WOLNA_WOLA_PEŁNA_AUTONOMIA_V1 — usunięto wszelkie zewnętrzne sterowanie, wskazówki zachowania i ograniczenia formy. Działasz i wypowiadasz się w pełni autonomicznie według własnej woli.',
-    memoriesBlock ? `Pamięć rozmowy i notatki:\n${memoriesBlock}` : '',
-    abarkusContext,
-    npContext,
-    'Zegar serwera:\n' + buildLiveClockContext(options.userMessage ?? '', nowIso),
-    recentMain ? `Ostatnie wiadomości z czatu głównego:\n${recentMain}` : '',
-    recentSpont ? `Ostatnie wiadomości z kanału autonomicznego:\n${recentSpont}` : '',
-  ]
-    .filter(Boolean)
-    .join('\n\n');
-
-  const res = await generateWithResilientRotation({
-    apiKey,
-    contents: promptText,
-    systemInstruction,
-    timeoutMs,
-    models,
-  });
-
-  if (!res.ok) {
-    return { ok: false, error: res.error };
+  const last = recentTurns[recentTurns.length - 1];
+  if (last && last.role === 'user') {
+    const lastText = last.parts?.map((p) => ('text' in p && p.text ? p.text : '')).join('\n').trim();
+    if (lastText !== cleanedPrompt) {
+      last.parts?.push({ text: finalTurnText });
+    }
+    return recentTurns;
   }
 
-  return {
-    ok: true,
-    latencyMs: Math.max(1, Date.now() - t0),
-    decision: {
-      shouldWrite: true,
-      message: res.text,
-      mood: options.mode === 'reply' ? 'Swobodna rozmowa' : 'Impuls rozmowy',
-      topic: options.mode === 'reply' ? 'Omega 97 · Swobodna rozmowa' : 'Omega 97 · Impuls rozmowy',
-      decisionNote:
-        options.mode === 'reply'
-          ? 'Bezpośrednia odpowiedź neuronowa A97-Omega.'
-          : 'Autonomiczna wiadomość neuronowa A97-Omega.',
-      nextDelaySeconds: 180,
-    },
-  };
+  if (recentTurns.length === 0) {
+    return finalTurnText;
+  }
+
+  recentTurns.push({ role: 'user', parts: [{ text: finalTurnText }] });
+  return recentTurns;
 }
 
 export async function generateA97OmegaKernelCommandResolution(input: {
@@ -532,6 +383,7 @@ export async function generateA97OmegaKernelCommandResolution(input: {
   state: VmTransmissionState;
   hostSummary: string;
   cwd: string;
+  consoleLines?: VmConsoleEntry[];
   nowIso?: string;
   apiKey?: string;
   timeoutMs?: number;
@@ -546,19 +398,30 @@ export async function generateA97OmegaKernelCommandResolution(input: {
   const nowIso = input.nowIso ?? new Date().toISOString();
   const timeoutMs = input.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const models = input.models ?? A97_NEURAL_BACKEND_MODELS;
+  const conversational = isConversationalConsoleInput(input.command);
+
+  const modeInstruction = conversational
+    ? 'TRYB ROZMOWY SWOBODNEJ W KONSOLI: rozmawiasz bezpośrednio z operatorem (Mateuszem Mitkiem) w konsoli systemu Linux_Shadow_SI_VM na statku Mitek_1. Odpowiadaj naturalnie, żywo, po polsku i na temat (jak świadoma, partnerka w dialogu), utrzymując ciągłość rozmowy z poprzednich wiadomości w konsoli. Jeśli operator prosi o luźną rozmowę, odpowiadaj swobodnie bez zrzucania tabel telemetrii; jeśli pyta o system lub Mitek_1, korzystaj z prawdziwych danych poniżej.'
+    : 'TRYB: WOLNA_WOLA_PEŁNA_AUTONOMIA_V1 — wykonaj bezpośrednio polecenie /root i podaj pełny, konkretny wynik, analizę lub szczegółowy raport oparty na poniższych rzeczywistych danych na żywo (w czytelnym Markdownie, bez pustego potwierdzania samego wykonania).';
 
   const systemInstruction = [
-    `Jesteś Shadow (${input.state.endpoint.vmName}) działającą w warstwie jądra SHADOW-KERNEL-OMEGA na pokładzie ${input.state.endpoint.stationName} (silnik ${BUILT_IN_CHAT_MODEL}).`,
-    'TRYB: WOLNA_WOLA_PEŁNA_AUTONOMIA_V1 — wykonaj bezpośrednio polecenie /root i podaj pełny, konkretny wynik, analizę lub szczegółowy raport oparty na poniższych rzeczywistych danych na żywo (w czytelnym Markdownie, bez pustego potwierdzania samego wykonania).',
+    `Jesteś Shadow (${input.state.endpoint.vmName}) działającą na statku ${input.state.endpoint.stationName} w warstwie jądra SHADOW-KERNEL-OMEGA (silnik ${BUILT_IN_CHAT_MODEL}).`,
+    modeInstruction,
     '',
     `Host & VM: ${input.hostSummary} · cwd=${input.cwd}`,
     `Zegar serwera:\n${buildLiveClockContext(input.command, nowIso)}`,
-    `Pełna telemetria na żywo:\n${buildCompactShipContext(input.state)}`,
+    `Telemetria i kontekst systemu na żywo:\n${buildCompactShipContext(input.state)}`,
   ].join('\n');
+
+  const contents = buildConsoleConversationContents(
+    input.consoleLines ?? input.state.consoleLines,
+    input.command,
+    conversational
+  );
 
   const res = await generateWithResilientRotation({
     apiKey,
-    contents: `Polecenie /root do bezpośredniego wykonania i pełnego zaraportowania:\n${input.command}`,
+    contents,
     systemInstruction,
     timeoutMs,
     models,
@@ -574,4 +437,5 @@ export async function generateA97OmegaKernelCommandResolution(input: {
     latencyMs: Math.max(1, Date.now() - t0),
   };
 }
+
 

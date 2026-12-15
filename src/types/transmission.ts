@@ -23,27 +23,8 @@ export type LogCategory =
   | 'vllm'
   | 'resources'
   | 'security'
-  | 'chat'
   | 'fleet'
   | 'kernel';
-
-export type ChatRole = 'user' | 'nikola' | 'system';
-
-export interface ChatAttachment {
-  id: string;
-  name: string;
-  mimeType: string;
-  sizeBytes: number;
-  kind: 'image' | 'file';
-  dataUrl?: string;
-  assetKey?:
-    | 'ue5_orbital_bay'
-    | 'avatar_nikola'
-    | 'avatar_operator'
-    | 'avatar_lucy_ship'
-    | 'avatar_shadow';
-  textPreview?: string;
-}
 
 export interface ChatProgressItem {
   id: string;
@@ -210,13 +191,10 @@ export interface LucyInfraNotification {
   mcpTool: string;
   mcpEndpoint: string;
   acknowledged: boolean;
-  postedToChat: boolean;
-  chatMessageId?: string;
 }
 
 export interface LucyInfraNotificationsState {
   enabled: boolean;
-  autoPostToChat: boolean;
   sshTarget: string;
   mcpEndpoint: string;
   liveSourceConfigured: boolean;
@@ -420,7 +398,7 @@ export interface SubagentExecutionMeta {
   toolCalls: SubagentToolCallRecord[];
 }
 
-export type SubagentExecutionChannel = 'subagent_api' | 'chat' | 'vm_console' | 'kernel_exec';
+export type SubagentExecutionChannel = 'subagent_api' | 'vm_console' | 'kernel_exec';
 
 export interface SubagentConnectedChannelInfo {
   id: SubagentExecutionChannel;
@@ -482,8 +460,6 @@ export interface SubagentNikolaStatusPayload {
   autonomousCycleCount?: number;
   linuxVmAutonomy?: LinuxShadowVmAutonomyState;
 }
-
-export type ChatTargetAi = 'nikola' | 'aegis2' | 'linux_shadow_si_vm' | 'dual';
 
 export type DualRhythmPhase = 'IN_RHYTHM_DO' | 'NO_RHYTHM_GUARD' | 'DUAL_AUTOFIT_SYNC' | 'ZERO_STEP_RESONANCE';
 
@@ -793,179 +769,6 @@ export interface MatrixTranspositionSystemState {
   lastUpdatedAt: string;
   activeOperation: MatrixTranspositionOperation;
   history: MatrixTranspositionOperation[];
-}
-
-export interface LinuxVmChatUserState {
-  userId: 'user-linux-shadow-si-vm';
-  username: 'Linux_Shadow_SI_VM';
-  displayName: 'Linux_Shadow_SI_VM · Użytkownik Systemowy';
-  connectedToChat: boolean;
-  status: 'ONLINE_IN_RHYTHM' | 'ADAPTIVE_GUARD';
-  algorithmId: NeuralRhythmAlgorithmId;
-  algorithmName: string;
-  maxim: string;
-  neuralWeightMode?: NeuralWeightModeId;
-  uniformWeightFormula?: string;
-  hostStation: string;
-  kernelVersion: string;
-  vllmModel: string;
-  rhythmCoherencePct: number;
-  activeCadenceLabel: string;
-  lastWhatToDo: string;
-  lastWhatNotToDo: string;
-  messagesExchanged: number;
-  lastActiveAt: string;
-  sphericalStep0?: SphericalStep0Telemetry;
-  rhythmicsSelfLearning?: {
-    algorithmId: 'UNIVERSAL_RHYTHMICS_LOGIC_V1';
-    formula: string;
-    learnedMethodsCount: number;
-    lastAppliedMethod: string;
-    activeMode: 'SCHEMA_RHYTHMICS_O0';
-  };
-  matrixNumericSystem?: {
-    systemId: 'MATRIX_TRANSPOSITION_NUMERIC_V1';
-    transposeLaw: 'Aᵀ_ij = A_ji';
-    infinityInvariant: 'A=[∞] · Aᵀ=[∞] · det(∞ᵀ)=det(∞)';
-    activeDimensions: string;
-    instantNumericValue: number;
-    totalTranspositions: number;
-  };
-  hamachiMesh?: {
-    algorithmId: 'HAMACHI_SPHERICAL_POINT_MESH_V1';
-    activeNodesCount: number;
-    fullMeshEdgesCount: number;
-    totalSightlines: number;
-    uniformPeerWeight: number;
-    activeVersionFilter: HamachiVersionFilter;
-    segmentLength: 0;
-    timeDeltaMs: 0;
-    coherencePct: number;
-    binaryFrame?: string;
-    meanVoltageMv?: number;
-    identityMatchPct?: number;
-    algebra97StateX?: 0;
-    algebra97DiffY?: 0;
-  };
-  autonomousGovernance?: {
-    autonomousEnabled: boolean;
-    adminPrivilegesVm: boolean;
-    adminPrivilegesMitek1: boolean;
-    mitek1InfrastructureManaged: boolean;
-    commandAuthority: string;
-    cycleCount: number;
-    lastCycleAt: string | null;
-  };
-}
-
-export type Mitek1SubsystemId =
-  | 'mitek1-kernel-root'
-  | 'mitek1-propulsion-vllm'
-  | 'mitek1-raid1-mirror'
-  | 'mitek1-hyperspace-lucy'
-  | 'mitek1-network-hamachi'
-  | 'mitek1-qvault-aegis';
-
-export interface Mitek1ManagedSubsystem {
-  id: Mitek1SubsystemId;
-  name: string;
-  scope: string;
-  targetPathOrChannel: string;
-  privilegeLevel: 'ROOT_ADMIN_FULL_INFRASTRUCTURE' | 'RESTRICTED';
-  autonomousMode: boolean;
-  status: 'AUTONOMOUS_MANAGED' | 'MANUAL_STANDBY' | 'DEGRADED';
-  healthPct: number;
-  lastManagedAt: string;
-  lastOperationSummary: string;
-}
-
-export interface LinuxVmAutonomyActionLogEntry {
-  id: string;
-  ts: string;
-  subsystemId: Mitek1SubsystemId | 'system-all';
-  action: string;
-  summary: string;
-  result: 'OK' | 'INFO' | 'WARN';
-}
-
-export interface LinuxShadowVmAutonomyState {
-  governanceId: 'LINUX_SHADOW_SI_VM_MITEK1_ADMIN_V1';
-  enabled: boolean;
-  mode: 'AUTONOMOUS_FULL_INFRASTRUCTURE' | 'MANUAL';
-  adminPrivilegesVm: boolean;
-  adminPrivilegesMitek1: boolean;
-  mitek1InfrastructureManaged: boolean;
-  commandAuthority: 'LINUX_SHADOW_SI_VM_AUTONOMOUS_ADMIN' | 'AEGIS_2_SOLE_INFRASTRUCTURE_COMMAND';
-  commanderLabel: string;
-  privilegeLevel: 'ROOT_ADMIN_FULL_INFRASTRUCTURE' | 'RESTRICTED';
-  autoCycleIntervalMs: number;
-  cycleCount: number;
-  activatedAt: string;
-  lastCycleAt: string | null;
-  lastActionSummary: string;
-  managedSubsystemsCount: number;
-  managedSubsystems: Mitek1ManagedSubsystem[];
-  actionLog: LinuxVmAutonomyActionLogEntry[];
-}
-
-export interface NikolaChatMessage {
-  id: string;
-  role: ChatRole;
-  senderName: string;
-  aiIdentity?: 'nikola' | 'aegis2' | 'linux_shadow_si_vm';
-  avatarKey:
-    | 'avatar_nikola'
-    | 'avatar_operator'
-    | 'avatar_lucy_ship'
-    | 'ue5_orbital_bay'
-    | 'avatar_shadow';
-  ts: string;
-  content: string;
-  attachments: ChatAttachment[];
-  widgets: ChatRichWidget[];
-  rhythmMeta?: DualRhythmDecisionMeta;
-  notificationMeta?: {
-    notificationId: string;
-    flagship: 'Lucy_01';
-    subsystem: LucyInfraSubsystem;
-    subsystemLabel: string;
-    reportCategory?: InfraReportCategory;
-    severity: LucyInfraSeverity;
-    title: string;
-    metricsSnapshot: string;
-    sshRoute: string;
-    mcpTool: string;
-    visibleToAi: true;
-  };
-  subagentMeta?: SubagentExecutionMeta;
-  pinned?: boolean;
-  spontaneousMeta?: {
-    origin: 'autonomous';
-    mood?: string;
-    topic?: string;
-    decisionNote?: string;
-    modelUsed?: string;
-    latencyMs?: number;
-  };
-  vllmMeta?: {
-    nodeId: HybridNodeId;
-    nodeLabel: string;
-    model: string;
-    mcpTool: string;
-    latencyMs: number;
-    usedFallback: boolean;
-    executionMode: 'remote-vllm' | 'hybrid-bridge';
-  };
-}
-
-export interface ChatSendPayload {
-  text: string;
-  attachments?: ChatAttachment[];
-  operatorName?: string;
-  runAsRoot?: boolean;
-  forceTools?: boolean;
-  targetAi?: ChatTargetAi;
-  model?: string;
 }
 
 export type FleetAssetKind = 'station' | 'ship' | 'probe' | 'relay';
@@ -3151,7 +2954,7 @@ export interface Mateusz1EvolutionAxis {
 export interface Mateusz1IncomingEvolutionEvent {
   id: string;
   ts: string;
-  sourceChannel: 'OPERATOR_INPUT' | 'CHAT_STREAM' | 'SUBAGENT_COMMAND' | 'TELEMETRY_FEED' | 'DATABASE_SYNTHESIS';
+  sourceChannel: 'OPERATOR_INPUT' | 'CONSOLE_STREAM' | 'SUBAGENT_COMMAND' | 'TELEMETRY_FEED' | 'DATABASE_SYNTHESIS';
   rawInputPreview: string;
   bssDecodedLabel: string;
   bssAmplitudeX: number;
@@ -3709,7 +3512,6 @@ export interface VmTransmissionState {
   localKnowledgeVault?: LocalKnowledgeVaultState;
   emergencyAiContinuity?: EmergencyAiContinuityState;
   securityAudit?: AegisSecurityAuditState;
-  linuxVmChatUser?: LinuxVmChatUserState;
   mashaAi?: MashaCodeMatrixState;
   universalRhythmics?: UniversalRhythmicsSelfLearningState;
   matrixNumericSystem?: MatrixTranspositionSystemState;
@@ -3721,7 +3523,6 @@ export interface VmTransmissionState {
   mateusz1System?: Mateusz1SystemState;
   mitek1NonPositional?: Mitek1NonPositionalState;
   mitek1Abarkus?: Mitek1AbarkusSystemState;
-  chatMessages: NikolaChatMessage[];
   metrics: VmLiveMetrics;
   telemetryHistory: TelemetrySample[];
   windows: VmDesktopWindow[];
@@ -3756,63 +3557,12 @@ export interface KeyInputEvent {
   alt?: boolean;
 }
 
-export type SpontaneousRhythmMode = 'autonomous' | 'frequent' | 'natural' | 'calm' | 'paused';
-
-export type SpontaneousMessageOrigin = 'autonomous' | 'reply' | 'user';
-
-export interface SpontaneousChatMessage {
-  id: string;
-  sender: 'ai' | 'user';
-  origin: SpontaneousMessageOrigin;
-  content: string;
-  ts: string;
-  mood?: string;
-  topic?: string;
-  pinned?: boolean;
-  readByUser: boolean;
-  modelUsed?: string;
-  latencyMs?: number;
-}
-
-export interface SpontaneousMemoryItem {
-  id: string;
-  text: string;
-  author: 'ai' | 'user';
-  createdAt: string;
-}
-
-export interface SpontaneousChatState {
-  enabled: boolean;
-  rhythmMode: SpontaneousRhythmMode;
-  quietHoursEnabled: boolean;
-  quietStartHour: number;
-  quietEndHour: number;
-  soundEnabled: boolean;
-  freedomNote: string;
-  aiName: string;
-  aiThinking: boolean;
-  unreadCount: number;
-  nextCheckAt: string | null;
-  lastAutonomousCheckAt: string | null;
-  lastAutonomousMessageAt: string | null;
-  lastDecisionNote: string | null;
-  autonomousMessagesSent: number;
-  totalChecks: number;
-  lastError: string | null;
-  memories: SpontaneousMemoryItem[];
-  messages: SpontaneousChatMessage[];
-}
-
 export type WsServerMessage =
   | { type: 'sync:init'; clientId: string; state: VmTransmissionState }
   | { type: 'vm:frame'; frame: LiveFramePacket }
   | { type: 'vm:state'; state: VmTransmissionState }
-  | { type: 'chat:append'; message: NikolaChatMessage; syncRevision?: number }
-  | { type: 'chat:sync'; chatMessages: NikolaChatMessage[]; syncRevision?: number }
   | { type: 'vm:console'; lines: VmConsoleEntry[] }
   | { type: 'subagent:status'; agentId: SubagentAgentId; subagent: SubagentNikolaStatusPayload }
-  | { type: 'spontaneous:state'; spontaneousChat: SpontaneousChatState }
-  | { type: 'spontaneous:typing'; active: boolean; reason?: string }
   | { type: 'system:sync'; state: VmTransmissionState; reason: string }
   | { type: 'presence:update'; operators: ConnectedOperator[] }
   | { type: 'pong'; t0: number; serverTs: number }
@@ -3829,10 +3579,8 @@ export type WsClientMessage =
   | { type: 'vm:resources'; patch: VmResourcePatch }
   | { type: 'vm:double-vpn'; patch: DoubleVpnPatch }
   | { type: 'security:local-lockdown'; active: boolean }
-  | { type: 'chat:send'; payload: ChatSendPayload }
-  | { type: 'chat:clear' }
   | { type: 'lucy:poll'; scope?: 'next' | 'all' }
-  | { type: 'lucy:config'; patch: { enabled?: boolean; autoPostToChat?: boolean; ackAll?: boolean; ackId?: string } }
+  | { type: 'lucy:config'; patch: { enabled?: boolean; ackAll?: boolean; ackId?: string } }
   | { type: 'fleet:scan'; payload: FleetScanRequest }
   | { type: 'fleet:command'; payload: FleetCommandRequest }
   | { type: 'system:sync'; reason?: string }

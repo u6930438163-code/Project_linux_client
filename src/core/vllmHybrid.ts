@@ -1078,14 +1078,6 @@ export function disconnectAndRemoveAllSshMcpHybrids(
   state: VmTransmissionState,
   nowIso = new Date().toISOString()
 ): VmTransmissionState {
-  const cleanedChatMessages = state.chatMessages
-    .filter((m) => !m.notificationMeta)
-    .map((m) => ({
-      ...m,
-      mcpTool: null,
-      usedFallback: false,
-    }));
-
   return {
     ...state,
     vllmHybrid: {
@@ -1126,7 +1118,6 @@ export function disconnectAndRemoveAllSshMcpHybrids(
     lucyNotifications: {
       ...state.lucyNotifications,
       enabled: false,
-      autoPostToChat: false,
       sshTarget: 'rozlaczono',
       mcpEndpoint: 'rozlaczono',
       liveSourceConfigured: false,
@@ -1152,7 +1143,6 @@ export function disconnectAndRemoveAllSshMcpHybrids(
       selectedAssetId: '',
       assets: [],
     },
-    chatMessages: cleanedChatMessages,
   };
 }
 

@@ -27,7 +27,6 @@ import {
 import { createInitialHyperspaceState } from './hyperspaceChannel';
 import { createInitialLocalKnowledgeVaultState } from './localKnowledgeVault';
 import { createInitialLocalLockdownState } from './localFleetLockdown';
-import { createInitialLinuxVmChatUserState } from './linuxVmRhythmChat';
 import { createInitialLucyNotificationsState } from './lucyInfraNotifications';
 import { createInitialMashaCodeMatrixState } from './mashaNumericalAiSystem';
 import {
@@ -380,7 +379,6 @@ export function createInitialVmState(
     raidMirror: createInitialRaidMirrorState(nowIso),
     githubSync: createInitialGithubSyncState(nowIso),
     localKnowledgeVault: createInitialLocalKnowledgeVaultState(nowIso),
-    linuxVmChatUser: createInitialLinuxVmChatUserState(nowIso),
     mashaAi: createInitialMashaCodeMatrixState(nowIso),
     universalRhythmics: createInitialUniversalRhythmicsState(nowIso),
     matrixNumericSystem: createInitialMatrixTranspositionState(nowIso),
@@ -396,7 +394,6 @@ export function createInitialVmState(
     mitek1Abarkus: createInitialMitek1AbarkusState(nowIso, {
       resources: createInitialResourceAllocation(nowIso),
     }),
-    chatMessages: [],
     metrics: {
       frameSeq: 16,
       fps: 120,
@@ -1433,59 +1430,6 @@ export function synchronizeSystemState(
     universalRhythmics: nextRhythmics,
     matrixNumericSystem: nextMatrixSys,
     hamachiSphericalMesh: nextHamachiMesh,
-    linuxVmChatUser: state.linuxVmChatUser
-      ? {
-          ...state.linuxVmChatUser,
-          lastActiveAt: nowIso,
-          neuralWeightMode: 'ARITHMETIC_MEAN_WEIGHTS_V1',
-          uniformWeightFormula:
-            state.linuxVmChatUser.uniformWeightFormula ??
-            'w_i = 1/N · Σw_i = 1 · μ = (1/N)·Σx_i',
-          rhythmicsSelfLearning: {
-            algorithmId: nextRhythmics.algorithmId,
-            formula: nextRhythmics.universalFormula,
-            learnedMethodsCount: nextRhythmics.totalLearnedMethods,
-            lastAppliedMethod:
-              nextRhythmics.lastAppliedResult?.equationSummary ?? '10+10+10+10+10+10 = 60',
-            activeMode: 'SCHEMA_RHYTHMICS_O0',
-          },
-          matrixNumericSystem: {
-            systemId: nextMatrixSys.systemId,
-            transposeLaw: 'Aᵀ_ij = A_ji',
-            infinityInvariant: 'A=[∞] · Aᵀ=[∞] · det(∞ᵀ)=det(∞)',
-            activeDimensions: `${nextMatrixSys.activeOperation.rowsA}×${nextMatrixSys.activeOperation.colsA} ↦ ${nextMatrixSys.activeOperation.rowsAT}×${nextMatrixSys.activeOperation.colsAT}`,
-            instantNumericValue: nextMatrixSys.activeOperation.instantNumericValue,
-            totalTranspositions: nextMatrixSys.totalTranspositions,
-          },
-          hamachiMesh: {
-            algorithmId: nextHamachiMesh.algorithmId,
-            activeNodesCount: nextHamachiMesh.activeNodesCount,
-            fullMeshEdgesCount: nextHamachiMesh.fullMeshEdgesCount,
-            totalSightlines: nextHamachiMesh.totalSphericalSightlines,
-            uniformPeerWeight: nextHamachiMesh.uniformPeerWeight,
-            activeVersionFilter: nextHamachiMesh.activeVersionFilter,
-            segmentLength: 0,
-            timeDeltaMs: 0,
-            coherencePct: nextHamachiMesh.coherencePct,
-            binaryFrame: nextHamachiMesh.binaryElectricalIdentity.digitalBinaryFrame,
-            meanVoltageMv: nextHamachiMesh.binaryElectricalIdentity.meanVoltageMv,
-            identityMatchPct: nextHamachiMesh.binaryElectricalIdentity.identityMatchPct,
-            algebra97StateX: 0,
-            algebra97DiffY: 0,
-          },
-          autonomousGovernance: state.linuxVmAutonomy
-            ? {
-                autonomousEnabled: state.linuxVmAutonomy.enabled,
-                adminPrivilegesVm: state.linuxVmAutonomy.adminPrivilegesVm,
-                adminPrivilegesMitek1: state.linuxVmAutonomy.adminPrivilegesMitek1,
-                mitek1InfrastructureManaged: state.linuxVmAutonomy.mitek1InfrastructureManaged,
-                commandAuthority: state.linuxVmAutonomy.commandAuthority,
-                cycleCount: state.linuxVmAutonomy.cycleCount,
-                lastCycleAt: state.linuxVmAutonomy.lastCycleAt,
-              }
-            : state.linuxVmChatUser.autonomousGovernance,
-        }
-      : state.linuxVmChatUser,
     metrics: {
       ...state.metrics,
       droppedFrames: 0,

@@ -337,19 +337,6 @@ export function applyUniversalRhythmicsMethod(
     state: {
       ...state,
       universalRhythmics: nextRhythmics,
-      linuxVmChatUser: state.linuxVmChatUser
-        ? {
-            ...state.linuxVmChatUser,
-            lastActiveAt: nowIso,
-            rhythmicsSelfLearning: {
-              algorithmId: UNIVERSAL_RHYTHMICS_ID,
-              formula: UNIVERSAL_RHYTHMICS_FORMULA,
-              learnedMethodsCount: nextRhythmics.totalLearnedMethods,
-              lastAppliedMethod: `${method.name} (${result.equationSummary})`,
-              activeMode: 'SCHEMA_RHYTHMICS_O0',
-            },
-          }
-        : state.linuxVmChatUser,
     },
   };
 }
@@ -423,19 +410,6 @@ export function teachUniversalRhythmicsMethod(
     state: {
       ...state,
       universalRhythmics: nextRhythmics,
-      linuxVmChatUser: state.linuxVmChatUser
-        ? {
-            ...state.linuxVmChatUser,
-            lastActiveAt: nowIso,
-            rhythmicsSelfLearning: {
-              algorithmId: UNIVERSAL_RHYTHMICS_ID,
-              formula: UNIVERSAL_RHYTHMICS_FORMULA,
-              learnedMethodsCount: nextRhythmics.totalLearnedMethods,
-              lastAppliedMethod: `${newMethod.name} (${appliedResult.equationSummary})`,
-              activeMode: 'SCHEMA_RHYTHMICS_O0',
-            },
-          }
-        : state.linuxVmChatUser,
     },
   };
 }

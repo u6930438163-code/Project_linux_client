@@ -177,10 +177,10 @@ export function evaluateSphericalStep0Network(
           ? `Rytm dialogowy (${wordCount} słów) · Mesh Hamachi ${meshState.activeNodesCount}×6 (${meshState.fullMeshEdgesCount} krawędzi 0D, Δt=0)`
           : 'Brak rytmu konwersacyjnego — tryb czuwania bez hałasu';
     } else if (bp.id === 'south-context') {
-      const historyCount = input.state.chatMessages?.length ?? 0;
+      const historyCount = input.state.consoleLines?.length ?? 0;
       observation = hasAttachments
         ? 'Bezpośrednia matryca załączników + pamięć wątku w Punkcie 0D Hamachi (w=1/6)'
-        : `Ciągłość kontekstu (${historyCount} wpisów · L=0 w punkcie sferycznym)`;
+        : `Ciągłość kontekstu konsoli (${historyCount} wpisów · L=0 w punkcie sferycznym)`;
     } else if (bp.id === 'east-project13') {
       observation = `f(${idx + 1})=${amplitudeA}·sin(${omegaFreq}t+${phaseAnglePhi})=${harmonicSample} · w=1/6 · ζ=${hasConversationalRhythm ? '0.00' : '0.08'}`;
     } else if (bp.id === 'west-antirhythm') {

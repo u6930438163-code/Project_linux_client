@@ -584,28 +584,6 @@ export function syncHamachiMeshIntoVmState(
   return {
     ...state,
     hamachiSphericalMesh: nextMesh,
-    linuxVmChatUser: state.linuxVmChatUser
-      ? {
-          ...state.linuxVmChatUser,
-          lastActiveAt: nowIso,
-          hamachiMesh: {
-            algorithmId: nextMesh.algorithmId,
-            activeNodesCount: nextMesh.activeNodesCount,
-            fullMeshEdgesCount: nextMesh.fullMeshEdgesCount,
-            totalSightlines: nextMesh.totalSphericalSightlines,
-            uniformPeerWeight: nextMesh.uniformPeerWeight,
-            activeVersionFilter: nextMesh.activeVersionFilter,
-            segmentLength: 0,
-            timeDeltaMs: 0,
-            coherencePct: nextMesh.coherencePct,
-            binaryFrame: nextMesh.binaryElectricalIdentity.digitalBinaryFrame,
-            meanVoltageMv: nextMesh.binaryElectricalIdentity.meanVoltageMv,
-            identityMatchPct: nextMesh.binaryElectricalIdentity.identityMatchPct,
-            algebra97StateX: 0,
-            algebra97DiffY: 0,
-          },
-        }
-      : state.linuxVmChatUser,
   };
 }
 

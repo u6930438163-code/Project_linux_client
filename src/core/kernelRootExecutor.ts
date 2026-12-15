@@ -94,17 +94,44 @@ export function isLegacyPolishOrchestrationCommand(command: string): boolean {
   );
 }
 
+const SHELL_LEADING_COMMAND_RE =
+  /^(?:ls|cd|pwd|cat|head|tail|less|more|grep|egrep|fgrep|rg|find|fd|wc|sort|uniq|cut|awk|sed|tr|echo|printf|uname|whoami|id|ps|top|htop|free|df|du|uptime|date|cal|env|export|printenv|which|whereis|type|file|stat|touch|mkdir|rmdir|rm|cp|mv|ln|chmod|chown|chgrp|tar|gzip|gunzip|zip|unzip|curl|wget|ping|ip|ss|netstat|dig|nslookup|ssh|scp|rsync|git|node|npm|npx|tsx|python|python3|pip|pip3|bash|sh|zsh|docker|systemctl|journalctl|dmesg|mount|umount|lsblk|lscpu|nproc|kill|pkill|xargs|tee|diff|patch|sleep|true|false|test|man|help|exit|clear|history|sync|kstatus|kinfo|kmod|kmodules|lsmod|kbench|kdiag|kupgrade|khistory|khelp|calc|npstatus|np10|abstatus|abarkus|abacsc|abdka|abevolve|nexus_status|nexus_search|nexus_bridge)\b/i;
+
+const CONVERSATIONAL_GREETING_OR_WORD_RE =
+  /^(?:cze[śs][ćc]|hej|heja|hejka|siema|siemanko|witaj|halo|dobry|dzie[ńn]\s+dobry|dobry\s+wiecz[óo]r|dobrej\s+nocy|dobranoc|dzien\s+dobry|hello|hi|hey|yo|sup|ok|okej|super|dzięki|dzieki|dziękuję|dziekuje|prosz[ęe]|prosze|tak|nie|no|hmm+|aha|co\s+tam|co\s+s[łl]ycha[ćc]|jak\s+leci|kim\s+jeste[śs]|jeste[śs]\s+tam|porozmawiajmy|pogadajmy|opowiedz)\b/i;
+
+export function isConversationalConsoleInput(command: string): boolean {
+  const trimmed = command.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith('/root ')) return false;
+  if (trimmed.startsWith('/') || trimmed.startsWith('./') || trimmed.startsWith('../')) return false;
+  if (/[|;&><$`=\\]/.test(trimmed)) return false;
+
+  const firstToken = trimmed.split(/\s+/)[0]?.toLowerCase() ?? '';
+  if (SHELL_LEADING_COMMAND_RE.test(firstToken)) return false;
+
+  if (CONVERSATIONAL_GREETING_OR_WORD_RE.test(trimmed)) return true;
+  if (trimmed.endsWith('?')) return true;
+  if (/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/.test(trimmed)) return true;
+
+  const words = trimmed.split(/\s+/);
+  if (words.length >= 2) return true;
+  return false;
+}
+
 export function looksLikeNaturalLanguageDirective(command: string): boolean {
   const trimmed = command.trim();
   if (!trimmed) return false;
-  // Contains Polish diacritics outside quoted paths or multi-word prose sentences without typical shell flags/pipes
+  if (isConversationalConsoleInput(trimmed)) {
+    return true;
+  }
   const words = trimmed.split(/\s+/);
   const hasPolishDiacritics = /[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/.test(trimmed);
-  if (hasPolishDiacritics && words.length >= 2 && !trimmed.includes('echo ')) {
+  if (hasPolishDiacritics && !trimmed.includes('echo ')) {
     return true;
   }
   if (
-    words.length >= 4 &&
+    words.length >= 3 &&
     !/[|;&><$`=]/.test(trimmed) &&
     !trimmed.startsWith('/') &&
     !trimmed.startsWith('./')

@@ -1,5 +1,10 @@
 import type { SubagentAgentId } from '../types/transmission';
-import { hasExplicitClearChatOrBufferIntent } from './serverChatMerge';
+
+function hasExplicitClearConsoleBufferIntent(lower: string): boolean {
+  return /\b(?:wyczy[śs][ćc]|opr[óo][żz]nij|clear|reset)\s+(?:bufor|bufora|konsol[ęei]|konsole)\b/i.test(
+    lower
+  );
+}
 
 export function shouldEnableSubagentTools(
   userText: string,
@@ -30,7 +35,7 @@ export function shouldEnableSubagentTools(
     /\b(?:przetwarzani\w*\s+polece[ńne]*|wykonaj\s+polecenie|polece[ńne]*\s+w\s+(?:tym\s+projekcie|aistudio))\b/,
   ];
 
-  if (hasExplicitClearChatOrBufferIntent(lower, 'any') || toolTriggerPatterns.some((re) => re.test(lower))) {
+  if (hasExplicitClearConsoleBufferIntent(lower) || toolTriggerPatterns.some((re) => re.test(lower))) {
     return true;
   }
 

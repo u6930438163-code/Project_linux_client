@@ -179,29 +179,6 @@ export function createInitialLinuxVmAutonomyState(
   };
 }
 
-function syncAutonomyIntoChatUser(
-  state: VmTransmissionState,
-  autonomy: LinuxShadowVmAutonomyState,
-  nowIso: string
-): VmTransmissionState['linuxVmChatUser'] {
-  if (!state.linuxVmChatUser) return state.linuxVmChatUser;
-  return {
-    ...state.linuxVmChatUser,
-    status: 'ONLINE_IN_RHYTHM',
-    rhythmCoherencePct: 100,
-    lastActiveAt: nowIso,
-    autonomousGovernance: {
-      autonomousEnabled: autonomy.enabled,
-      adminPrivilegesVm: autonomy.adminPrivilegesVm,
-      adminPrivilegesMitek1: autonomy.adminPrivilegesMitek1,
-      mitek1InfrastructureManaged: autonomy.mitek1InfrastructureManaged,
-      commandAuthority: autonomy.commandAuthority,
-      cycleCount: autonomy.cycleCount,
-      lastCycleAt: autonomy.lastCycleAt,
-    },
-  };
-}
-
 export function applyLinuxVmAutonomyAndMitek1Admin(
   state: VmTransmissionState,
   options?: ApplyLinuxVmAutonomyOptions
@@ -352,7 +329,6 @@ export function applyLinuxVmAutonomyAndMitek1Admin(
     lastSyncedAt: nowIso,
     kernelRoot: nextKernelRoot,
     linuxVmAutonomy: nextAutonomy,
-    linuxVmChatUser: syncAutonomyIntoChatUser(state, nextAutonomy, nowIso),
     fleet: {
       ...state.fleet,
       assets: updatedFleetAssets,
@@ -458,7 +434,6 @@ export function manageMitek1Subsystem(
     ...state,
     lastSyncedAt: nowIso,
     linuxVmAutonomy: nextAutonomy,
-    linuxVmChatUser: syncAutonomyIntoChatUser(state, nextAutonomy, nowIso),
     consoleLines: [
       ...state.consoleLines,
       makeConsoleLine('system', `[ZARZĄD MITEK_1 · LINUX_SHADOW_SI_VM] ${summary}`, nowIso),
@@ -553,7 +528,6 @@ export function runLinuxVmAutonomousCycle(
     ...state,
     lastSyncedAt: nowIso,
     linuxVmAutonomy: nextAutonomy,
-    linuxVmChatUser: syncAutonomyIntoChatUser(state, nextAutonomy, nowIso),
   };
 
   nextState = syncHamachiMeshIntoVmState(nextState, summary, nowIso);

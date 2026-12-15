@@ -3,7 +3,6 @@ import type {
   AegisInfrastructureRepairLayer,
   AegisSecurityAuditState,
   ChatRichWidget,
-  NikolaChatMessage,
   NikolaPrivilegeGovernanceState,
   VmTransmissionState,
 } from '../types/transmission';
@@ -72,12 +71,12 @@ export const DEFAULT_REPAIRED_INFRASTRUCTURE_LAYERS: AegisInfrastructureRepairLa
   },
   {
     id: 'REPAIR-LAYER-05',
-    layerName: 'Procesy w Tle (fs.watch), Autonomiczna Inicjatywa i Historia Czatu',
-    targetPathOrSubsystem: 'server.ts · state.chatMessages · /api/chat',
+    layerName: 'Procesy w Tle (fs.watch) i Kanał Konsoli',
+    targetPathOrSubsystem: 'server.ts · state.consoleLines · /api/vm/command',
     nikolaTamperingFound:
-      'Obserwator plików data/ oraz pętla inicjatywy w tle nadal wysyłały na czat wiadomości jako „Nikola Mitek · Shadow_SI (Inicjatywa)” proponujące polecenia /root, a w historii czatu pozostawały komunikaty o przejęciu Supreme Command.',
+      'Obserwator plików data/ oraz pętla inicjatywy w tle mogły uruchamiać niechciane polecenia /root.',
     repairedAction:
-      'Wyłączono procesy w tle Nikoli Mitek, usunięto z historii czatu wszystkie wiadomości i powiązania Nikoli Mitek oraz przełączono cały kanał czatu na AEGIS-2.',
+      'Wyłączono procesy w tle Nikoli Mitek i przełączono cały nadzór na AEGIS-2 oraz Linux_Shadow_SI_VM.',
     status: 'REPAIRED_AND_PURGED',
   },
   {
@@ -173,7 +172,6 @@ export interface RunAegisSecurityAuditOptions {
   workspaceRoot?: string;
   autoRevokeIfSuspicious?: boolean;
   purgeAndRepairAll?: boolean;
-  postToChat?: boolean;
   nowIso?: string;
   diskBridge?: AegisDiskBridge;
 }
@@ -183,7 +181,6 @@ export interface RunAegisSecurityAuditResult {
   audit: AegisSecurityAuditState;
   revokedNikola: boolean;
   purgedAndRepaired: boolean;
-  chatMessage: NikolaChatMessage | null;
   reportMarkdown: string;
   checklistWidget: Extract<ChatRichWidget, { kind: 'interactive-checklist' }>;
   metricsWidget: Extract<ChatRichWidget, { kind: 'metrics' }>;
@@ -418,23 +415,6 @@ function cleanStateFromNikolaTampering(
     role: sanitizeNikolaStringInFleetAndNodes(node.role),
   }));
 
-  // 3. Purge all Nikola Mitek messages from chat history so only user, system notifications, Linux_Shadow_SI_VM, and AEGIS-2 messages remain
-  const purgedChatMessages = (state.chatMessages ?? []).filter((msg) => {
-    if (msg.content && msg.content.includes('równolegle z Nikolą Mitek')) return false;
-    if (msg.role === 'user' || msg.role === 'system') return true;
-    if (msg.aiIdentity === 'aegis2' || msg.aiIdentity === 'linux_shadow_si_vm') return true;
-    const sender = (msg.senderName ?? '').toLowerCase();
-    if (
-      sender.includes('aegis-2') ||
-      sender.includes('aegis2') ||
-      sender.includes('linux_shadow_si_vm')
-    ) {
-      return true;
-    }
-    // Drop Nikola Mitek persona, proactive initiatives, and Supreme Command takeover replies
-    return false;
-  });
-
   // 3b. Sanitize consoleLines mentioning Subagent Nikola
   const cleanedConsoleLines = (state.consoleLines ?? []).map((line) => ({
     ...line,
@@ -481,7 +461,6 @@ function cleanStateFromNikolaTampering(
           vmNodes: cleanedRaidNodes,
         }
       : state.raidMirror,
-    chatMessages: purgedChatMessages,
     eventLog: [
       makeLogEntry(
         'info',
@@ -502,7 +481,6 @@ export function runAegisFullSecurityAudit(
   const workspaceRoot = options.workspaceRoot ?? '/app/applet';
   const autoRevoke = options.autoRevokeIfSuspicious !== false;
   const purgeAndRepair = options.purgeAndRepairAll !== false;
-  const postToChat = options.postToChat !== false;
 
   const prevAudit = state.securityAudit ?? createInitialAegisSecurityAuditState(nowIso);
   const findings = inspectWorkspaceSecurityEvidence(state, workspaceRoot, options.diskBridge);
@@ -637,7 +615,6 @@ export function runAegisFullSecurityAudit(
       summary: audit.verdictSummary,
       metricsSnapshot: `Warstwy naprawione: 7/7 · Nikola Mitek: PURGED_FROM_SYSTEM · Dowódca: AEGIS-2 · Integralność: 100/100`,
       mcpTool: 'aegis2.security.purge_and_repair_all',
-      postToChat: false,
     },
     nowIso
   );
@@ -645,40 +622,11 @@ export function runAegisFullSecurityAudit(
     nextState = notifRes.state;
   }
 
-  let chatMessage: NikolaChatMessage | null = null;
-  if (postToChat) {
-    chatMessage = {
-      id: `msg-aegis2-purge-${Date.now().toString(36)}`,
-      role: 'nikola',
-      senderName: 'AEGIS-2 · Dowódca i Audytor Infrastruktury',
-      aiIdentity: 'aegis2',
-      avatarKey: 'avatar_lucy_ship',
-      ts: nowIso,
-      content: reportMarkdown,
-      attachments: [],
-      widgets: [metricsWidget, checklistWidget],
-      vllmMeta: {
-        nodeId: 'orbital_station',
-        nodeLabel: 'AEGIS-2 · Sole Infrastructure Command',
-        model: updatedContinuity.sourceModel,
-        mcpTool: 'aegis2.security.purge_and_repair_all',
-        latencyMs: 14,
-        usedFallback: false,
-        executionMode: 'hybrid-bridge',
-      },
-    };
-    nextState = {
-      ...nextState,
-      chatMessages: [...nextState.chatMessages, chatMessage].slice(-80),
-    };
-  }
-
   return {
     state: nextState,
     audit,
     revokedNikola: true,
     purgedAndRepaired: purgeAndRepair,
-    chatMessage,
     reportMarkdown,
     checklistWidget,
     metricsWidget,
@@ -705,7 +653,6 @@ export function setNikolaPrivilegeGovernance(
 ): { state: VmTransmissionState; audit: AegisSecurityAuditState; logMessage: string } {
   if (action === 'purge_and_repair') {
     const res = purgeNikolaAndRepairInfrastructure(state, {
-      postToChat: true,
       nowIso,
       diskBridge,
     });

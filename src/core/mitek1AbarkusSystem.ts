@@ -1057,7 +1057,7 @@ export function buildVmAbarkusTelemetrySnapshot(
   const vramTotal = Math.max(1, vmState?.resources?.hostTotalVramGb ?? 48);
   const cpuPct = clamp(vmState?.metrics?.cpuPercent ?? 28, 1, 100);
   const raidPct = clamp(vmState?.raidMirror?.syncPercent ?? 100, 0, 100);
-  const aiCoherence = clamp(vmState?.linuxVmChatUser?.rhythmCoherencePct ?? 98.5, 50, 100);
+  const aiCoherence = clamp(vmState?.mitek1Abarkus?.evolution?.fitnessPct ?? 98.5, 50, 100);
 
   const makePair = (
     metricId: string,

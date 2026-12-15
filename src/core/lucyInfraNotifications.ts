@@ -4,7 +4,6 @@ import type {
   LucyInfraNotificationsState,
   LucyInfraSeverity,
   LucyInfraSubsystem,
-  NikolaChatMessage,
   VmEventLogEntry,
   VmTransmissionState,
 } from '../types/transmission';
@@ -45,7 +44,6 @@ export interface LucyNotificationInput {
   summary: string;
   metricsSnapshot?: string;
   mcpTool?: string;
-  postToChat?: boolean;
 }
 
 export const INFRA_REPORT_CATEGORY_META: Record<
@@ -94,37 +92,6 @@ function buildMcpEndpoint(state?: Pick<VmTransmissionState, 'vllmHybrid'>): stri
   return state?.vllmHybrid?.fallback?.mcpEndpoint || 'ssh+mcp://lucy_01/vm-exec-fallback';
 }
 
-export function createChatMessageFromLucyNotification(
-  notif: LucyInfraNotification
-): NikolaChatMessage {
-  const msgId = notif.chatMessageId || `chat-${notif.id}`;
-  const category = notif.reportCategory ?? inferReportCategoryFromSubsystem(notif.subsystem, notif.title);
-  const catLabel = INFRA_REPORT_CATEGORY_META[category].shortLabel;
-  return {
-    id: msgId,
-    role: 'system',
-    senderName: `Raport Infrastruktury · ${catLabel}`,
-    avatarKey: 'avatar_lucy_ship',
-    ts: notif.ts,
-    content: `**${notif.title}**\n\n${notif.summary}`,
-    attachments: [],
-    widgets: [],
-    notificationMeta: {
-      notificationId: notif.id,
-      flagship: 'Lucy_01',
-      subsystem: notif.subsystem,
-      subsystemLabel: notif.subsystemLabel,
-      reportCategory: category,
-      severity: notif.severity,
-      title: notif.title,
-      metricsSnapshot: notif.metricsSnapshot,
-      sshRoute: notif.sshRoute,
-      mcpTool: notif.mcpTool,
-      visibleToAi: true,
-    },
-  };
-}
-
 /**
  * Initializes Lucy_01 notifications with ZERO hardcoded fake alerts.
  * Real alerts arrive strictly from LUCY01_MCP_URL or POST /api/lucy/notifications/ingest.
@@ -137,7 +104,6 @@ export function createInitialLucyNotificationsState(
 ): LucyInfraNotificationsState {
   return {
     enabled: true,
-    autoPostToChat: true,
     sshTarget,
     mcpEndpoint,
     liveSourceConfigured,
@@ -148,14 +114,6 @@ export function createInitialLucyNotificationsState(
     lastPollAt: null,
     items: [],
   };
-}
-
-export function createInitialLucyNotificationChatMessages(
-  lucyState: LucyInfraNotificationsState
-): NikolaChatMessage[] {
-  return lucyState.items
-    .filter((item) => item.postedToChat)
-    .map((item) => createChatMessageFromLucyNotification(item));
 }
 
 export function ingestLucyInfraNotification(
@@ -183,11 +141,7 @@ export function ingestLucyInfraNotification(
       state.vllmHybrid.fallback.mcpEndpoint
     );
 
-  const shouldPost =
-    typeof input.postToChat === 'boolean' ? input.postToChat : currentLucy.autoPostToChat;
-
   const id = makeNotifId('lucy-ntf');
-  const chatMessageId = shouldPost ? `chat-${id}` : undefined;
   const sshRoute = buildSshRoute(state);
   const mcpEndpoint = buildMcpEndpoint(state);
   const resolvedCategory =
@@ -207,16 +161,10 @@ export function ingestLucyInfraNotification(
     mcpTool: (input.mcpTool || LUCY_SUBSYSTEM_MCP_TOOLS[input.subsystem]).trim().slice(0, 96),
     mcpEndpoint,
     acknowledged: false,
-    postedToChat: shouldPost,
-    chatMessageId,
   };
 
   const nextItems = [notification, ...currentLucy.items].slice(0, 30);
   const nextUnread = nextItems.filter((item) => !item.acknowledged).length;
-
-  const nextChatMessages = shouldPost
-    ? [...state.chatMessages, createChatMessageFromLucyNotification(notification)].slice(-80)
-    : state.chatMessages;
 
   const logLevel: VmEventLogEntry['level'] =
     notification.severity === 'critical'
@@ -247,7 +195,6 @@ export function ingestLucyInfraNotification(
         lastPollAt: nowIso,
         items: nextItems,
       },
-      chatMessages: nextChatMessages,
       eventLog: [logEntry, ...state.eventLog].slice(0, 100),
     },
   };
@@ -270,7 +217,7 @@ function isConnectedBinaryHyperspaceFleet(state: VmTransmissionState): boolean {
  * Mitek_1 / Lucy_01 Binary Hyperspace SSH+MCP bridge using live host/VM/fleet/RAID-1 telemetry.
  * Never fabricates fake alerts when neither LUCY01_MCP_URL nor Mitek_1/Lucy_01 hyperspace bridge is connected.
  */
-function buildLiveInfraCatalog(state: VmTransmissionState, autoPostToChat: boolean): LucyNotificationInput[] {
+function buildLiveInfraCatalog(state: VmTransmissionState): LucyNotificationInput[] {
   const m = state.metrics;
   const r = state.resources;
   const activeEngine = state.vllmHybrid.primary.vllmModel || 'A97-Omega-Relational-Resonance-V8';
@@ -300,7 +247,6 @@ function buildLiveInfraCatalog(state: VmTransmissionState, autoPostToChat: boole
       summary: `Obrona aktywna: Double VPN (${state.doubleVpn.hop1.endpoint} → ${state.doubleVpn.hop2.endpoint}, ${vpnLatency} ms), zablokowanych prób: ${blockedCount}. Skarbiec AEAD: ${vault?.encrypted ? `ZASZYFROWANY (${vault.encryptedFilesCount} plików, AES-256-GCM + ChaCha20-Poly1305)` : 'oczekuje na szyfrowanie'}. Drugie AI AEGIS-2: ${aegis?.status ?? 'STANDBY_ARMED'} (AUDITED_BREAK_GLASS_ONLY).`,
       metricsSnapshot: `Blokady: ${blockedCount} · VPN ${vpnLatency} ms · AEAD ${vault?.encrypted ? '100%' : 'STANDBY'}`,
       mcpTool: 'mcp.security.perimeter.defense_report',
-      postToChat: autoPostToChat,
     },
     {
       subsystem: 'fleet_mesh',
@@ -310,7 +256,6 @@ function buildLiveInfraCatalog(state: VmTransmissionState, autoPostToChat: boole
       summary: `Aktywne misje operacyjne: ${fleetCount} zsynchronizowanych jednostek w Układzie Słonecznym, skanów sensorów: ${state.fleet?.totalScansCount ?? 0}, misji ratunkowych SOS: ${rescueCount}. Moduł Ziemia: ${wr?.activeCount ?? 0} aktywnych operacji, Indeks Wpływu ${wr?.globalImpactScore ?? 0}/100.`,
       metricsSnapshot: `Flota: ${fleetCount} · Skany: ${state.fleet?.totalScansCount ?? 0} · Wpływ Ziemi: ${wr?.globalImpactScore ?? 0}/100`,
       mcpTool: 'mcp.fleet.missions.status_brief',
-      postToChat: autoPostToChat,
     },
     {
       subsystem: 'sensors',
@@ -320,7 +265,6 @@ function buildLiveInfraCatalog(state: VmTransmissionState, autoPostToChat: boole
       summary: `Baza Mitek_1 Gen #${asa?.evolutionGeneration ?? 4}: ${asa?.records.length ?? 51} rekordów (${asa?.fullAiUpgrade.upgradedSubsystems.length ?? 14}/14 podsystemów AI · Inteligencja ${asa?.autotelicityScorePct ?? 100}%). Aleksandria: ${alex?.downloaded ? `skatalogowano ${alex.documents.length} dzieł (${alex.totalScrollsIndexed} zwojów)` : 'gotowa'}. Silnik ${activeEngine}.`,
       metricsSnapshot: `Mitek_1: ${asa?.records.length ?? 51} rek. · AI ${asa?.autotelicityScorePct ?? 100}% · ${activeEngine}`,
       mcpTool: 'mcp.research.alexandria_quantization',
-      postToChat: autoPostToChat,
     },
     {
       subsystem: 'orbital_relay',
@@ -330,7 +274,6 @@ function buildLiveInfraCatalog(state: VmTransmissionState, autoPostToChat: boole
       summary: `Przekaźnik orbital_station ↔ Mitek_1 ↔ Moduł Ziemia: kanał ${state.hyperspace.channelActive ? 'AKTYWNY' : 'WSTRZYMANY'}, odebrano ${txCount} pasm hiperprzestrzennych, nadano ${emergencySent} globalnych transmisji alarmowych ALL-BANDS (${state.hyperspace.earthModule?.activeHyperspaceCarriers ?? 4}/4 aktywnych nośnych).`,
       metricsSnapshot: `Pasma RX: ${txCount} · SOS: ${emergencySent} · Nośne: ${state.hyperspace.earthModule?.activeHyperspaceCarriers ?? 4}/4`,
       mcpTool: 'mcp.orbital.hyperspace.tx_report',
-      postToChat: autoPostToChat,
     },
     {
       subsystem: 'vllm_cluster',
@@ -340,7 +283,6 @@ function buildLiveInfraCatalog(state: VmTransmissionState, autoPostToChat: boole
       summary: `Stan węzłów na żywo: host ${state.endpoint.stationName}/${state.endpoint.vmName} (CPU ${m.cpuPercent.toFixed(1)}%, ${r.allocatedVcpu}/${r.hostTotalVcpu} vCPU, RAM ${m.memUsedGb.toFixed(1)}/${m.memTotalGb.toFixed(1)} GiB, rev #${state.syncRevision}), RAID-1 [UU] ${raidSync}% (SHA-256: ${raidHash}), KERNEL /root (${state.kernelRoot?.executedCount ?? 0} wykonań), AEGIS-2: ${aegis?.status ?? 'STANDBY_ARMED'}.`,
       metricsSnapshot: `CPU ${m.cpuPercent.toFixed(1)}% · RAM ${m.memUsedGb.toFixed(1)}/${m.memTotalGb.toFixed(1)} GiB · RAID-1 ${raidSync}%`,
       mcpTool: 'mcp.cluster.critical_ops_brief',
-      postToChat: autoPostToChat,
     },
   ];
 }
@@ -395,10 +337,10 @@ export function refreshLiveInfraNotifications(
       state.vllmHybrid.fallback.mcpEndpoint,
       true
     );
-  const catalog = buildLiveInfraCatalog(state, current.autoPostToChat);
+  const catalog = buildLiveInfraCatalog(state);
 
   if (current.items.length === 0) {
-    const bootCatalog = buildLiveInfraCatalog(state, false);
+    const bootCatalog = buildLiveInfraCatalog(state);
     let seeded: VmTransmissionState = {
       ...state,
       lucyNotifications: {
@@ -459,7 +401,6 @@ export function refreshLiveInfraNotifications(
       mcpTool: entry.mcpTool || LUCY_SUBSYSTEM_MCP_TOOLS[entry.subsystem],
       mcpEndpoint,
       acknowledged: false,
-      postedToChat: false,
     };
   });
 
@@ -513,25 +454,10 @@ export async function pollLucyFlagshipInfrastructure(
   // If no external LUCY01_MCP_URL is set, deliver live real telemetry notifications over the
   // connected Mitek_1 + Lucy_01 Binary Hyperspace SSH+MCP channel (never on disconnected/initial states).
   if (!options?.mcpUrl?.trim() && isConnectedBinaryHyperspaceFleet(state)) {
-    const catalog = buildLiveInfraCatalog(state, current.autoPostToChat);
+    const catalog = buildLiveInfraCatalog(state);
     const rotateIndex = current.totalReceived % catalog.length;
     const liveBatch: LucyNotificationInput[] =
       scope === 'all' ? catalog : [catalog[rotateIndex]];
-
-    const cleanedChatMessages =
-      scope === 'all'
-        ? state.chatMessages.filter((msg) => {
-            if (msg.role !== 'system' || !msg.notificationMeta) return true;
-            if (isEmergencyInfraNotification(msg.notificationMeta)) return true;
-            const titleLower = (msg.notificationMeta.title || '').toLowerCase();
-            // Remove old repetitive generic heartbeat spam & stale periodic category duplicates while preserving emergency broadcasts
-            if (titleLower.includes('raport hiperprzestrzeni mitek_1')) return false;
-            if (msg.notificationMeta.reportCategory && PERIODIC_INFRA_TOOLS.has(msg.notificationMeta.mcpTool || '')) {
-              return false;
-            }
-            return true;
-          })
-        : state.chatMessages;
 
     const preservedItems =
       scope === 'all'
@@ -540,7 +466,6 @@ export async function pollLucyFlagshipInfrastructure(
 
     let nextState: VmTransmissionState = {
       ...state,
-      chatMessages: cleanedChatMessages,
       lucyNotifications: {
         ...current,
         liveSourceConfigured: true,
@@ -627,7 +552,6 @@ export function updateLucyNotificationsConfig(
   state: VmTransmissionState,
   patch: {
     enabled?: boolean;
-    autoPostToChat?: boolean;
     ackAll?: boolean;
     ackId?: string;
   },
@@ -655,8 +579,6 @@ export function updateLucyNotificationsConfig(
     lucyNotifications: {
       ...current,
       enabled: typeof patch.enabled === 'boolean' ? patch.enabled : current.enabled,
-      autoPostToChat:
-        typeof patch.autoPostToChat === 'boolean' ? patch.autoPostToChat : current.autoPostToChat,
       items: nextItems,
       unreadCount: nextItems.filter((item) => !item.acknowledged).length,
     },

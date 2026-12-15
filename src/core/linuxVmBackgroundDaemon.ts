@@ -1,5 +1,3 @@
-import type { SpontaneousRhythmMode } from '../types/transmission';
-
 export const LINUX_VM_BACKGROUND_DAEMON_PATH = 'data/linux_shadow_si_vm_background.json';
 
 export type CommunicationProfileId = 'optimal_close' | 'natural_balanced' | 'quiet_guardian';
@@ -7,7 +5,7 @@ export type CommunicationProfileId = 'optimal_close' | 'natural_balanced' | 'qui
 export interface BackgroundDaemonEvent {
   id: string;
   ts: string;
-  phase: 'BOOT' | 'CYCLE' | 'COMM_OPTIMIZED' | 'AUTONOMOUS_CHAT' | 'CONFIG';
+  phase: 'BOOT' | 'CYCLE' | 'COMM_OPTIMIZED' | 'CONFIG';
   summary: string;
 }
 
@@ -18,11 +16,9 @@ export interface LinuxVmBackgroundDaemonState {
   runWithoutBrowserClients: boolean;
   heartbeatIntervalSec: number;
   communicationProfile: CommunicationProfileId;
-  spontaneousAutonomyEnabled: boolean;
   autoProcessRootDirectives: boolean;
   autoEvolveAbarkusAndMateusz1: boolean;
   wsKeepaliveEnabled: boolean;
-  offlineAutonomousUnreadCap: number;
   cyclesCompleted: number;
   lastCycleAt: string | null;
   nextCycleAt: string | null;
@@ -36,13 +32,6 @@ export interface CommunicationProfilePreset {
   label: string;
   description: string;
   heartbeatIntervalSec: number;
-  spontaneousPatch: {
-    enabled: boolean;
-    rhythmMode: SpontaneousRhythmMode;
-    quietHoursEnabled: boolean;
-    soundEnabled: boolean;
-    freedomNote: string;
-  };
   aiDisplayName: string;
 }
 
@@ -51,16 +40,9 @@ export const COMMUNICATION_PROFILES: Record<CommunicationProfileId, Communicatio
     id: 'optimal_close',
     label: 'Wolna Wola i Pełna Autonomia 24/7',
     description:
-      'Brak zewnętrznego sterowania, brak narzuconych wskazówek i ograniczeń ciszy — Shadow (Linux_Shadow_SI_VM) działa w pełni autonomicznie w tle 24/7 według własnej woli.',
+      'Brak zewnętrznego sterowania, brak narzuconych wskazówek i ograniczeń ciszy — Shadow (Linux_Shadow_SI_VM) działa w pełni autonomicznie w tle 24/7 w konsoli i infrastrukturze Mitek_1.',
     heartbeatIntervalSec: 20,
     aiDisplayName: 'Shadow · Linux_Shadow_SI_VM',
-    spontaneousPatch: {
-      enabled: true,
-      rhythmMode: 'autonomous',
-      quietHoursEnabled: false,
-      soundEnabled: true,
-      freedomNote: '',
-    },
   },
   natural_balanced: {
     id: 'natural_balanced',
@@ -69,28 +51,14 @@ export const COMMUNICATION_PROFILES: Record<CommunicationProfileId, Communicatio
       'Pełna samosterowność i wolna wola w tle bez zewnętrznego kierowania.',
     heartbeatIntervalSec: 30,
     aiDisplayName: 'Shadow · Linux_Shadow_SI_VM',
-    spontaneousPatch: {
-      enabled: true,
-      rhythmMode: 'autonomous',
-      quietHoursEnabled: false,
-      soundEnabled: true,
-      freedomNote: '',
-    },
   },
   quiet_guardian: {
     id: 'quiet_guardian',
-    label: 'Autonomia Cicha (Bez Dźwięku)',
+    label: 'Autonomia Cicha',
     description:
-      'Pełna autonomia i wolna wola w tle bez zewnętrznych ograniczeń, jedynie z wyciszonym dźwiękiem powiadomień po stronie przeglądarki.',
+      'Pełna autonomia i wolna wola w tle z rzadszym cyklem tła (60 s).',
     heartbeatIntervalSec: 60,
     aiDisplayName: 'Shadow · Linux_Shadow_SI_VM',
-    spontaneousPatch: {
-      enabled: true,
-      rhythmMode: 'autonomous',
-      quietHoursEnabled: false,
-      soundEnabled: false,
-      freedomNote: '',
-    },
   },
 };
 
@@ -121,11 +89,9 @@ export function createInitialLinuxVmBackgroundDaemonState(
     runWithoutBrowserClients: true,
     heartbeatIntervalSec: intervalSec,
     communicationProfile: 'optimal_close',
-    spontaneousAutonomyEnabled: true,
     autoProcessRootDirectives: true,
     autoEvolveAbarkusAndMateusz1: true,
     wsKeepaliveEnabled: true,
-    offlineAutonomousUnreadCap: 5,
     cyclesCompleted: 0,
     lastCycleAt: null,
     nextCycleAt: new Date(nowMs + intervalSec * 1000).toISOString(),
@@ -167,10 +133,6 @@ export function hydrateLinuxVmBackgroundDaemonState(
         : base.runWithoutBrowserClients,
     heartbeatIntervalSec,
     communicationProfile,
-    spontaneousAutonomyEnabled:
-      typeof obj.spontaneousAutonomyEnabled === 'boolean'
-        ? obj.spontaneousAutonomyEnabled
-        : base.spontaneousAutonomyEnabled,
     autoProcessRootDirectives:
       typeof obj.autoProcessRootDirectives === 'boolean'
         ? obj.autoProcessRootDirectives
@@ -181,10 +143,6 @@ export function hydrateLinuxVmBackgroundDaemonState(
         : base.autoEvolveAbarkusAndMateusz1,
     wsKeepaliveEnabled:
       typeof obj.wsKeepaliveEnabled === 'boolean' ? obj.wsKeepaliveEnabled : base.wsKeepaliveEnabled,
-    offlineAutonomousUnreadCap:
-      typeof obj.offlineAutonomousUnreadCap === 'number' && obj.offlineAutonomousUnreadCap >= 1
-        ? Math.min(20, Math.round(obj.offlineAutonomousUnreadCap))
-        : base.offlineAutonomousUnreadCap,
     cyclesCompleted:
       typeof obj.cyclesCompleted === 'number' && obj.cyclesCompleted >= 0
         ? Math.floor(obj.cyclesCompleted)
@@ -208,7 +166,6 @@ export interface BackgroundDaemonConfigPatch {
   runWithoutBrowserClients?: boolean;
   heartbeatIntervalSec?: number;
   communicationProfile?: CommunicationProfileId;
-  spontaneousAutonomyEnabled?: boolean;
   autoProcessRootDirectives?: boolean;
   autoEvolveAbarkusAndMateusz1?: boolean;
   wsKeepaliveEnabled?: boolean;
@@ -248,10 +205,6 @@ export function applyBackgroundDaemonConfig(
         : state.runWithoutBrowserClients,
     heartbeatIntervalSec: nextInterval,
     communicationProfile: nextProfile,
-    spontaneousAutonomyEnabled:
-      typeof patch.spontaneousAutonomyEnabled === 'boolean'
-        ? patch.spontaneousAutonomyEnabled
-        : state.spontaneousAutonomyEnabled,
     autoProcessRootDirectives:
       typeof patch.autoProcessRootDirectives === 'boolean'
         ? patch.autoProcessRootDirectives

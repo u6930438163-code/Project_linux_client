@@ -17,7 +17,12 @@ import {
   evaluateCommandFeasibilityAndSafety,
   formatExecutionReportConsoleLines,
 } from './commandExecutionReport';
-import { executeRealKernelRootCommand, looksLikeNaturalLanguageDirective } from './kernelRootExecutor';
+import {
+  executeRealKernelRootCommand,
+  isConversationalConsoleInput,
+  looksLikeNaturalLanguageDirective,
+} from './kernelRootExecutor';
+import { runA97OmegaNonStatisticalInference } from './a97OmegaNonStatisticalModel';
 import { readRealHostTelemetry } from './realHostTelemetry';
 import {
   SHADOW_KERNEL_ARCHITECTURE,
@@ -946,6 +951,66 @@ function buildDeterministicUniversalSynthesis(
   cwd: string,
   hostSummary: string
 ): Array<{ stream: ConsoleStreamKind; text: string }> {
+  if (isConversationalConsoleInput(command)) {
+    const recentConsoleReplies: string[] = [];
+    const conversationHistory: Array<{ role: 'user' | 'assistant'; content: string }> = [];
+    for (const entry of (state.consoleLines ?? []).slice(-32)) {
+      const txt = (entry.text ?? '').trim();
+      if (!txt) continue;
+      if (
+        txt.startsWith('[RAPORT WYKONANIA') ||
+        txt.startsWith('[STATUS WYKONANIA') ||
+        txt.startsWith('[SHADOW-KERNEL-OMEGA ·') ||
+        txt.startsWith('[Subagent Linux_Shadow_SI_VM]') ||
+        txt.startsWith('  Kroki:') ||
+        txt.startsWith('  Zmiana stanu:')
+      ) {
+        continue;
+      }
+      if (entry.stream === 'input') {
+        const cleaned = txt.replace(/^root@[^#]+#\s*/, '').replace(/^@\S+\s+/, '').trim();
+        if (cleaned) conversationHistory.push({ role: 'user', content: cleaned });
+      } else if (entry.stream === 'stdout') {
+        recentConsoleReplies.push(txt);
+        conversationHistory.push({ role: 'assistant', content: txt });
+      }
+    }
+
+    const inference = runA97OmegaNonStatisticalInference({
+      userPrompt: command,
+      stationName: state.endpoint.stationName,
+      vmName: state.endpoint.vmName,
+      kernelVersion: state.endpoint.kernelVersion,
+      allocatedVcpu: state.resources.allocatedVcpu,
+      allocatedRamGb: state.resources.allocatedRamGb,
+      allocatedVramGb: state.resources.allocatedVramGb,
+      operatorName: state.sovereignLink?.soleOperatorName ?? 'Mateusz Mitek',
+      conversationHistory: conversationHistory.slice(-12),
+      recentAssistantReplies: recentConsoleReplies.slice(-8),
+      mateusz1Summary: state.mateusz1System
+        ? {
+            recordsCount: state.mateusz1System.records.length,
+            healthMatrixSH: state.mateusz1System.healing.healthMatrixSH,
+            generation: state.mateusz1System.evolution.generation,
+            fitnessPct: state.mateusz1System.evolution.fitnessIndexPct,
+          }
+        : undefined,
+    });
+
+    const lines = inference.responseContent
+      .trim()
+      .split('\n')
+      .filter((line, idx, arr) => line.trim().length > 0 || (idx > 0 && arr[idx - 1].trim().length > 0));
+
+    return [
+      {
+        stream: 'vllm',
+        text: `[Shadow · ${state.endpoint.vmName}@${state.endpoint.stationName} · ${BUILT_IN_CHAT_MODEL}]`,
+      },
+      ...lines.map((text) => ({ stream: 'stdout' as const, text })),
+    ];
+  }
+
   const r = state.resources;
   const m = state.metrics;
   const primary = state.vllmHybrid?.primary;

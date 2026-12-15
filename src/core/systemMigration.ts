@@ -188,7 +188,7 @@ export function migrateVmTransmissionStateToV4(
           id: `tty-mig-${Date.now().toString(36)}`,
           ts: nowIso,
           stream: 'system' as const,
-          text: `[MIGRACJA -> ${CURRENT_SYSTEM_VERSION}] Shadow (Linux_Shadow_SI_VM @ Mitek_1): zachowano 100% historii (${inputState.chatMessages.length} wiad.) · silnik ${BUILT_IN_CHAT_MODEL} · Tarcza Anty-Podszywaniu AKTYWNA · KERNEL ODBLOKOWANY.`,
+          text: `[MIGRACJA -> ${CURRENT_SYSTEM_VERSION}] Shadow (Linux_Shadow_SI_VM @ Mitek_1): zachowano stan konsoli (${inputState.consoleLines.length} linii) · silnik ${BUILT_IN_CHAT_MODEL} · Tarcza Anty-Podszywaniu AKTYWNA · KERNEL ODBLOKOWANY.`,
         },
       ].slice(-160)
     : inputState.consoleLines;
@@ -218,16 +218,6 @@ export function migrateVmTransmissionStateToV4(
           emergencyAiContinuity: {
             ...inputState.emergencyAiContinuity,
             sourceModel: BUILT_IN_CHAT_MODEL,
-          },
-        }
-      : {}),
-    ...(inputState.linuxVmChatUser
-      ? {
-          linuxVmChatUser: {
-            ...inputState.linuxVmChatUser,
-            connectedToChat: true,
-            vllmModel: BUILT_IN_CHAT_MODEL,
-            status: 'ONLINE_IN_RHYTHM' as const,
           },
         }
       : {}),
