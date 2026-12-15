@@ -79,6 +79,10 @@ import {
   DEFAULT_GITHUB_REPO_NAME,
 } from './githubRaidMirror';
 import {
+  applyChatLiveSystemDeployment,
+  detectChatSystemMutationIntent,
+} from './chatLiveSyncEngine';
+import {
   runSmartValetDefragmentation,
   vacateParkingSpot,
 } from './smartParkingAllocator';
@@ -5195,6 +5199,56 @@ export async function reprocessPendingRootMessages(
           stream: hasErr ? 'stderr' : 'stdout',
           text: `${hasErr ? '✗' : '✓'} ${prefix} -> ${report.statusLabel} (VM exit ${hasErr ? 1 : 0})`,
         });
+      }
+
+      // Synchronize every processed /root execution into working.kernelRoot & live chat deployment state
+      const latestReport = reports[reports.length - 1];
+      if (latestReport && working.kernelRoot) {
+        const execRecord = {
+          id: `kr-batch-${i + 1}-${Date.now().toString(36)}`,
+          ts: nowIso,
+          command: cmd.slice(0, 220),
+          layer: latestReport.layer,
+          exitCode: latestReport.exitCode,
+          durationMs: latestReport.durationMs,
+          summary: latestReport.howProcessed.slice(0, 220),
+          report: latestReport,
+        };
+        const existingHistory = working.kernelRoot.kernelHistory ?? [];
+        const alreadyInKernelHistory = existingHistory.some(
+          (entry) =>
+            entry.command.toLowerCase() === execRecord.command.toLowerCase() &&
+            entry.exitCode === execRecord.exitCode &&
+            entry.layer === execRecord.layer
+        );
+        working = {
+          ...working,
+          kernelRoot: {
+            ...working.kernelRoot,
+            lastCommand: execRecord.command,
+            lastExitCode: execRecord.exitCode,
+            lastPipelineLayer: latestReport.layer,
+            executedCount: alreadyInKernelHistory
+              ? working.kernelRoot.executedCount
+              : working.kernelRoot.executedCount + 1,
+            kernelHistory: alreadyInKernelHistory
+              ? existingHistory
+              : [execRecord, ...existingHistory].slice(0, 25),
+          },
+        };
+
+        if (latestReport.processed) {
+          const liveIntent = detectChatSystemMutationIntent(cmd, latestReport.outputPreview, true);
+          if (liveIntent.shouldMutateSystem) {
+            const liveApplied = applyChatLiveSystemDeployment(working, {
+              userText: cmd,
+              replyText: latestReport.outputPreview,
+              hadDirectSubagentOrRootChange: true,
+              nowIso,
+            });
+            working = liveApplied.state;
+          }
+        }
       }
     }
   }

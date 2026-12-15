@@ -49,6 +49,7 @@ const TRACKED_DIRECTORIES = ['src', 'linux_shadow_si_vm', '.github'];
 const TRACKED_DATA_FILES = [
   'data/mitek_1_manifest.json',
   'data/earth_module_manifest.json',
+  'data/earth_defense_contingency_plan.json',
   'data/shadow-si-state.json',
 ];
 

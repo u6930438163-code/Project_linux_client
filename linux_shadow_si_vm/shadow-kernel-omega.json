@@ -96,9 +96,9 @@
       "description": "Kryptograficzny pierścień AES-256-GCM + SHA-512 Merkle QVAULT-2.0"
     }
   ],
-  "executedCount": 14,
-  "totalUniversalHandled": 3,
-  "lastPipelineLayer": "HOST_LINUX_SHELL",
-  "upgradedAt": "2026-12-14T19:44:39.762Z",
-  "updatedAt": "2026-12-14T19:44:39.762Z"
+  "executedCount": 0,
+  "totalUniversalHandled": 0,
+  "lastPipelineLayer": "KERNEL_SYSCALL",
+  "upgradedAt": "2026-12-15T03:02:33.757Z",
+  "updatedAt": "2026-12-15T03:02:33.757Z"
 }

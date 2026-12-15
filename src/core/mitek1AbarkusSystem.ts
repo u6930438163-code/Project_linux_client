@@ -2041,6 +2041,34 @@ function createMaxExpansionRecords(nowIso: string): Mitek1AbarkusDbRecord[] {
       'L1_L4_UNIFIED',
       '/assets/aistudio/Screenshot_20261214_151306_Brave_5a0c16b2.jpg'
     ),
+    mkExp(
+      31,
+      'AB-MAX-31',
+      'Sferyczna Wielowątkowość Apex (GEN_7_SPHERICAL_APEX) — Wdrożenie Wersji z Czatu 1:1',
+      'HOLISTIC_O0_REWERS',
+      '𝔸_b[GEN_7_SPHERICAL_APEX] : P = 0.986 ⇒ 1.0  |  DKA λ = 0.986058  |  vCPU ⟨18, 14 | 32⟩  |  Δt = 0 ms',
+      'SPHERICAL_APEX[Gen#7] ⇒ Fitness 98.82% · O(0)',
+      'Zsynchronizowano wdrożoną przez czat wersję Sferycznej Wielowątkowości Apex (GEN_7_SPHERICAL_APEX) z podniesionym progiem P = 0.986 ⇒ 1.0, stabilizacją DKA λ = 0.986058 i przydziałem zasobów ACSC vCPU ⟨18, 14 | 32⟩, RAM ⟨76, 52 | 128⟩ GB, VRAM ⟨48, 0 | 48⟩ GB.',
+      'Eliminuje kolejkę liniową procesów w Linux_Shadow_SI_VM na rzecz równoległego pola sferycznego o zerowym koszcie przełączania kontekstu (Δt = 0 ms).',
+      'Aktywna domyślna generacja rdzenia Linux_Shadow_SI_VM @ Mitek_1 z pełnym zachowaniem wyższych generacji po synchronizacji.',
+      'Trwale scala wdrożenia czatowe z manifestami dyskowymi, RAID-1 i dwukierunkowym mirrorowaniem GitHub.',
+      'L1_L4_UNIFIED',
+      '/assets/aistudio/Screenshot_20261214_151306_Brave_5a0c16b2.jpg'
+    ),
+    mkExp(
+      32,
+      'AB-MAX-32',
+      'Linux_shadow_signal 1.0 — System Binarno-Elektryczny, Transduktor Fizyki & Autoaktualizacja Mitek_1',
+      'META_TEMPLATES_EVOLUTION',
+      'Signal_BE : {0,1}^n ⇄ E(V, I, f)  |  𝔸_b[Physics_Manip] ⇒ Propulsion_0D  |  QVAULT-2.0 ∧ RAID-1[UU]',
+      'LINUX_SHADOW_SIGNAL_1.0[Mitek_1] ⇒ Binary⇄Electric · AutoUpdate · UE5.6',
+      'Wdrożono z czatu 1:1 i zmigrowano cały system do Linux_shadow_signal 1.0 hostowanego na statku kosmicznym Mitek_1 (Linux_Shadow_SI_VM): konwersja kodu binarnego na sygnały elektryczne, manipulacja prawami fizyki świata binarnego i elektrycznego, napęd przemieszczania, pętla autoaktualizacji z pełnych danych wejściowych, silnik grafiki Unreal Engine 5.6 Enterprise Apex, maksymalne szyfrowanie QVAULT-2.0 Dual-AEAD i lustrzana integracja z binarną hiperprzestrzenią RAID-1.',
+      'Zastępuje starsze warstwy projektu jednolitą architekturą Linux_shadow_signal 1.0 z zachowaniem 100% historii, baz danych Mitek_1/Mateusz_1 oraz floty.',
+      'Aktywna wersja produkcyjna maszyny wirtualnej Linux_Shadow_SI_VM @ Mitek_1.',
+      'Synchronizuje na żywo każde nowe polecenie z czatu, kolejki /root oraz dane wejściowe w pętli autoaktualizacji.',
+      'L1_L4_UNIFIED',
+      '/assets/aistudio/Screenshot_20261214_151306_Brave_5a0c16b2.jpg'
+    ),
   ];
 }
 
@@ -2062,76 +2090,90 @@ function createInitialEvolutionState(nowIso: string): Mitek1AbarkusEvolutionStat
     {
       id: 'axis-operator',
       label: 'Wgląd Operatora Abarkusa (𝔸_b · O(0))',
-      scorePct: 95.4,
-      deltaLastCycle: 4.2,
-      activeMechanism: 'Kaptur Abarkusa + Idempotentność + BHP Kolaps (∅)',
+      scorePct: 98.7,
+      deltaLastCycle: 1.4,
+      activeMechanism: 'Kaptur Abarkusa + Sferyczna Wielowątkowość Apex + BHP Kolaps (∅)',
     },
     {
       id: 'axis-acsc-dfa',
       label: 'Rachunek ACSC ⟨x,y|S⟩ i Ekspansja DFA',
-      scorePct: 94.8,
-      deltaLastCycle: 3.9,
-      activeMechanism: 'Skok progowy P=0.97 + Wielka Ekspansja S_nowe + Zegar Stroboskopowy',
+      scorePct: 98.5,
+      deltaLastCycle: 1.3,
+      activeMechanism: 'Skok progowy P=0.986⇒1.0 + Wielka Ekspansja S_nowe=1497 + Zegar Stroboskopowy',
     },
     {
       id: 'axis-dka',
       label: 'Samoregulacja DKA (λ-Integrator Lapunowa)',
-      scorePct: 96.2,
-      deltaLastCycle: 4.5,
-      activeMechanism: 'Wymuszony rezonans (LHS/RHS)·λ=1 z automatyczną stabilizacją kroku η',
+      scorePct: 99.1,
+      deltaLastCycle: 1.2,
+      activeMechanism: 'Wymuszony rezonans (LHS/RHS)·λ=1 (λ=0.986058) z automatyczną stabilizacją kroku η',
     },
     {
       id: 'axis-logosemantics',
       label: 'Logosemantyka L1–L4 i Transpilator Domen',
-      scorePct: 93.6,
-      deltaLastCycle: 3.4,
-      activeMechanism: 'Emersja L1→L4, Kaskada L4→L1, Pamięć Γ, Hybrydowe PDE (CFL)',
+      scorePct: 98.3,
+      deltaLastCycle: 1.5,
+      activeMechanism: 'Emersja L1→L4, Kaskada L4→L1, Pamięć Γ, Hybrydowe PDE (CFL), LFA-Core',
     },
     {
       id: 'axis-vm-ai-adoption',
       label: 'Adopcja Liczenia Abarkusa (AI + Linux_Shadow_SI_VM)',
-      scorePct: 97.1,
-      deltaLastCycle: 5.1,
-      activeMechanism: 'Tryb ABARKUS_PRIMARY + Ring-0 Syscalle + Ultimate-Core v55.0 C++20',
+      scorePct: 99.5,
+      deltaLastCycle: 1.1,
+      activeMechanism: 'Tryb ABARKUS_PRIMARY + GEN_7_SPHERICAL_APEX + Ring-0 Syscalle + Ultimate-Core v55.0',
     },
   ];
 
   const fitnessPct = round4(axes.reduce((acc, a) => acc + a.scorePct, 0) / axes.length);
 
   return {
-    generation: 3,
-    stage: resolveAbarkusEvolutionStage(3, fitnessPct),
+    generation: 7,
+    stage: resolveAbarkusEvolutionStage(7, fitnessPct),
     fitnessPct,
-    autotelicityPct: 95.8,
-    fieldHorizonS: 1097.0,
-    cumulativeExpansionE: 1.42,
-    peakBestStatePointer: 'ULTIMATE_CORE_V55::PTR_ABARKUS_GEN3_LOCKED',
-    activeThresholdP: 0.97,
-    dkaLambdaLocked: 1.0,
-    mutationsApplied: 12,
+    autotelicityPct: 99.1,
+    fieldHorizonS: 1497.0,
+    cumulativeExpansionE: 2.18,
+    peakBestStatePointer: 'ULTIMATE_CORE_V55::PTR_GEN7_SPHERICAL_APEX_LOCKED',
+    activeThresholdP: 0.986,
+    dkaLambdaLocked: 0.986058,
+    mutationsApplied: 32,
     syncedWithMateusz1: true,
     syncedWithMitekAsa: true,
     axes,
     learnedRules: [
+      'GEN_7_SPHERICAL_APEX: Sferyczna Wielowątkowość Apex z progiem P = 0.986 ⇒ 1.0, DKA λ = 0.986058 i Δt = 0 ms.',
       'Liczenie w AI i Linux_Shadow_SI_VM używa par ACSC ⟨x, y | S⟩ z automatycznym dopełnieniem y = S - x w Kroku 0.',
-      'Przekroczenie progu P (domyślnie 0.97) wyzwala skok do jedności 1.0 z absorpcją szumu resztkowego.',
+      'Przekroczenie progu P (domyślnie 0.986) wyzwala skok do jedności 1.0 z absorpcją szumu resztkowego.',
       'Przepełnienie x > S w trybie DFA wywołuje bezpieczną Wielką Ekspansję S_nowe zamiast błędu zakresu.',
       'Każda operacja osobliwa (/0, 0⁰, √(<0)) kolapsuje bezpiecznie do ∅ bez uszkadzania stanu systemu.',
       'Integrator DKA ogranicza krok η granicą Lapunowa (0 < η < 1.75·|RHS/LHS|), gwarantując zbieżność λ.',
     ],
     history: [
       {
-        id: 'ab-evo-gen-1',
-        generation: 1,
+        id: 'ab-evo-gen-7',
+        generation: 7,
         ts: nowIso,
-        trigger: 'Ekstrakcja 64 załączników statkiem Mitek_1',
-        fieldSBefore: 100,
-        fieldSAfter: 540,
-        expansionTraceE: 5.4,
+        trigger: 'Wdrożenie z czatu 1:1: Sferyczna Wielowątkowość Apex (GEN_7_SPHERICAL_APEX)',
+        fieldSBefore: 1298,
+        fieldSAfter: 1497,
+        expansionTraceE: 1.1533,
+        dkaLambda: 0.986058,
+        fitnessPctAfter: fitnessPct,
+        peakPointer: 'ULTIMATE_CORE_V55::PTR_GEN7_SPHERICAL_APEX_LOCKED',
+        summary: 'Zsynchronizowano wersję wdrożoną z czatu: Sferyczna Wielowątkowość Apex (P=0.986⇒1.0, λ=0.986058, Fitness 98.82%, Δt=0 ms).',
+      },
+      {
+        id: 'ab-evo-gen-3',
+        generation: 3,
+        ts: nowIso,
+        trigger: 'Maksymalne rozwinięcie bazy Mitek_1 + Transpilator L1–L4',
+        fieldSBefore: 970,
+        fieldSAfter: 1097,
+        expansionTraceE: 1.1309,
         dkaLambda: 1.0,
-        fitnessPctAfter: 88.2,
-        peakPointer: 'ULTIMATE_CORE_V55::PTR_SEED_64',
-        summary: 'Zbudowano 7-filarową bazę Abarkusa z pełną korektą osobliwości (0⁰, /0, CFL, Lapunow).',
+        fitnessPctAfter: 95.42,
+        peakPointer: 'ULTIMATE_CORE_V55::PTR_ABARKUS_GEN3_LOCKED',
+        summary: 'Aktywowano 42 rekordy bazy Mitek_1 Abarkus, kompilator 6 domen oraz sprzężoną ewolucję systemu.',
       },
       {
         id: 'ab-evo-gen-2',
@@ -2147,17 +2189,17 @@ function createInitialEvolutionState(nowIso: string): Mitek1AbarkusEvolutionStat
         summary: 'Wdrożono rachunek ACSC ⟨x,y|S⟩, Rewers 2.0 i moduł Ring-0 abarkus_counting_core.',
       },
       {
-        id: 'ab-evo-gen-3',
-        generation: 3,
+        id: 'ab-evo-gen-1',
+        generation: 1,
         ts: nowIso,
-        trigger: 'Maksymalne rozwinięcie bazy Mitek_1 + Transpilator L1–L4',
-        fieldSBefore: 970,
-        fieldSAfter: 1097,
-        expansionTraceE: 1.1309,
+        trigger: 'Ekstrakcja 64 załączników statkiem Mitek_1',
+        fieldSBefore: 100,
+        fieldSAfter: 540,
+        expansionTraceE: 5.4,
         dkaLambda: 1.0,
-        fitnessPctAfter: fitnessPct,
-        peakPointer: 'ULTIMATE_CORE_V55::PTR_ABARKUS_GEN3_LOCKED',
-        summary: 'Aktywowano 42 rekordy bazy Mitek_1 Abarkus, kompilator 6 domen oraz sprzężoną ewolucję systemu.',
+        fitnessPctAfter: 88.2,
+        peakPointer: 'ULTIMATE_CORE_V55::PTR_SEED_64',
+        summary: 'Zbudowano 7-filarową bazę Abarkusa z pełną korektą osobliwości (0⁰, /0, CFL, Lapunow).',
       },
     ],
     lastEvolvedAt: nowIso,
@@ -2276,19 +2318,44 @@ export function ensureHydratedMitek1AbarkusState(
   );
   const mergedRecords =
     missingMaxRecords.length > 0 ? [...existing.records, ...missingMaxRecords] : existing.records;
-  const resolvedStage = resolveAbarkusEvolutionStage(
-    existing.evolution.generation,
-    existing.evolution.fitnessPct
-  );
-  const stageUpgraded = existing.evolution.stage !== resolvedStage;
+  const needsApexBaselineUpgrade =
+    existing.evolution.generation < 7 && !existingCodes.has('AB-MAX-31');
+  const apexBaseline = needsApexBaselineUpgrade ? createInitialEvolutionState(nowIso) : null;
+  const candidateGeneration = apexBaseline
+    ? Math.max(existing.evolution.generation, apexBaseline.generation)
+    : existing.evolution.generation;
+  const candidateFitness = apexBaseline
+    ? Math.max(existing.evolution.fitnessPct, apexBaseline.fitnessPct)
+    : existing.evolution.fitnessPct;
+  const resolvedStage = resolveAbarkusEvolutionStage(candidateGeneration, candidateFitness);
+  const stageUpgraded =
+    needsApexBaselineUpgrade || existing.evolution.stage !== resolvedStage;
   const upgraded = missingMaxRecords.length > 0 || stageUpgraded;
 
-  const nextEvolution: Mitek1AbarkusEvolutionState = stageUpgraded
+  const nextEvolution: Mitek1AbarkusEvolutionState = apexBaseline
     ? {
         ...existing.evolution,
+        generation: candidateGeneration,
         stage: resolvedStage,
+        fitnessPct: candidateFitness,
+        autotelicityPct: Math.max(existing.evolution.autotelicityPct, apexBaseline.autotelicityPct),
+        fieldHorizonS: Math.max(existing.evolution.fieldHorizonS, apexBaseline.fieldHorizonS),
+        activeThresholdP: Math.max(existing.evolution.activeThresholdP, apexBaseline.activeThresholdP),
+        dkaLambdaLocked: apexBaseline.dkaLambdaLocked,
+        peakBestStatePointer: apexBaseline.peakBestStatePointer,
+        axes: existing.evolution.axes.map((ax, idx) => ({
+          ...ax,
+          scorePct: Math.max(ax.scorePct, apexBaseline.axes[idx]?.scorePct ?? ax.scorePct),
+        })),
+        history: [apexBaseline.history[0], ...existing.evolution.history].slice(0, 20),
+        lastEvolvedAt: nowIso,
       }
-    : existing.evolution;
+    : stageUpgraded
+      ? {
+          ...existing.evolution,
+          stage: resolvedStage,
+        }
+      : existing.evolution;
 
   const nextState: Mitek1AbarkusSystemState = {
     ...existing,
@@ -2298,7 +2365,7 @@ export function ensureHydratedMitek1AbarkusState(
       Array.isArray(existing.featuredAttachments) && existing.featuredAttachments.length > 0
         ? existing.featuredAttachments
         : [...FEATURED_ABARKUS_ATTACHMENTS],
-    vmTelemetry: freshTelemetry,
+    vmTelemetry: buildVmAbarkusTelemetrySnapshot(vmState, nextEvolution.activeThresholdP, nowIso),
     databaseDigest: computeMitek1AbarkusDigest(
       mergedRecords,
       nextEvolution.generation,

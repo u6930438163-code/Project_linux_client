@@ -101,4 +101,28 @@ describe('chatLiveSyncEngine', () => {
     assert.equal(ghRes.state.githubSync.syncMode, 'bidirectional');
     assert.equal(ghRes.state.githubSync.autoSyncOnSystemSync, true);
   });
+
+  it('recognizes chat-deployed version updates and root/subagent sync directives', () => {
+    const initial = createInitialVmState();
+
+    const versionSync = applyChatLiveSystemDeployment(initial, {
+      userText: 'Synchronizuj system była wdrażana nową wersją przez czat',
+      replyText:
+        'RAPORT WDROŻENIA AKTUALIZACJI: SFERYCZNA WIELOWĄTKOWOŚĆ APEX · Gen #12 (GEN_7_SPHERICAL_APEX) · P = 0.992 ⇒ 1.0 · λ = 0.992058 · Fitness 99.65%.',
+      nowIso: '2026-12-14T19:45:00.000Z',
+    });
+    assert.equal(versionSync.shouldSynchronize, true);
+    assert.equal(versionSync.deployed, true);
+    assert.equal(versionSync.state.mitek1Abarkus?.evolution.stage, 'GEN_7_SPHERICAL_APEX');
+    assert.ok((versionSync.state.mitek1Abarkus?.evolution.generation ?? 0) >= 12);
+    assert.ok((versionSync.state.mitek1Abarkus?.evolution.activeThresholdP ?? 0) >= 0.992);
+    assert.ok((versionSync.state.mitek1Abarkus?.evolution.fitnessPct ?? 0) >= 99.65);
+
+    const rootSubagentIntent = detectChatSystemMutationIntent(
+      'Synchronizuj system przetwarzalem polecenia root z czatu proszę. Misja dla subagenta Linux_shadow_si_vm',
+      'Zsynchronizowano kolejkę /root i raport subagenta Linux_Shadow_SI_VM.'
+    );
+    assert.equal(rootSubagentIntent.syncRequested, true);
+    assert.equal(rootSubagentIntent.shouldSynchronize, true);
+  });
 });

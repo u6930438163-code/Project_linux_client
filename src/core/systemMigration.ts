@@ -13,7 +13,7 @@ import {
 import { BUILT_IN_CHAT_MODEL } from './vllmHybrid';
 
 export const CURRENT_SCHEMA_VERSION = 4;
-export const CURRENT_SYSTEM_VERSION = '10.0.0-SOVEREIGN-APEX';
+export const CURRENT_SYSTEM_VERSION = 'Linux_shadow_signal 1.0';
 export const SOLE_BOT_ID = 'linux_shadow_si_vm' as const;
 export const SOLE_BOT_DISPLAY_NAME = 'Shadow (Linux_Shadow_SI_VM @ Mitek_1)';
 export const SOLE_OPERATOR_DEFAULT_NAME = 'Mateusz Mitek';
@@ -114,9 +114,9 @@ export function migrateVmTransmissionStateToV4(
     kernelVersion: formatShadowKernelRelease(
       options.hostKernelRelease ?? inputState.endpoint.kernelVersion
     ),
-    engineName: `Unreal Engine 5.6 Enterprise Apex · v10.0 Sovereign · Omega 97 (${BUILT_IN_CHAT_MODEL}) · RAID-1 [UU] 100%`,
+    engineName: `Linux_shadow_signal 1.0 · Unreal Engine 5.6 Enterprise Apex · Binarno-Elektryczny Napęd Fizyki · Omega 97 (${BUILT_IN_CHAT_MODEL}) · RAID-1 [UU] 100%`,
     encryptionLabel:
-      `Double VPN + Anti-Impersonation 1:1 Lock · Mitek_1 ⇄ Shadow (${BUILT_IN_CHAT_MODEL}) · KERNEL /root ODBLOKOWANY`,
+      `QVAULT-2.0 Dual-AEAD + Double VPN + Anti-Impersonation 1:1 Lock · Mitek_1 ⇄ Linux_shadow_signal 1.0 (${BUILT_IN_CHAT_MODEL}) · KERNEL /root ODBLOKOWANY`,
   };
 
   const nextHybrid = {

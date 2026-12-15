@@ -48,19 +48,82 @@ export interface ChatLiveSyncResult {
 }
 
 const SYNC_INTENT_REGEX =
-  /\b(synchroniz\w*|sync\b|w[łl][ąa]cz\w*\s+synchroniz\w*|od[śs]wie[żz]\w*\s+(system|stan|statystyk\w*|baz\w*)|sp[oó]jno[śs][ćc]\w*|wdra[żz]a[łl]\w*\s+si[ęe]\s+na\s+[żz]ywo|na\s+[żz]ywo)\b/i;
+  /\b(synchroniz\w*|sync\b|w[łl][ąa]cz\w*\s+synchroniz\w*|od[śs]wie[żz]\w*\s+(system|stan|statystyk\w*|baz\w*)|sp[oó]jno[śs][ćc]\w*|wdra[żz]a[łl]\w*\s+si[ęe]\s+na\s+[żz]ywo|na\s+[żz]ywo|poleceni[ae]\s+root|przetwarza[łl]\w*\s+poleceni\w*|misj[aeę]\s+dla\s+subagenta)\b/i;
 
 const GITHUB_SYNC_INTENT_REGEX =
   /(?:github\w*|git[-\s]?hub\w*|project_linux_client|u6930438163-code)/i;
 
 const DEPLOY_INTENT_REGEX =
-  /(wdro[żz]\w*|aktualizacj\w*|zaktualizuj\w*|upgrade\w*|zastosuj\w*|wgraj\w*|zainstaluj\w*|ewolu\w*|zapisz\s+[\w\sąćęłńóśźż-]{0,30}(wz[oó]r|baz|matryc|system|parametr|zmian)|dodaj\s+[\w\sąćęłńóśźż-]{0,30}(wz[oó]r|rekord|modu[łl]|funkcj)|prze[łl][ąa]cz\s+[\w\sąćęłńóśźż-]{0,30}(rdze[ńn]|silnik|tryb|matryc|system)|zmie[ńn]\s+[\w\sąćęłńóśźż-]{0,30}(vcpu|ram|vram|zasob|parametr|matryc|rdze[ńn]|tryb)|ustaw\s+[\w\sąćęłńóśźż-]{0,30}(vcpu|ram|vram|zasob|parametr|pr[oó]g|fitness))/i;
+  /(wdro[żz]\w*|wdra[żz]an\w*|now[ąae]\s+wersj\w*|linux_shadow_signal|binarno[-\s]?elektryczn\w*|aktualizacj\w*|zaktualizuj\w*|upgrade\w*|zastosuj\w*|wgraj\w*|zainstaluj\w*|ewolu\w*|sferyczn\w*\s+wielow[ąa]tkowo[śs]\w*|gen[_\s#-]*7[_\s-]*spherical|omega[-\s]?shield|moi-01|zapisz\s+[\w\sąćęłńóśźż-]{0,30}(wz[oó]r|baz|matryc|system|parametr|zmian)|dodaj\s+[\w\sąćęłńóśźż-]{0,30}(wz[oó]r|rekord|modu[łl]|funkcj)|prze[łl][ąa]cz\s+[\w\sąćęłńóśźż-]{0,30}(rdze[ńn]|silnik|tryb|matryc|system)|zmie[ńn]\s+[\w\sąćęłńóśźż-]{0,30}(vcpu|ram|vram|zasob|parametr|matryc|rdze[ńn]|tryb)|ustaw\s+[\w\sąćęłńóśźż-]{0,30}(vcpu|ram|vram|zasob|parametr|pr[oó]g|fitness))/i;
 
 const REPLY_CONFIRM_DEPLOY_REGEX =
-  /(procedura wdro[żz]eniow|aktualizacja w toku|wdro[żz]on\w*|synchronizacja w[łl][ąa]czon|skok progowy|podnosz[ęe] parametry|prze[łl][ąa]czam silnik|wdrażam aktualizacj|zastosowano zmian)/i;
+  /(procedura wdro[żz]eniow|aktualizacja w toku|wdro[żz]on\w*|raport wdro[żz]enia|synchronizacja w[łl][ąa]czon|skok progowy|skok ewolucyjny|podnosz[ęe] parametry|prze[łl][ąa]czam silnik|wdrażam aktualizacj|zastosowano zmian|sferyczna wielow[ąa]tkowo[śs][ćc]|linux_shadow_signal)/i;
 
 const RESOURCE_EXPLICIT_REGEX =
   /\b(vcpu|cpu|ram|vram|rdzeni|pami[ęe][ćc])\b/i;
+
+export interface ChatAbarkusEvolutionPatch {
+  generation?: number;
+  thresholdP?: number;
+  dkaLambda?: number;
+  fitnessPct?: number;
+  stageLabel?: string;
+}
+
+export function extractChatAbarkusEvolutionPatch(
+  userText: string,
+  replyText: string
+): ChatAbarkusEvolutionPatch | null {
+  const combined = `${userText}\n${replyText}`;
+  const patch: ChatAbarkusEvolutionPatch = {};
+  let changed = false;
+
+  const genMatch = combined.match(/\b(?:Gen\s*#|Generacj[aę]\s*#|GEN_)(\d{1,3})\b/i);
+  if (genMatch) {
+    const parsedGen = Number(genMatch[1]);
+    if (Number.isFinite(parsedGen) && parsedGen >= 1 && parsedGen <= 999) {
+      patch.generation = parsedGen;
+      changed = true;
+    }
+  }
+
+  const thresholdMatch = combined.match(/\bP\s*=\s*(0\.\d{2,6})/i);
+  if (thresholdMatch) {
+    const parsedP = Number(thresholdMatch[1]);
+    if (Number.isFinite(parsedP) && parsedP >= 0.5 && parsedP < 1.0) {
+      patch.thresholdP = parsedP;
+      changed = true;
+    }
+  }
+
+  const lambdaMatch = combined.match(/(?:λ|\\lambda)\s*=\s*(0\.\d{3,6}|1(?:\.0+)?)/i);
+  if (lambdaMatch) {
+    const parsedLambda = Number(lambdaMatch[1]);
+    if (Number.isFinite(parsedLambda) && parsedLambda > 0 && parsedLambda <= 2) {
+      patch.dkaLambda = parsedLambda;
+      changed = true;
+    }
+  }
+
+  const fitnessMatch = combined.match(/fitness[^0-9\n]{0,36}(\d{2,3}(?:\.\d{1,2})?)\s*%/i);
+  if (fitnessMatch) {
+    const parsedFitness = Number(fitnessMatch[1]);
+    if (Number.isFinite(parsedFitness) && parsedFitness >= 50 && parsedFitness <= 100) {
+      patch.fitnessPct = parsedFitness;
+      changed = true;
+    }
+  }
+
+  if (/GEN_7_SPHERICAL_APEX|sferyczn\w*\s+wielow[ąa]tkowo[śs]\w*\s+apex/i.test(combined)) {
+    patch.stageLabel = 'GEN_7_SPHERICAL_APEX';
+    if (!patch.generation || patch.generation < 7) {
+      patch.generation = 7;
+    }
+    changed = true;
+  }
+
+  return changed ? patch : null;
+}
 
 function clampInt(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, Math.round(value)));
@@ -351,21 +414,61 @@ export function applyChatLiveSystemDeployment(
       trigger: `Natychmiastowe wdrożenie z czatu 1:1: ${userText.slice(0, 80)}`,
       nowIso,
     });
+    let nextAbarkusState = evolved.state;
+    const evoPatch = extractChatAbarkusEvolutionPatch(userText, replyText);
+    if (evoPatch) {
+      const curEvo = nextAbarkusState.evolution;
+      const nextGen =
+        evoPatch.generation !== undefined && evoPatch.generation > curEvo.generation
+          ? evoPatch.generation
+          : curEvo.generation;
+      const nextP =
+        evoPatch.thresholdP !== undefined && evoPatch.thresholdP > curEvo.activeThresholdP
+          ? evoPatch.thresholdP
+          : curEvo.activeThresholdP;
+      const nextLambda =
+        evoPatch.dkaLambda !== undefined ? evoPatch.dkaLambda : curEvo.dkaLambdaLocked;
+      const nextFitness =
+        evoPatch.fitnessPct !== undefined && evoPatch.fitnessPct > curEvo.fitnessPct
+          ? evoPatch.fitnessPct
+          : curEvo.fitnessPct;
+      const nextStage =
+        evoPatch.stageLabel === 'GEN_7_SPHERICAL_APEX' || nextGen >= 7
+          ? 'GEN_7_SPHERICAL_APEX'
+          : curEvo.stage;
+      nextAbarkusState = {
+        ...nextAbarkusState,
+        evolution: {
+          ...curEvo,
+          generation: nextGen,
+          stage: nextStage,
+          activeThresholdP: nextP,
+          dkaLambdaLocked: nextLambda,
+          fitnessPct: nextFitness,
+          peakBestStatePointer:
+            nextStage === 'GEN_7_SPHERICAL_APEX' && nextGen === 7
+              ? 'ULTIMATE_CORE_V55::PTR_GEN7_SPHERICAL_APEX_LOCKED'
+              : `ULTIMATE_CORE_V55::PTR_ABARKUS_GEN${nextGen}_P${Math.round(nextP * 1000)}`,
+        },
+        lastUpdatedAt: nowIso,
+      };
+    }
+
     working = {
       ...working,
-      mitek1Abarkus: evolved.state,
+      mitek1Abarkus: nextAbarkusState,
     };
     deployed = true;
     appliedActions.push(
-      `Abarkus Gen #${evolved.state.evolution.generation} (${evolved.state.evolution.fitnessPct}%)`
+      `Abarkus Gen #${nextAbarkusState.evolution.generation} (${nextAbarkusState.evolution.fitnessPct}%)`
     );
     toolCalls.push({
       id: `tc-evo-${Date.now().toString(36)}`,
       toolName: 'mitek1_abarkus_evolve_live',
-      argsSummary: `Gen #${evolved.state.evolution.generation}`,
+      argsSummary: `Gen #${nextAbarkusState.evolution.generation}`,
       status: 'ok',
       durationMs: 4,
-      outputPreview: `Ewolucja na żywo: Gen #${evolved.state.evolution.generation} (${evolved.state.evolution.stage}) · Fitness ${evolved.state.evolution.fitnessPct}%`,
+      outputPreview: `Ewolucja na żywo: Gen #${nextAbarkusState.evolution.generation} (${nextAbarkusState.evolution.stage}) · Fitness ${nextAbarkusState.evolution.fitnessPct}% · P=${nextAbarkusState.evolution.activeThresholdP}`,
     });
 
     // 3. Advance Linux_Shadow_SI_VM autonomy cycle so telemetry reflects live deployment

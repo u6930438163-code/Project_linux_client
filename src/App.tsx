@@ -458,7 +458,10 @@ function AuthenticatedApp() {
           ? 'Łączenie z węzłem...'
           : 'Ponawianie połączenia...';
 
-  const systemVersionBadge = state.systemVersion ?? '10.0.0-SOVEREIGN-APEX';
+  const systemVersionBadge = state.systemVersion ?? 'Linux_shadow_signal 1.0';
+  const formattedVersionBadge = /^Linux_/i.test(systemVersionBadge)
+    ? systemVersionBadge
+    : `v${systemVersionBadge}`;
   const soleOperatorLabel = state.sovereignLink?.soleOperatorName ?? 'Mateusz Mitek';
   const kernelUnlocked = Boolean(state.kernelRoot?.unlocked ?? true);
 
@@ -544,7 +547,7 @@ function AuthenticatedApp() {
   );
 
   const handleChatSyncSystem = useCallback(async () => {
-    await triggerSync('Synchronizacja systemu z Czatu 1:1 Shadow (v10.0 Sovereign)');
+    await triggerSync('Synchronizacja systemu z Czatu 1:1 Shadow (Linux_shadow_signal 1.0)');
   }, [triggerSync]);
 
   const handleChatRestoreDoubleVpn = useCallback(async () => {
@@ -552,15 +555,15 @@ function AuthenticatedApp() {
   }, [updateDoubleVpn]);
 
   const handleChatUnlockSystem = useCallback(async () => {
-    await unlockSystem('Odblokowanie i weryfikacja KERNEL /root z Czatu Shadow v10.0');
+    await unlockSystem('Odblokowanie i weryfikacja KERNEL /root z Czatu Linux_shadow_signal 1.0');
   }, [unlockSystem]);
 
   const commandPaletteActions: CommandPaletteAction[] = useMemo(
     () => [
       {
         id: 'nav-chat',
-        label: 'Czat 1:1 · Shadow (v10.0 Sovereign)',
-        description: 'Wyłączne połączenie z Shadow (Linux_Shadow_SI_VM @ Mitek_1) na silniku Omega 97 V8',
+        label: 'Czat 1:1 · Linux_shadow_signal 1.0',
+        description: 'Wyłączne połączenie z Shadow (Linux_Shadow_SI_VM @ Mitek_1) · system binarno-elektryczny na silniku Omega 97 V8',
         group: 'Nawigacja',
         icon: 'chat',
         onSelect: () => handleSelectView('chat'),
@@ -704,16 +707,16 @@ function AuthenticatedApp() {
         {/* Brand Header */}
         <div className="h-14 px-3.5 border-b border-slate-800/80 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-cyan-500/12 border border-cyan-400/35 flex items-center justify-center shrink-0">
-              <Cpu className="w-4 h-4 text-cyan-400" />
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-500/20 to-sky-500/10 border border-cyan-400/45 shadow-[0_0_16px_rgba(34,211,238,0.18)] flex items-center justify-center shrink-0">
+              <Cpu className="w-4 h-4 text-cyan-300" />
             </div>
             {!sidebarCollapsed && (
               <div className="min-w-0">
-                <span className="block font-display text-sm font-semibold tracking-tight text-slate-100 truncate">
-                  {state.endpoint.vmName}
+                <span className="block font-display text-sm font-semibold tracking-tight text-slate-50 truncate">
+                  {formattedVersionBadge}
                 </span>
                 <span className="block text-[10px] font-mono text-cyan-300/90 truncate tabular-nums">
-                  v{systemVersionBadge} · 1:1 {soleOperatorLabel}
+                  {state.endpoint.vmName} · 1:1 {soleOperatorLabel}
                 </span>
               </div>
             )}
@@ -868,8 +871,8 @@ function AuthenticatedApp() {
               </button>
 
               <div className="flex items-center gap-1.5 text-sm min-w-0 flex-1 sm:flex-initial">
-                <span className="hidden sm:inline font-display font-semibold text-slate-400 whitespace-nowrap shrink-0">
-                  {state.endpoint.vmName}
+                <span className="hidden sm:inline font-display font-semibold text-cyan-300 whitespace-nowrap shrink-0">
+                  {formattedVersionBadge}
                 </span>
                 <ChevronRight className="hidden sm:inline w-3.5 h-3.5 text-slate-600 shrink-0" />
                 <span className="font-display font-semibold text-slate-100 truncate">
