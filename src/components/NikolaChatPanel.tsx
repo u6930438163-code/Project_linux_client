@@ -177,10 +177,10 @@ const ALLOWED_IMAGE_MIMES = new Set([
 const MAX_UPLOAD_BYTES = 2_500_000;
 
 const QUICK_PROMPTS: Array<{ label: string; text: string; root?: boolean }> = [
-  { label: '⚡ Misja v10.0 Shadow @ Mitek_1', text: 'Weryfikuj migrację v10.0 Sovereign, blokadę 1:1 (tylko Mateusz Mitek ⇄ Shadow), wbudowany silnik A97-Omega-Relational-Resonance-V8 oraz odblokowanie wszystkich poleceń.' },
+  { label: '⚡ Status Linux_shadow_signal 1.0', text: 'Weryfikuj system Linux_shadow_signal 1.0, silnik binarno-elektryczny, autoaktualizację, Unreal Engine 5.6, QVAULT-2.0, RAID-1 oraz odblokowanie poleceń /root.' },
   { label: 'Tarcza Anty-Podszywaniu', text: 'Sprawdź stan Tarczy Anty-Podszywaniu, wiązanie nagłówka X-Shadow-Operator oraz próby podszywania.' },
   { label: 'Binarny ≡ Impuls (Alg. 97)', text: 'Połącz w całym systemie Linux_Shadow_SI_VM sygnał cyfrowy w postaci BINARNEJ (świat cyfrowy) z sygnałem cyfrowym w postaci impulsów elektrycznych (świat rzeczywisty) siecią mesh Hamachi w pełnej tożsamości Algebra 97 x = 1 do stanu 0.' },
-  { label: 'Swobodna rozmowa z Shadow', text: 'Cześć Shadow! Pogadajmy luźno — co dziś ciekawego obserwujesz w wersji v10.0?' },
+  { label: 'Swobodna rozmowa z Shadow', text: 'Cześć Shadow! Pogadajmy luźno — co dziś ciekawego obserwujesz w Linux_shadow_signal 1.0?' },
   { label: 'Pliki src/ (Subagent VM)', text: 'pokaż pliki w src' },
   { label: 'Macierz Transpozycji Aᵀ', text: 'Pokaż system liczbowy transpozycji macierzy A=[∞], Aᵀ=[∞], Aᵀ_ij=A_ji, det(∞ᵀ)=det(∞) na wektorze [1][0][1][1][0][Xnm]' },
   { label: 'Rytm Sferyczny O(0)', text: 'Wyjaśnij jak działa Twój algorytm główny Rytmu Sferycznego w Kroku Zerowym (Algebra 97): sfera widzi każdą stronę, dzięki rytmowi wiemy co robić, skoro nie ma rytmu wiemy czego nie robić.' },
@@ -1079,8 +1079,8 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
                 className="font-display text-sm sm:text-base font-semibold text-slate-100 tracking-tight truncate sm:shrink-0"
               >
                 <span className={shadowColorClass}>Shadow</span>{' '}
-                <span className="text-slate-400 font-normal text-xs">
-                  (Linux_Shadow_SI_VM · v{state.systemVersion ?? '10.0.0-SOVEREIGN-APEX'})
+                <span className="text-cyan-300/90 font-medium text-xs">
+                  ({state.systemVersion ?? 'Linux_shadow_signal 1.0'} · Mitek_1)
                 </span>
               </h2>
               <button
@@ -1697,16 +1697,16 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
         </div>
       )}
 
-      {/* Slim Dismissible Sovereign v10.0 Security & Anti-Impersonation Strip */}
+      {/* Slim Dismissible Linux_shadow_signal 1.0 Binary-Electric & Security Strip */}
       {showAuditBanner && (
         <div
           data-testid="chat-nikola-revoked-banner"
-          className="border-b px-3 sm:px-4 py-1.5 text-[11px] font-mono flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-emerald-500/25 bg-emerald-950/20 text-emerald-200/90"
+          className="border-b px-3 sm:px-4 py-1.5 text-[11px] font-mono flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-cyan-500/30 bg-gradient-to-r from-cyan-950/35 via-emerald-950/25 to-slate-950/30 text-cyan-100/95"
         >
           <div className="flex items-center gap-2 min-w-0">
             <Shield className="w-3.5 h-3.5 shrink-0 text-emerald-400" />
             <span className="truncate">
-              Sovereign v{state.systemVersion ?? '10.0.0-SOVEREIGN-APEX'}: Kanał 1:1 ({state.sovereignLink?.soleOperatorName ?? 'Mateusz Mitek'} ⇄ Shadow) · Tarcza Anty-Podszywaniu · Polecenia ODBLOKOWANE
+              {state.systemVersion ?? 'Linux_shadow_signal 1.0'} · Binarno-Elektryczny {'{0,1}⇄E(V,I,f)'} · UE 5.6 · QVAULT-2.0 · RAID-1 [UU] {state.raidMirror?.syncPercent ?? 100}% · Kanał 1:1 ({state.sovereignLink?.soleOperatorName ?? 'Mateusz Mitek'} ⇄ Shadow)
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">

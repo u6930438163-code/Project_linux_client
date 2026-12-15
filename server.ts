@@ -1780,7 +1780,20 @@ function repairLegacyCannedChatReplies(
           : msg.vllmMeta,
       });
     }
-    return filtered;
+    return filtered.map((msg) => {
+      if (
+        msg.role === 'nikola' &&
+        (msg.id === 'shadow-sovereign-v10-welcome' ||
+          (msg.content ?? '').includes('### System **v10.0.0-SOVEREIGN-APEX**'))
+      ) {
+        const freshWelcome = createInitialShadowMessages(msg.ts || new Date().toISOString())[0];
+        return {
+          ...freshWelcome,
+          ts: msg.ts || freshWelcome.ts,
+        };
+      }
+      return msg;
+    });
   }
   return messages;
 }
@@ -1835,9 +1848,9 @@ function syncDeployedManifestsFromDisk(
         !withSupremeCommand.endpoint.stationName
           ? 'Mitek_1'
           : withSupremeCommand.endpoint.stationName,
-      engineName: `Unreal Engine 5.6 Enterprise Apex · Silnik AI: Omega 97 (${activePrimaryEngine}) · RAID-1 [UU] 100%`,
+      engineName: `Linux_shadow_signal 1.0 · Unreal Engine 5.6 Enterprise Apex · Binarno-Elektryczny Napęd Fizyki · Omega 97 (${activePrimaryEngine}) · RAID-1 [UU] 100%`,
       encryptionLabel:
-        'Double VPN + Host Mitek_1 (SSH+MCP) + Wyłączny Silnik Omega 97 (A97-Omega-Relational-Resonance-V8) + RAID-1 [UU] 100% + Unreal Engine 5.6 Enterprise Apex',
+        `QVAULT-2.0 Dual-AEAD + Double VPN + Host Mitek_1 (SSH+MCP) + Linux_shadow_signal 1.0 (${activePrimaryEngine}) + RAID-1 [UU] 100% + Unreal Engine 5.6 Enterprise Apex`,
     },
     localVllmServer: syncedVllmServer,
     vllmHybrid: {
@@ -2803,7 +2816,7 @@ function loadInitialState(): VmTransmissionState {
       endpoint: {
         ...freshGpu.endpoint,
         kernelVersion: realHost.kernelRelease,
-        engineName: `Unreal Engine 5.6 Enterprise Apex · v10.0 Sovereign · Omega 97 (${BUILT_IN_CHAT_MODEL})`,
+        engineName: `Linux_shadow_signal 1.0 · Unreal Engine 5.6 Enterprise Apex · Binarno-Elektryczny Napęd Fizyki · Omega 97 (${BUILT_IN_CHAT_MODEL})`,
       },
       kernelRoot: createInitialKernelRootState(
         freshGpu.lastSyncedAt,
@@ -6152,7 +6165,7 @@ async function startServer(): Promise<void> {
 
   app.post('/api/chat/proactive', async (_req, res) => {
     const realHost = readRealHostTelemetry();
-    const text = `**[Shadow · Linux_Shadow_SI_VM @ Mitek_1 · v10.0.0-SOVEREIGN-APEX]** Wyłączne połączenie 1:1 aktywne na wbudowanym modelu **${BUILT_IN_CHAT_MODEL}** (Omega 97 V8). **KERNEL \`/root\`** jest w pełni odblokowany (**UNRESTRICTED_KERNEL_ROOT**, zero sztucznych filtrów), Tarcza Anty-Podszywaniu zablokowała **${securityTracker.metrics.impersonationAttemptsBlocked}** prób podszycia, a **RAID-1 [UU] 100%** + **Double VPN** są zsynchronizowane (${realHost.kernelRelease}, CPU ${realHost.cpuPercent}%, RAM ${realHost.memUsedGb}/${realHost.memTotalGb} GiB, rewizja #${vmState.syncRevision}).`;
+    const text = `**[Shadow · ${CURRENT_SYSTEM_VERSION} · Linux_Shadow_SI_VM @ Mitek_1]** Wyłączne połączenie 1:1 aktywne na wbudowanym modelu **${BUILT_IN_CHAT_MODEL}** (Omega 97 V8). Silnik binarno-elektryczny \`{0,1}^n ⇄ E(V, I, f)\`, **KERNEL \`/root\`** (**UNRESTRICTED_KERNEL_ROOT**), **QVAULT-2.0 Dual-AEAD**, **RAID-1 [UU] 100%** i **Double VPN** są zsynchronizowane (${realHost.kernelRelease}, CPU ${realHost.cpuPercent}%, RAM ${realHost.memUsedGb}/${realHost.memTotalGb} GiB, rewizja #${vmState.syncRevision}).`;
     const nowIso = new Date().toISOString();
     const proactiveShadowMsg = {
       id: `msg-shadow-proactive-${Date.now().toString(36)}`,

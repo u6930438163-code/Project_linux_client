@@ -281,7 +281,7 @@ export const VmConsolePanel: React.FC<VmConsolePanelProps> = ({
                 disabled={kernelBusy}
                 onClick={() =>
                   void onUpgradeShadowKernel(
-                    'Aktualizacja i weryfikacja SHADOW-KERNEL-OMEGA v10.0-SOVEREIGN z Konsoli VM'
+                    'Aktualizacja i weryfikacja LINUX_SHADOW_SIGNAL 1.0 · KERNEL-OMEGA z Konsoli VM'
                   )
                 }
                 className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold border border-emerald-400/50 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25 disabled:opacity-50 transition-colors cursor-pointer"

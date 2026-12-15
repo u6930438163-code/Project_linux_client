@@ -1011,7 +1011,7 @@ export const EndpointConfigPanel: React.FC<EndpointConfigPanelProps> = ({
               <div className="py-2.5 flex justify-between gap-4">
                 <dt className="text-slate-400">Wersja / Kanał 1:1</dt>
                 <dd className="text-emerald-300 font-semibold text-right">
-                  v{state.systemVersion ?? '10.0.0-SOVEREIGN-APEX'} · {state.sovereignLink?.soleOperatorName ?? 'Mateusz Mitek'} ⇄ Shadow
+                  {state.systemVersion ?? 'Linux_shadow_signal 1.0'} · {state.sovereignLink?.soleOperatorName ?? 'Mateusz Mitek'} ⇄ Shadow
                 </dd>
               </div>
               <div className="py-2.5 flex justify-between gap-4">

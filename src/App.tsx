@@ -695,12 +695,12 @@ function AuthenticatedApp() {
     <div
       className={`${
         isChatView ? 'min-h-[100dvh] lg:h-[100dvh] lg:overflow-hidden' : 'min-h-[100dvh]'
-      } bg-[#05080e] text-slate-100 block lg:flex w-full max-w-full overflow-x-clip`}
+      } bg-[#03060c] text-slate-100 block lg:flex w-full max-w-full overflow-x-clip border-t-2 border-t-cyan-400/75`}
     >
       {/* Desktop Collapsible Workspace Sidebar (252px expanded / 72px icon rail) */}
       <aside
         data-testid="workspace-sidebar"
-        className={`hidden lg:flex flex-col shrink-0 border-r border-slate-800/75 bg-[#070b13] transition-[width] duration-150 ${
+        className={`hidden lg:flex flex-col shrink-0 border-r border-cyan-500/15 bg-[#050a12] transition-[width] duration-150 ${
           sidebarCollapsed ? 'w-[72px]' : 'w-[252px]'
         } ${isChatView ? 'h-[100dvh]' : 'sticky top-0 h-[100dvh]'}`}
       >
