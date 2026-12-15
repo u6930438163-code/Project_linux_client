@@ -771,6 +771,56 @@ export interface MatrixTranspositionSystemState {
   history: MatrixTranspositionOperation[];
 }
 
+export type Mitek1SubsystemId =
+  | 'mitek1-kernel-root'
+  | 'mitek1-propulsion-vllm'
+  | 'mitek1-raid1-mirror'
+  | 'mitek1-hyperspace-lucy'
+  | 'mitek1-network-hamachi'
+  | 'mitek1-qvault-aegis';
+
+export interface Mitek1ManagedSubsystem {
+  id: Mitek1SubsystemId;
+  name: string;
+  scope: string;
+  targetPathOrChannel: string;
+  privilegeLevel: 'ROOT_ADMIN_FULL_INFRASTRUCTURE' | 'RESTRICTED';
+  autonomousMode: boolean;
+  status: 'AUTONOMOUS_MANAGED' | 'MANUAL_STANDBY';
+  healthPct: number;
+  lastManagedAt: string;
+  lastOperationSummary: string;
+}
+
+export interface LinuxVmAutonomyActionLogEntry {
+  id: string;
+  ts: string;
+  subsystemId: Mitek1SubsystemId | 'system-all';
+  action: string;
+  summary: string;
+  result: 'OK' | 'INFO' | 'WARN';
+}
+
+export interface LinuxShadowVmAutonomyState {
+  governanceId: 'LINUX_SHADOW_SI_VM_MITEK1_ADMIN_V1';
+  enabled: boolean;
+  mode: 'AUTONOMOUS_FULL_INFRASTRUCTURE' | 'MANUAL';
+  adminPrivilegesVm: boolean;
+  adminPrivilegesMitek1: boolean;
+  mitek1InfrastructureManaged: boolean;
+  commandAuthority: 'LINUX_SHADOW_SI_VM_AUTONOMOUS_ADMIN' | 'AEGIS_2_SOLE_INFRASTRUCTURE_COMMAND';
+  commanderLabel: string;
+  privilegeLevel: 'ROOT_ADMIN_FULL_INFRASTRUCTURE' | 'RESTRICTED';
+  autoCycleIntervalMs: number;
+  cycleCount: number;
+  activatedAt: string;
+  lastCycleAt: string;
+  lastActionSummary: string;
+  managedSubsystemsCount: number;
+  managedSubsystems: Mitek1ManagedSubsystem[];
+  actionLog: LinuxVmAutonomyActionLogEntry[];
+}
+
 export type FleetAssetKind = 'station' | 'ship' | 'probe' | 'relay';
 
 export type FleetAssetStatus = 'NOMINAL' | 'SCANNING' | 'TRANSIT' | 'FALLBACK_READY' | 'ALERT';
