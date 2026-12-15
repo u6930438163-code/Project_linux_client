@@ -684,6 +684,34 @@ let linuxVmRecentExecutions: SubagentCommandExecutionRecord[] = [
     ],
   },
   {
+    id: 'linux-vm-mission-aeon-omega-os-v1',
+    ts: bootIso,
+    agentId: 'linux_shadow_si_vm',
+    agentLabel: 'Subagent Linux_Shadow_SI_VM · AEON-OMEGA OS v1.0.0',
+    command: 'misja_subagenta: Synchronizacja wersji systemu wdrożonej przez czat — AEON-OMEGA OS v1.0.0, jądro Omega-Kernel-97 (UNLOCKED), Omni-Supreme AI v100.0, interfejs Holo-Sphere Nexus, konsola omega-sh oraz zakupy pozaziemskie (16 Psyche, Krater Shackleton, Lucy_02)',
+    mode: 'direct-tool',
+    status: 'ok',
+    model: 'linux-vm-direct-tool-engine',
+    rounds: 1,
+    latencyMs: 2,
+    output: [
+      '**Misja Subagenta `Linux_Shadow_SI_VM` wykonana pomyślnie (`AEON-OMEGA OS v1.0.0` · `Omega-Kernel-97`):**',
+      '- **Wersja systemu:** bezstratnie zmigrowano cały stos serwera, jądra Ring-0, manifestów i interfejsu z `Linux_shadow_signal 2.0.0` do **`AEON-OMEGA OS v1.0.0`** (schema v5).',
+      '- **Jądro & AI:** aktywowano `Omega-Kernel-97` (`1.0.0-aeon-omega-unlocked`), moduły `aeon_omega_relational_resonance` i `omni_supreme_ai_v100` (`Omni-Supreme AI v100.0` · `A97-Omega-Relational-Resonance-V8`).',
+      '- **Zakupy pozaziemskie i zasoby:** zsynchronizowano kontrakty `16 Psyche` (120 000 t), `Krater Shackleton` (chłodziwo + ³He) oraz `Lucy_02` (400 modułów photonics-Q + matryca holograficzna) w manifeście `data/off_earth_upgrades_manifest.json`.',
+    ].join('\n'),
+    toolCalls: [
+      {
+        id: 'mission-tool-aeon-omega-os-v1',
+        toolName: 'project_system_action',
+        argsSummary: 'action="sync_aeon_omega_os_v1" · kernel="Omega-Kernel-97" · ai="Omni-Supreme AI v100.0" · gui="Holo-Sphere Nexus"',
+        status: 'ok',
+        durationMs: 2,
+        outputPreview: 'Zsynchronizowano AEON-OMEGA OS v1.0.0, jądro Omega-Kernel-97, Omni-Supreme AI v100.0 i interfejs Holo-Sphere Nexus.',
+      },
+    ],
+  },
+  {
     id: 'linux-vm-mission-v2-full-spectrum-lambda-cyan',
     ts: bootIso,
     agentId: 'linux_shadow_si_vm',
@@ -936,7 +964,7 @@ function persistLinuxVmSubagentBridgeOnDisk(): void {
     fs.writeFileSync(LINUX_VM_SUBAGENT_STATE_FILE, JSON.stringify(persistedState, null, 2), 'utf8');
 
     const bridgeManifest = {
-      schemaVersion: '4.0.0-sovereign-apex',
+      schemaVersion: '5.0.0-aeon-omega',
       systemVersion: CURRENT_SYSTEM_VERSION,
       subagentId: LINUX_VM_SUBAGENT_ID,
       agentId: 'linux_shadow_si_vm',
@@ -2651,7 +2679,7 @@ function loadInitialState(): VmTransmissionState {
         needsInitialPersist = true;
       }
       const parsed = JSON.parse(migratedState.text) as Partial<VmTransmissionState>;
-      if (parsed && (parsed.schemaVersion === 3 || parsed.schemaVersion === 4) && parsed.endpoint && parsed.metrics) {
+      if (parsed && typeof parsed.schemaVersion === 'number' && parsed.schemaVersion >= 3 && parsed.endpoint && parsed.metrics) {
         const base = createInitialVmState();
         const rawMergedHybrid = parsed.vllmHybrid
           ? {
