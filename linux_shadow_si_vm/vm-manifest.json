@@ -167,7 +167,7 @@
     "manifestPath": "data/earth_defense_contingency_plan.json"
   },
   "abarkusEvolution": {
-    "generation": 15,
+    "generation": 14,
     "stage": "GEN_7_SPHERICAL_APEX",
     "fitnessPct": 99.95,
     "activeThresholdP": 0.994,
@@ -180,7 +180,7 @@
     "adminPrivilegesVm": true,
     "adminPrivilegesMitek1": true,
     "mitek1InfrastructureManaged": true,
-    "cycleCount": 86
+    "cycleCount": 87
   },
   "stateMatrixSigma": {
     "moduleId": "STATE-MATRIX-O1-SIGMA-97-V1",
@@ -198,7 +198,7 @@
     "sigmaDarkSiliconSavedPct": 39.5,
     "sigmaFaultsSealed": 0,
     "cppSourcePath": "linux_shadow_si_vm/state_matrix_sigma/state_matrix_o1_sigma.cpp",
-    "serverHmacSealPrefix": "968AC6D553026611F667AC63"
+    "serverHmacSealPrefix": "E48350DD4BEA3BDD9A61F900"
   },
   "structuralInfinity8d": {
     "moduleId": "STRUCTURAL-INFINITY-8D-AI-97-V1",
@@ -214,7 +214,7 @@
     "activeCatalogId": "type-13-golden",
     "structuralFingerprint": "A97-8D-62CAEB98-12DABDA0",
     "cppSourcePath": "linux_shadow_si_vm/structural_infinity_8d/total_resolver_8d.cpp",
-    "serverHmacSealPrefix": "E9F89C2A33ECE44DBEDBBD4A"
+    "serverHmacSealPrefix": "1DA77D3C17AF8CBF21A3B2D2"
   },
   "mitekAsaEvolution": {
     "moduleId": "MITEK1-ASA-RR-MAX-EVOLUTION-V1",
@@ -231,7 +231,7 @@
     "databasePath": "data/mitek1_asa_rr_database.json",
     "cppSourcePath": "linux_shadow_si_vm/mitek_1_asa_evolution/asa_gate_chipset.cpp",
     "databaseDigest": "MITEK1-RR-4496E7BF-70AE0083",
-    "serverHmacSealPrefix": "81FA41DE194924123B8FA430"
+    "serverHmacSealPrefix": "63AA5EDC6B2E84C5F00C24C4"
   },
   "systemVersion": "Linux_shadow_signal 2.0.0",
   "schemaVersion": 4,
@@ -248,5 +248,5 @@
     "memTotalGb": 4,
     "diskTotalGb": 377.83
   },
-  "syncedAt": "2026-12-15T04:18:21.651Z"
+  "syncedAt": "2026-12-15T04:20:12.540Z"
 }
