@@ -1,8 +1,8 @@
 // ============================================================================
 // MITEK_1 :: ABARKUS ULTIMATE-CORE v55.0 (C++20 Production Reference)
 // Target: Linux_Shadow_SI_VM | AI Engine: A97-Omega-Relational-Resonance-V8
-// Counting Mode: ABARKUS_PRIMARY | Evolution Gen #4
-// Database Digest: MITEK1-AB-A742F7BD-65A5D4E9 | Records: 58
+// Counting Mode: ABARKUS_PRIMARY | Evolution Gen #9
+// Database Digest: MITEK1-AB-FFDCB6DB-7D4ECB1F | Records: 59
 // ============================================================================
 #include <algorithm>
 #include <array>
@@ -111,7 +111,7 @@ inline std::optional<T> selectBestStatePointer(const std::vector<T>& candidates,
 } // namespace mitek1::abarkus
 
 int main() {
-    const auto field = mitek1::abarkus::evaluateAcscDfa(97.0, 100.0, 0.974, true);
+    const auto field = mitek1::abarkus::evaluateAcscDfa(97.0, 100.0, 0.994, true);
     const auto dka = mitek1::abarkus::solveDkaResonance(120.0, 97.0, 0.45);
     std::cout << "[MITEK_1 ABARKUS v55.0] ACSC=<" << field.x << "," << field.y << "|" << field.S
               << "> out=" << field.effectiveOutput
