@@ -167,12 +167,12 @@
     "manifestPath": "data/earth_defense_contingency_plan.json"
   },
   "abarkusEvolution": {
-    "generation": 8,
+    "generation": 19,
     "stage": "GEN_7_SPHERICAL_APEX",
-    "fitnessPct": 99.6,
-    "activeThresholdP": 0.99,
+    "fitnessPct": 99.95,
+    "activeThresholdP": 0.994,
     "dkaLambdaLocked": 1,
-    "recordsCount": 60
+    "recordsCount": 63
   },
   "linuxVmAutonomy": {
     "enabled": true,
@@ -180,7 +180,7 @@
     "adminPrivilegesVm": true,
     "adminPrivilegesMitek1": true,
     "mitek1InfrastructureManaged": true,
-    "cycleCount": 17
+    "cycleCount": 159
   },
   "stateMatrixSigma": {
     "moduleId": "STATE-MATRIX-O1-SIGMA-97-V1",
@@ -198,7 +198,7 @@
     "sigmaDarkSiliconSavedPct": 39.5,
     "sigmaFaultsSealed": 0,
     "cppSourcePath": "linux_shadow_si_vm/state_matrix_sigma/state_matrix_o1_sigma.cpp",
-    "serverHmacSealPrefix": "7891B9FCFB8B9166CD1D400A"
+    "serverHmacSealPrefix": "9A6744A258FE50525FC0F45B"
   },
   "structuralInfinity8d": {
     "moduleId": "STRUCTURAL-INFINITY-8D-AI-97-V1",
@@ -214,7 +214,7 @@
     "activeCatalogId": "type-13-golden",
     "structuralFingerprint": "A97-8D-62CAEB98-12DABDA0",
     "cppSourcePath": "linux_shadow_si_vm/structural_infinity_8d/total_resolver_8d.cpp",
-    "serverHmacSealPrefix": "8D01047DD8CBD7396C9DC02D"
+    "serverHmacSealPrefix": "B8EBEC0538ECFF986EA41AA8"
   },
   "mitekAsaEvolution": {
     "moduleId": "MITEK1-ASA-RR-MAX-EVOLUTION-V1",
@@ -231,7 +231,7 @@
     "databasePath": "data/mitek1_asa_rr_database.json",
     "cppSourcePath": "linux_shadow_si_vm/mitek_1_asa_evolution/asa_gate_chipset.cpp",
     "databaseDigest": "MITEK1-RR-4496E7BF-70AE0083",
-    "serverHmacSealPrefix": "C406D8C5908E11FBBE561D2B"
+    "serverHmacSealPrefix": "CE655F050773C7F106610F14"
   },
   "systemVersion": "Linux_shadow_signal 2.0.0",
   "schemaVersion": 4,
@@ -246,7 +246,7 @@
     "arch": "x64",
     "cpuCount": 4,
     "memTotalGb": 4,
-    "diskTotalGb": 188.35
+    "diskTotalGb": 377.83
   },
-  "syncedAt": "2026-12-15T05:50:37.025Z"
+  "syncedAt": "2026-12-15T05:55:52.495Z"
 }
