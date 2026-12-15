@@ -818,6 +818,14 @@ function isCanonicalRuntimeManifestPath(relativePath: string): boolean {
   );
 }
 
+const PURGED_LEGACY_SYNC_PATHS = new Set<string>([
+  'src/core/dualWorldMirror.ts',
+  'src/core/dualWorldMirrorServer.ts',
+  'src/core/dualWorldMirror.test.ts',
+  'src/core/earthSolarDefensePlan.ts',
+  'src/core/earthSolarDefensePlan.test.ts',
+]);
+
 async function pullRemoteTreeWithConflictMerge(params: {
   workspaceRoot: string;
   repoUrl: string;
@@ -864,6 +872,7 @@ async function pullRemoteTreeWithConflictMerge(params: {
       safe.relativePath === 'package.json' ||
       safe.relativePath === 'package-lock.json' ||
       safe.relativePath === 'bun.lock' ||
+      PURGED_LEGACY_SYNC_PATHS.has(safe.relativePath) ||
       isForbiddenSyncPath(safe.relativePath) ||
       safe.relativePath.startsWith(`${DEFAULT_MIRROR_DIRECTORY}/`) ||
       /\.remote-conflict-[a-f0-9]+/i.test(safe.relativePath)
