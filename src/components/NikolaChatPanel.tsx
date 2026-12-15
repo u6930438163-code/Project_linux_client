@@ -395,7 +395,7 @@ const NikolaChatComposer: React.FC<NikolaChatComposerProps> = memo(
 NikolaChatComposer.displayName = 'NikolaChatComposer';
 
 export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
-  chatOnly = false,
+  chatOnly = true,
   state,
   aegis2SubagentStatus,
   linuxVmSubagentStatus,
@@ -2322,7 +2322,7 @@ export const NikolaChatPanel: React.FC<NikolaChatPanelProps> = memo(({
             </div>}
 
             <GeneratedUiCatalog state={state} onSend={handleSend} onNavigate={onSwitchView} busy={chatSending}/>
-            {onSummonChatWidget && (
+            {!chatOnly && onSummonChatWidget && (
               <div
                 data-testid="chat-interactive-library-bar"
                 className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-slate-800/70"
